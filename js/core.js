@@ -97,6 +97,9 @@ X("row-2k", {name:"Row 2000 m", pattern:"cond-test", req:["rower"], test:true, d
 X("row-steady", {name:"Steady Row", pattern:"cond-steady", req:["rower"], minutes:true, def:["bw",30], cue:"Tempo, przy którym mówisz pełnymi zdaniami."});
 X("run-steady", {name:"Steady Run", pattern:"cond-steady", minutes:true, def:["bw",30], cue:"Tempo, przy którym mówisz pełnymi zdaniami."});
 // Distances and Death by for the block (reps = metres; Death by has none).
+// Distance equivalents between modalities (CrossFit / Linchpin): 400 m Run = 500 m Row.
+const M_FACTOR = {"run-m":1, "row-m":1.25};
+const convertM = (fromId, toId, m) => M_FACTOR[fromId] && M_FACTOR[toId] ? Math.round(m / M_FACTOR[fromId] * M_FACTOR[toId] / 50) * 50 : null;
 X("row-m", {name:"Row", pattern:"cond-m", req:["rower"], m:true, def:["bw",500], cue:"Dystans na PM5."});
 X("run-m", {name:"Run", pattern:"cond-m", m:true, def:["bw",400], cue:"Płasko, równym krokiem."});
 X("row-death", {name:"Row", pattern:"cond-m", req:["rower"], deathby:true, def:["bw",1], cue:"Minuta 1: 1 cal, minuta 2: 2 cal i tak dalej. Koniec, gdy nie zdążysz w minucie."});
@@ -226,7 +229,7 @@ function boardText(dose){
   m = /^(.*?)\s*× (\d+)(.*)$/.exec(dose); if (m) return {r:m[2] + " ×", rest:(m[1] + m[3]).replace(/^\s*·\s*/, "").trim()};
   return {r:"", rest:dose};
 }
-const boardRow = (r, name, rest, dot) => `<span class="rp">${esc(r)}</span><span class="main bd"><span class="name">${esc(name)}</span>${rest || dot ? `<span class="ld">${dot || ""}${esc(rest)}</span>` : ""}</span>`;
+const boardRow = (r, name, rest, dot, extra) => `<span class="rp">${esc(r)}</span><span class="main bd"><span class="name">${esc(name)}</span>${rest || dot ? `<span class="ld">${dot || ""}${esc(rest)}</span>` : ""}${extra || ""}</span>`;
 const shortDose = (exId, reps) => { const ex = exOf(exId); if (ex.side) return ex.name + " " + repTxt(ex, reps) + (ex.timed ? " s" : ex.dist ? " m" : ""); reps = shownReps(ex, reps); if (ex.interval || ex.minutes) return ex.name + " · " + doseText(exId, "bw", reps); return ex.timed ? `${ex.name} · ${reps} s${sideTxt(ex)}` : `${ex.name} × ${reps}${ex.dist ? " m" : ""}${sideTxt(ex)}`; };
 const dotHtml = load => LOADS[load]?.color ? `<span class="dot" style="background:${LOADS[load].color}"></span>` : "";
 

@@ -160,9 +160,12 @@ function blockItems(date){
     if (slot) it.slot = slot;
     if (fmtKind(p.fmt).k === "load") it.heavy = true;   // classic heavy day: warm-up with the empty bar, build-up sets are his own
     if (o.at){ it.claudeAt = o.at; it.claudeNote = o.note || ""; }
+    if (o.user) it.userEdit = true;   // changed by Grzegorz ahead of the day
     return it;
   }));
 }
+// A future block day as an editable stand-in for a session; changes go to the plan overrides for that date.
+const futureSession = date => { const b = blockDay(date); return b ? {id:"f:" + date, date, kind:blockKind(b), block:b, items:blockItems(date), status:"prep", future:true} : null; };
 // Next Strength day after today (within a week): its date and plan items.
 function nextStrength(){
   const d = parseYmd(today());

@@ -314,3 +314,62 @@ function renderSettings(){
       <p class="note" style="text-align:center">Wersja ${APP_VERSION} · blokada ekranu: ${esc(wakeState)}</p></section></section>`;
 }
 
+
+/* ---------- Ideas from Strong: last time, exercise history, what's new after a workout ---------- */
+const exKey = id => EX_ALIAS[id] || id;
+// Exercises where "last time" means something: counted reps, loads, carries. Not plain distances or timed cardio.
+const hasPrev = e => !(e.m || e.cal || e.minutes || e.interval || e.test || e.deathby);
+const trainedSessions = () => Object.values(S.sessions).filter(x => x.v === 2 && x.status === "done" && x.kind !== "mobility");
+// What he did with this exercise most recently before a date (performed, not planned).
+function lastPerf(exId, before){
+  const id = exKey(exId); if (!hasPrev(exOf(id))) return null;
+  let best = null;
+  for (const x of trainedSessions()){ if (x.date >= before) continue;
+    const it = (x.items || []).find(i => exKey(i.ex) === id); if (it && (!best || x.date > best.date)) best = {date:x.date, it}; }
+  return best;
+}
+// Score of one performed item for its category (same scale as the levels), or null.
+const itemScore = it => { const i = {...it, ex:exKey(it.ex)}; for (const c of LEVEL_CATS){ if (c.bench) continue; const v = c.score(i); if (v != null) return {c, v}; } return null; };
+function renderExHistory(){
+  const id = exKey(S.exView), ex = exOf(id);
+  const rows = trainedSessions().flatMap(x => (x.items || []).filter(i => exKey(i.ex) === id).map(it => ({date:x.date, it, sc:itemScore(it)}))).sort((a, b) => b.date.localeCompare(a.date));
+  const pts = rows.filter(r => r.sc).map(r => ({date:r.date, level:toLv(r.sc.v)})).reverse();
+  const best = rows.filter(r => r.sc).sort((a, b) => b.sc.v - a.sc.v)[0];
+  return `<section class="screen"><div class="topbar"><button class="icon-btn" data-act="go" data-v="${S.exFrom || "home"}" aria-label="Wróć">${BACK}</button></div>
+    <header class="head"><div><p class="kicker">Historia${best ? " · " + esc(best.sc.c.name) : ""}</p><h1 class="title">${esc(ex.name)}</h1></div></header>
+    ${best ? `<section class="sec"><h2 class="sec-h">Najlepszy wynik</h2><div class="card"><div class="row"><span class="main"><span class="name">${esc(doseText(best.it.ex, best.it.load, best.it.reps))}</span><span class="sub">${ddmm(best.date)} · poziom ${toLv(best.sc.v)}</span></span></div></div></section>` : ""}
+    ${pts.length > 1 ? `<section class="sec"><h2 class="sec-h">Poziom w tym ćwiczeniu</h2><div class="chart">${levelChart(pts, ex.name)}</div></section>` : ""}
+    <section class="sec"><h2 class="sec-h">Wszystkie</h2><div class="card">${rows.map(r => `<div class="row"><span class="main"><span class="name">${esc(doseText(r.it.ex, r.it.load, r.it.reps))}</span><span class="sub">${dayLabel(parseYmd(r.date))}</span></span>${r.sc ? `<span class="s">${toLv(r.sc.v)}</span>` : ""}</div>`).join("") || `<div class="row"><span class="main"><span class="sub">Jeszcze nie robione.</span></span></div>`}</div></section></section>`;
+}
+// Benchmark value of a session's score: bigger is better, or smaller for times.
+function benchVal(x){
+  const t = scoreType(x), sc = x.score || {}; if (!t) return null;
+  if (t.k === "amrap" || t.k === "deathby") return sc.rounds != null ? {v:sc.rounds * 1000 + (sc.reps || 0), hi:true} : null;
+  if (t.k === "steady") return sc.dist ? {v:sc.dist, hi:true} : null;
+  if (t.k === "fortime" || t.k === "ftornot") return sc.time ? {v:sc.time, hi:false} : null;
+  if (t.k === "intervals"){ const ts = [...Array(t.n)].map((_, i) => sc["t" + i]); return ts.every(Boolean) ? {v:ts.reduce((a, b) => a + b, 0), hi:false} : null; }
+  return null;
+}
+// What is new after this workout, Strong's "Well done" screen: records, a better benchmark, levels and group going up, workout count.
+function newsOf(s){
+  const out = [], before = trainedSessions().filter(x => x.date < s.date);
+  for (const it of s.items || []){ const me = itemScore(it); if (!me) continue;
+    const prev = Math.max(-1, ...before.flatMap(x => (x.items || []).filter(i => exKey(i.ex) === exKey(it.ex)).map(i => (itemScore(i) || {v:-1}).v)));
+    if (prev >= 0 && me.v > prev + 1e-9) out.push({k:"Rekord", t:exOf(it.ex).name + " " + doseText(it.ex, it.load, it.reps)}); }
+  const sig = sigOf(s), last = sig && before.filter(x => sigOf(x) === sig).sort((a, b) => b.date.localeCompare(a.date))[0];
+  const a = benchVal(s), b = last && benchVal(last);
+  if (a && b && (a.hi ? a.v > b.v : a.v < b.v)) out.push({k:"Benchmark", t:scoreText(s) + " (poprzednio " + scoreText(last) + ")"});
+  const H = levelHistory();
+  for (const c of LEVEL_CATS){ const h = H[c.id], i = h.findIndex(r => r.date === s.date); if (i > 0 && h[i].level > h[i - 1].level && unlocked(c, h.slice(0, i + 1))) out.push({k:"Poziom", t:c.name + " " + h[i - 1].level + " → " + h[i].level}); }
+  const O = overallSeries(H), j = O.findIndex(p => p.date === s.date);
+  if (j > 0 && O[j].level > O[j - 1].level){ out.push({k:"Ogólnie", t:O[j - 1].level + " → " + O[j].level});
+    const g0 = groupOf(O[j - 1].level), g1 = groupOf(O[j].level); if (g1 && g0 && g1.id !== g0.id) out.unshift({k:"Nowa grupa", t:g1.name}); }
+  return out;
+}
+function newsHtml(s){
+  const news = newsOf(s), fresh = S.justDone === s.id, n = trainedSessions().filter(x => x.date <= s.date).length;
+  if (!news.length && !fresh) return "";
+  const STAR = `<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z" style="fill:var(--hot)"/></svg>`;
+  return `<section class="sec news">${fresh ? `<div class="stars">${STAR}${STAR}${STAR}</div><p class="news-n">${n}. trening</p>` : ""}
+    ${news.length ? `<div class="card">${news.map(x => `<div class="row"><span class="tag up">${esc(x.k)}</span><span class="main"><span class="name">${esc(x.t)}</span></span></div>`).join("")}</div>` : ""}</section>`;
+}

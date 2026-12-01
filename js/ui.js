@@ -32,7 +32,7 @@ function bindEff(){
 /* ---------- sheets ---------- */
 function sheetHtml(){
   const sh = S.sheet; if (!sh) return "";
-  const s = current();
+  const s = sh.date ? futureSession(sh.date) : current();
   if (sh.type === "edit"){
     const it = s.items.find(i => i.key === sh.key), ex = exOf(it.ex), idx = s.items.indexOf(it), slot = slotOfItem(it);
     const loads = loadsOf(ex), step = ex.timed ? 15 : ex.dist || ex.minutes ? 5 : 1;
@@ -48,19 +48,22 @@ function sheetHtml(){
         return `<section class="sec"><h3 class="sec-h">Load</h3><div class="big-step"><button data-act="bbload" data-d="-1" aria-label="Lżej o 2,5 kg" ${i <= 0 ? "disabled" : ""}>−</button><span class="v"><b>${plKg(kg)} kg</b></span><button data-act="bbload" data-d="1" aria-label="Ciężej o 2,5 kg" ${i >= BB_LOADS.length - 1 ? "disabled" : ""}>+</button></div></section>`; })()
       : loads.length > 1 ? `<section class="sec"><h3 class="sec-h">Load</h3><div class="choices" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${loads.map(l =>
         `<button class="choice ${it.load === l ? "on" : ""}" style="flex-direction:row;gap:8px" data-act="set-load" data-l="${l}" aria-pressed="${it.load === l}">${dotHtml(l)}${esc(LOADS[l].label)}</button>`).join("")}</div></section>` : ""}
-      <section class="sec"><h3 class="sec-h">${ex.timed ? "Time" : ex.dist ? "Distance" : ex.minutes ? "Time" : ex.interval ? "Rounds" : "Reps"}${s.kind === "strength" && !s.block ? " per round" : ""}</h3>
-        <div class="big-step"><button data-act="reps" data-d="-${step}" aria-label="Mniej" ${it.reps - step < 1 ? "disabled" : ""}>−</button><span class="v"><b>${repTxt(ex, it.reps)}${ex.timed ? " s" : ex.dist ? " m" : ex.minutes ? " min" : ""}</b><span>${esc(diff)}</span></span><button data-act="reps" data-d="${step}" aria-label="Więcej">+</button></div></section>
-      <p class="note">${it.swap || s.block ? "Zmiana tylko na dziś. Plan się nie zmienia." : "Zmiana zostaje w planie na następne treningi."}</p>
-      <div class="card"><button class="row" data-act="swap" style="min-height:56px"><span class="main"><span class="name" style="font-weight:400">${it.swap ? "Wróć do planu albo zamień na inne" : s.kind === "mobility" ? "Zamień na inne ćwiczenie" : "Zamień na inne ćwiczenie (tylko dziś)"}</span></span>${CHEV}</button></div>
+      <section class="sec"><h3 class="sec-h">${ex.timed || ex.minutes ? "Time" : ex.dist || ex.m ? "Distance" : ex.interval ? "Rounds" : "Reps"}${s.kind === "strength" && !s.block ? " per round" : ""}</h3>
+        <label class="big-in">${ex.side ? `<span class="u">2 ×</span>` : ""}<input data-sh="reps" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${ex.dist || ex.m ? "Dystans" : "Powtórzenia"}" value="${ex.side ? it.reps : shownReps(ex, it.reps)}"><span class="u">${ex.timed ? "s" : ex.dist || ex.m ? "m" : ex.minutes ? "min" : ex.cal ? "cal" : ""}</span></label>
+        <p class="big-in-d">${esc(diff)}</p></section>
+      <p class="note">${s.future ? "Zmiana tylko w planie na " + ddmm(s.date) + "." : it.swap || s.block ? "Zmiana tylko na dziś. Plan się nie zmienia." : "Zmiana zostaje w planie na następne treningi."}</p>
+      ${s.future && it.userEdit ? `<button class="linkbtn" data-act="f-reset">Przywróć plan</button>` : ""}
+      ${lastPerf(it.ex, s.date) ? `<button class="linkbtn" data-act="ex-hist" data-ex="${it.ex}">Historia ćwiczenia</button>` : ""}
+      <div class="card"><button class="row" data-act="swap" style="min-height:56px"><span class="main"><span class="name" style="font-weight:400">${it.swap ? "Wróć do planu albo zamień na inne" : s.kind === "mobility" || s.future ? "Zamień na inne ćwiczenie" : "Zamień na inne ćwiczenie (tylko dziś)"}</span></span>${CHEV}</button></div>
       <button class="btn" data-act="close">Gotowe</button></div>`;
   }
   if (sh.type === "swap"){
     const it = s.items.find(i => i.key === sh.key), slot = slotOfItem(it);
     const lad = ladderOf(slot), slotBb = !!exOf(slot.ex).bb;
     const order = {"łatwiej":1, "podobnie":2, "trudniej":3};
-    const opts = Object.values(EX).filter(e => e.pattern === slot.pattern && e.id !== it.ex && exAvailable(e) && (e.id === slot.ex || !lad.includes(e.id)))
+    const cur = exOf(it.ex), opts = Object.values(EX).filter(e => e.pattern === slot.pattern && e.id !== it.ex && exAvailable(e) && (e.id === slot.ex || !lad.includes(e.id)) && (!cur.m || e.m))
       .sort((a, b) => (a.id === slot.ex ? -1 : a.alt ? order[a.rel] || 4 : 0) - (b.id === slot.ex ? -1 : b.alt ? order[b.rel] || 4 : 0));
-    const optRow = e => { const load = e.id === slot.ex ? fitLoad(e, slot.load) : fitLoad(e, e.def[0]), reps = e.id === slot.ex ? slot.reps : e.def[1];
+    const optRow = e => { const load = e.id === slot.ex ? fitLoad(e, slot.load) : fitLoad(e, e.def[0]), reps = e.id === slot.ex ? slot.reps : convertM(it.ex, e.id, it.reps) || e.def[1];
       return `<button class="row swap-row" data-act="pick" data-ex="${esc(e.id)}"><span class="main"><span class="name">${esc(e.name)}</span><span class="sub">${dotHtml(load)}${esc(doseText(e.id, load, reps))}</span></span><span class="tag">${e.id === slot.ex ? "z planu" : e.alt ? esc(e.rel || "zamiennik") : !!e.bb !== slotBb ? (e.bb ? "sztanga" : "bez sztangi") : "wariant"}</span></button>`; };
     return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Zamiana ćwiczenia">${SHEET_X}
       <header class="head"><div><h2>Zamień</h2><p class="sub">${esc(exOf(it.ex).name)} · ${esc(PATTERNS[slot.pattern] || "")}</p></div></header>
@@ -83,7 +86,7 @@ function renderSheet(){
 /* ---------- render ---------- */
 function render(){
   const v = S.view;
-  const html = !S.loaded || v === "home" ? renderHome() : v === "note" ? renderNote() : v === "detail" ? (S.sessions[S.detail?.id] ? doneScreen(S.sessions[S.detail.id]) : renderHome()) : v === "plan" ? planScreen(S.detail.date, S.detail.kind) : v === "progress" ? renderProgress() : v === "cat" ? renderCat() : v === "coverage" ? renderCoverage()
+  const html = !S.loaded || v === "home" ? renderHome() : v === "note" ? renderNote() : v === "detail" ? (S.sessions[S.detail?.id] ? doneScreen(S.sessions[S.detail.id]) : renderHome()) : v === "plan" ? planScreen(S.detail.date, S.detail.kind) : v === "progress" ? renderProgress() : v === "cat" ? renderCat() : v === "ex" ? renderExHistory() : v === "coverage" ? renderCoverage()
     : v === "settings" ? renderSettings() : renderPrep();
   $("#app").innerHTML = html;
   S.shownDay = today();
@@ -98,13 +101,13 @@ function fitDayTitle(){
 }
 window.addEventListener("resize", fitDayTitle);
 // Screens have a depth; going deeper slides the new screen in from the right over the old one, going back slides the old one away (like the back swipe).
-const DEPTH = {home:0, prep:1, detail:1, plan:1, settings:1, progress:1, note:2, cat:2};
+const DEPTH = {home:0, prep:1, detail:1, plan:1, settings:1, progress:1, note:2, cat:2, ex:2};
 let noAnim = false;
 function go(view){
   const from = S.view, d = (DEPTH[view] ?? 1) - (DEPTH[from] ?? 1);
   const anim = !noAnim && d !== 0 && from !== view && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   const snap = anim ? snapLayer() : null;
-  if (view !== "note") S.editId = null; S.view = view; S.sheet = null; render(); window.scrollTo(0, 0);
+  if (view !== "note") S.editId = null; if (view !== "prep") S.justDone = null; S.view = view; S.sheet = null; render(); window.scrollTo(0, 0);
   if (snap) slide(snap, d > 0 ? "push" : "pop");
 }
 // Snapshot of the screen as it is now, fixed in place.
@@ -150,6 +153,7 @@ setInterval(() => { if (S.loaded && !document.hidden && S.shownDay && S.shownDay
 /* ---------- actions ---------- */
 function setItem(s, it, patch, variant = false){
   Object.assign(it, patch);
+  if (s.future){ const o = ((S.profile.over ||= {})[s.date] ||= {}); o[it.key] = {ex:it.ex, load:it.load, reps:it.reps, user:true}; commitProfile(); return; }
   const sl = it.part != null ? null : slotByKey(it.key);
   if (sl && !it.swap){
     if (variant) sl.ex = it.ex;
@@ -177,9 +181,9 @@ function finishSession(){
     s.reviewedNote = s.note || "";
     commitSession(s);
     Sync.setPendingReview({id:s.id, force:!!had, prev:had ? had.title + had.text : ""});
-    if (past){ S.detail = {id:s.id}; go("detail"); } else go("prep");
+    if (past){ S.detail = {id:s.id}; go("detail"); } else { S.justDone = s.id; go("prep"); }
     Sync.review(s.id, !!had);
-  } else { commitSession(s); if (past){ S.detail = {id:s.id}; go("detail"); } else go(s.kind !== "mobility" && Sync.url ? "prep" : "home"); }
+  } else { commitSession(s); if (past){ S.detail = {id:s.id}; go("detail"); } else { S.justDone = s.id; } if (!past) go(s.kind !== "mobility" && Sync.url ? "prep" : "home"); }
 }
 
 async function backup(btn){
@@ -214,7 +218,7 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-act]");
   if (!b){ if (e.target.id === "sheet" && S.sheet && S.sheet.type !== "confirm"){ S.sheet = null; renderSheet(); } return; }
   if (!S.loaded) return;
-  const act = b.dataset.act, s = current();
+  const act = b.dataset.act, s = S.sheet && S.sheet.date ? futureSession(S.sheet.date) : current();
   const editIt = () => s.items.find(i => i.key === S.sheet?.key);
   switch (act){
     case "go": go(b.dataset.v); break;
@@ -243,16 +247,20 @@ document.addEventListener("click", e => {
     case "bbload": { const it = editIt(); if (!it) return; const i = BB_LOADS.indexOf(it.load) + Number(b.dataset.d); if (i < 0 || i >= BB_LOADS.length) return; setItem(s, it, {load:BB_LOADS[i]}); renderSheet(); render(); break; }
     case "set-load": { const it = editIt(); if (!it) return; setItem(s, it, {load:b.dataset.l}); renderSheet(); render(); break; }
     case "reps": { const it = editIt(); if (!it) return; const r = it.reps + Number(b.dataset.d); if (r < 1) return; setItem(s, it, {reps:r}); renderSheet(); render(); break; }
-    case "swap": S.sheet = {type:"swap", key:S.sheet.key}; renderSheet(); break;
+    case "swap": S.sheet = {type:"swap", key:S.sheet.key, date:S.sheet.date}; renderSheet(); break;
+    case "fedit": S.sheet = {type:"edit", key:b.dataset.key, date:b.dataset.date}; renderSheet(); break;
+    case "f-reset": { const o = (S.profile.over || {})[S.sheet.date]; if (o){ delete o[S.sheet.key]; if (!Object.keys(o).length) delete S.profile.over[S.sheet.date]; commitProfile(); } renderSheet(); render(); break; }
+    case "ex-hist": S.exView = b.dataset.ex; S.exFrom = S.view; S.sheet = null; renderSheet(); go("ex"); break;
     case "rx": { s.rx = b.dataset.v === "1"; if (s.rx){ s.items.forEach(it => Object.assign(it, {ex:it.planEx, load:it.planLoad, reps:it.planReps, swap:null})); s.pfmt = {}; } commitSession(s, true); render(); break; }
     case "pf-swap": S.sheet = {type:"swap", key:b.dataset.key, perf:true}; renderSheet(); break;
     case "pick": {
       const it = editIt(); if (!it) return;
-      const id = b.dataset.ex, ex = exOf(id), sl = slotOfItem(it);
+      const id = b.dataset.ex, ex = exOf(id), sl = slotOfItem(it), conv = convertM(it.ex, id, it.reps);
       if (sl && id === sl.ex) setItem(s, it, {ex:id, load:fitLoad(ex, sl.load), reps:sl.reps, swap:null});
       else if (s.kind === "mobility") setItem(s, it, {ex:id, load:fitLoad(ex, ex.def[0]), reps:ex.def[1], swap:null}, true);
-      else { Object.assign(it, {ex:id, load:fitLoad(ex, ex.def[0]), reps:ex.def[1], swap:{from:it.swap ? it.swap.from : it.ex}}); commitSession(s); }
-      S.sheet = S.sheet && S.sheet.perf ? null : {type:"edit", key:it.key}; renderSheet(); render(); break;
+      else if (s.future) setItem(s, it, {ex:id, load:fitLoad(ex, ex.def[0]), reps:conv || ex.def[1]});
+      else { Object.assign(it, {ex:id, load:fitLoad(ex, ex.def[0]), reps:conv || ex.def[1], swap:{from:it.swap ? it.swap.from : it.ex}}); commitSession(s); }
+      S.sheet = S.sheet && S.sheet.perf ? null : {type:"edit", key:it.key, date:S.sheet && S.sheet.date}; renderSheet(); render(); break;
     }
     case "rounds": { const r = Math.max(1, Math.min(5, s.rounds + Number(b.dataset.d))); s.rounds = r; S.profile.rounds = r; commitProfile(); commitSession(s); render(); break; }
     case "mic": { S.micHint = true; render(); const t = $("#sessionNote"); if (t) t.focus(); break; }
@@ -293,6 +301,11 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("change", e => {
   const t = e.target;
+  // Typed value in the edit sheet (reps, metres, seconds); per-side exercises are typed per side.
+  if (t.dataset.sh === "reps" && S.sheet){ const s = S.sheet.date ? futureSession(S.sheet.date) : current(), it = s && s.items.find(i => i.key === S.sheet.key); if (!it) return;
+    const ex = exOf(it.ex), n = parseInt(t.value, 10);
+    if (n > 0) setItem(s, it, {reps:ex.side ? n : storedReps(ex, n)});
+    renderSheet(); render(); return; }
   if (t.dataset.pfp != null){ const s = current(), pi = +t.dataset.pfp, n = parseInt(t.value, 10), c = partCount(s.block.parts[pi].fmt);
     if (!(n > 0)){ t.value = partDone(s, pi); return; }
     (s.pfmt || (s.pfmt = {}))[pi] = n; t.value = n; s.rx = false; commitSession(s, true);
@@ -406,6 +419,6 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && S.sheet){ 
 // A second tap on a field that already has focus places the cursor normally, for changing one digit.
 document.addEventListener("focusin", e => {
   const el = e.target;
-  if (!(el instanceof HTMLInputElement) || !(el.dataset.pf || el.dataset.pfp != null || el.dataset.sc || el.dataset.tm)) return;
+  if (!(el instanceof HTMLInputElement) || !(el.dataset.pf || el.dataset.pfp != null || el.dataset.sc || el.dataset.tm || el.dataset.sh)) return;
   setTimeout(() => { if (document.activeElement === el && el.value) try { el.setSelectionRange(0, el.value.length); } catch(err){ el.select(); } }, 0);
 });

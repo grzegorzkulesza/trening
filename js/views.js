@@ -3,14 +3,17 @@
 const CLAUDE_TAG_DAYS = 7;
 // Plan slot behind an item; a block item gets one made from its own plan, so edits stay with today's session.
 const slotOfItem = it => it.part != null ? {key:it.key, pattern:exOf(it.planEx).pattern, ex:it.planEx, load:it.planLoad, reps:it.planReps, block:true} : slotByKey(it.key);
-function itemRow(it, i, tappable){
+function itemRow(it, i, tappable, date){
   const ex = exOf(it.ex), sl = it.part != null ? null : slotByKey(it.key);
   const changed = it.ex !== it.planEx || it.load !== it.planLoad || it.reps !== it.planReps;
   const byClaude = it.claudeAt ? Date.now() - it.claudeAt < CLAUDE_TAG_DAYS * 86400000 && !changed : sl && sl.claudeAt && Date.now() - sl.claudeAt < CLAUDE_TAG_DAYS * 86400000 && sl.ex === it.ex && sl.load === it.load && sl.reps === it.reps;
-  const tag = it.swap ? `<span class="tag">zamiana na dziś</span>` : changed ? `<span class="tag">zmienione</span>` : byClaude ? `<span class="tag up">od Claude</span>` : "";
-  const b = boardDose(it.ex, it.load, it.reps);
-  const inner = `${boardRow(b.r, ex.name, b.rest, dotHtml(it.load))}${tag}${tappable ? CHEV : ""}`;
-  return tappable ? `<button class="row" data-act="edit" data-key="${it.key}">${inner}</button>` : `<div class="row">${inner}</div>`;
+  const tag = it.swap ? `<span class="tag">zamiana na dziś</span>` : changed || it.userEdit ? `<span class="tag">zmienione</span>` : byClaude ? `<span class="tag up">od Claude</span>` : "";
+  const b = boardDose(it.ex, it.load, it.reps), last = lastPerf(it.ex, date || today());
+  // Like Strong's "Previous" column: what he did last time with this exercise.
+  const prev = last ? `<span class="prev">ostatnio ${esc(doseText(last.it.ex, last.it.load, last.it.reps))} · ${ddmm(last.date)}</span>` : "";
+  const inner = `${boardRow(b.r, ex.name, b.rest, dotHtml(it.load), prev)}${tag}${tappable ? CHEV : ""}`;
+  const act = tappable === "future" ? `data-act="fedit" data-date="${date}"` : `data-act="edit"`;
+  return tappable ? `<button class="row" ${act} data-key="${it.key}">${inner}</button>` : `<div class="row">${inner}</div>`;
 }
 // Format of a part split for its header: the count in bold ("6 rounds", "5 × 5", "EMOM 8 rounds"), the rest after it,
 // and what comes between it and the part before ("potem", "przerwa 3:00"), shown between the two cards.
@@ -132,6 +135,7 @@ function doneScreen(s){
     ? `<section class="sec"><h2 class="sec-h">${esc(cap([(scoreText(s) ? "" : s.dur ? mmss(s.dur) : ""), eff.replace(/^ · /, "")].filter(Boolean).join(" · ") || "Wykonane"))}</h2></section>${blockSections(s.block, s.items || [], doneRow, null, (pi) => scoreRow(pi), doneHead(s))}${pm5 ? `<section class="sec"><div class="card">${pm5}</div></section>` : ""}`
     : `<section class="sec"><h2 class="sec-h">${(strength ? "Circuit" + (planOfSession(s) ? " " + planOfSession(s) : "") + " · " + roundsText(s.rounds) + (s.dur ? " · " + mmss(s.dur) : "") : cond ? "Conditioning" : "Mobility") + eff}</h2><div class="card">${(s.items || []).map((it, i) => doneRow(it, strength ? i : null)).join("")}${pm5}</div></section>${strength && s.fin ? finRow(s.fin) : ""}`;
   return `<section class="screen">${head}
+    ${tr ? newsHtml(s) : ""}
     ${done}
     ${s.note ? `<section class="sec"><h2 class="sec-h">Twoja notatka</h2><div class="verdict"><p>${esc(s.note)}</p></div></section>` : ""}
     ${tr ? (isToday || S.reviewing === s.id || (Sync.pendingReview() || {}).id === s.id ? reviewBlock(s, r) : r ? reviewHtml(r, false) : "") : ""}
@@ -158,7 +162,7 @@ function planScreen(date, kind){
   const b = blockFor(date, kind);
   if (b){ const its = blockItems(date);
     return `<section class="screen"><div class="topbar"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button></div>${blockHeader(kind, date, b)}
-      ${warmCard(its)}${blockSections(blockInfo(b), its, (it, i) => itemRow(it, i, false))}</section>`; }
+      ${warmCard(its)}${blockSections(blockInfo(b), its, (it, i) => itemRow(it, i, date >= today() && blockDay(date) ? "future" : false, date))}</section>`; }
   const day = dayFor(date) || {date, kind}, strength = kind === "strength";
   const its = strength ? dayPlanItems(day.kind === "strength" ? day : {date, kind:"strength", plan:null})
     : (kind === "cond" ? [slotByKey(condKey(date))].filter(Boolean) : slotsOf("mobility")).map(sl => ({key:sl.key, ex:sl.ex, load:sl.load, reps:sl.reps, planEx:sl.ex, planLoad:sl.load, planReps:sl.reps}));
