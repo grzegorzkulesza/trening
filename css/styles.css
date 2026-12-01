@@ -419,7 +419,9 @@ html.skin2.dark .eff-bar span.on{background:var(--ink)}
 .news .news-n{text-align:center;color:var(--muted);font-size:15px;margin:4px 0 8px}
 .news .row .tag{flex:none}
 .big-in{display:flex;align-items:baseline;justify-content:center;gap:10px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--rule);padding:14px 16px}
-.big-in input{border:0;background:transparent;color:var(--ink);font:700 56px/1 "Barlow Condensed",Inter,sans-serif;text-align:center;width:6ch;min-width:0;outline:none;font-variant-numeric:tabular-nums}
-.big-in .u{font-size:20px;color:var(--muted)}
+.big-in{position:relative}
+.big-in input{width:100%;min-width:0;border:0;background:transparent;color:var(--ink);font:700 56px/1.1 "Barlow Condensed",Inter,sans-serif;text-align:center;outline:none;font-variant-numeric:tabular-nums;padding:0 56px}
+.big-in .u{position:absolute;right:20px;top:50%;transform:translateY(-50%);font-size:20px;color:var(--muted)}
+.big-in .u:first-child{right:auto;left:20px}
 .big-in:focus-within{box-shadow:inset 0 0 0 2px var(--ink)}
 .big-in-d{text-align:center;color:var(--muted);font-size:14px;margin-top:6px}

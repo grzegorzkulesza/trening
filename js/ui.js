@@ -420,5 +420,8 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && S.sheet){ 
 document.addEventListener("focusin", e => {
   const el = e.target;
   if (!(el instanceof HTMLInputElement) || !(el.dataset.pf || el.dataset.pfp != null || el.dataset.sc || el.dataset.tm || el.dataset.sh)) return;
+  el._justFocused = true;
   setTimeout(() => { if (document.activeElement === el && el.value) try { el.setSelectionRange(0, el.value.length); } catch(err){ el.select(); } }, 0);
 });
+// The mouse/tap release right after focusing would otherwise move the caret and drop the selection.
+document.addEventListener("mouseup", e => { const el = e.target; if (el && el._justFocused){ el._justFocused = false; e.preventDefault(); } });
