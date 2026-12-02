@@ -14,7 +14,8 @@ function effHtml(n, key, plan, mode){
   return `<section class="sec eff"><div class="eff-h"><h2 class="sec-h">Wysiłek${plan ? " · plan " + esc(plan) : ""}</h2></div><p class="eff-v">${effHead(n)}</p>
     <div class="eff-bar" data-eff="${key}" role="slider" aria-label="Wysiłek od 1 do 5" aria-valuemin="1" aria-valuemax="5" aria-valuenow="${n || ""}">${[1,2,3,4,5].map(k => `<span class="${n >= k ? "on" : ""}" style="height:${40 + k * 12}%"></span>`).join("")}</div></section>`;
 }
-function paintEff(el, n){ [...el.children].forEach((x, i) => x.classList.toggle("on", n >= i + 1)); el.setAttribute("aria-valuenow", n); const v = el.closest(".eff").querySelector(".eff-v"); if (v) v.innerHTML = effHead(n); }
+function paintEff(el, n){ [...el.children].forEach((x, i) => { const on = n >= i + 1, was = x.classList.contains("on"); x.classList.toggle("on", on);
+    if (on && !was) spring(x, p => ({transform:`scaleY(${.55 + .45 * p})`}), {k:420, c:13, d:(i - (n - 1)) * -25, fill:"none"}); }); el.setAttribute("aria-valuenow", n); const v = el.closest(".eff").querySelector(".eff-v"); if (v) v.innerHTML = effHead(n); }
 // What a new value does, per place the bar is used.
 const EFF_SET = {
   note(n, el){ const s = current(); if (effOf(s) === n) return; s.eff = n; delete s.rpe; commitSession(s, true); paintEff(el, n); const b = $("[data-act=finish]"); if (b) b.disabled = !noteOk(s); },
@@ -77,10 +78,21 @@ function sheetHtml(){
   return "";
 }
 const SHEET_X = `<button class="icon-btn sheet-x" data-act="close" aria-label="Zamknij"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+let sheetOut = 0;
 function renderSheet(){
-  const w = $("#sheet");
-  if (!S.sheet){ w.hidden = true; w.innerHTML = ""; return; }
+  const w = $("#sheet"), was = !w.hidden && !w.dataset.closing;
+  if (!S.sheet){ if (!was || calm()){ w.hidden = true; w.innerHTML = ""; delete w.dataset.closing; return; }
+    // Closing: the sheet drops and the backdrop fades, then it is cleared.
+    const t = ++sheetOut, sh = w.querySelector(".sheet"); w.dataset.closing = "1";
+    w.animate([{background:"rgba(0,0,0,.5)"}, {background:"rgba(0,0,0,0)"}], {duration:200, fill:"forwards"});
+    const a = sh && sh.animate([{transform:"translateY(0)"}, {transform:"translateY(105%)"}], {duration:200, easing:"cubic-bezier(.5,0,.9,.6)", fill:"forwards"});
+    const done = () => { if (t !== sheetOut || S.sheet) return; w.getAnimations().forEach(x => x.cancel()); w.hidden = true; w.innerHTML = ""; delete w.dataset.closing; };
+    if (a) a.finished.then(done, done); else done(); return; }
+  sheetOut++; if (w.dataset.closing){ w.getAnimations({subtree:true}).forEach(x => x.cancel()); delete w.dataset.closing; }
   w.innerHTML = sheetHtml(); w.hidden = false;
+  if (!was){ w.animate([{background:"rgba(0,0,0,0)"}, {background:"rgba(0,0,0,.5)"}], {duration:220});
+    // Opening: the sheet comes up from below on a spring and settles with a little give.
+    spring(w.querySelector(".sheet"), p => ({transform:`translateY(${(1 - p) * 100}%)`}), {k:260, c:25, fill:"none"}); }
 }
 
 /* ---------- render ---------- */
@@ -93,6 +105,36 @@ function render(){
   fitDayTitle();
   renderSheet();
   bindEff();
+  afterRender();
+}
+// Moments that play once per occasion, started in the same frame as the render so nothing flashes in its final state first.
+const played = new Set();
+function afterRender(){
+  const once = (k, f) => { if (!played.has(k)){ played.add(k); f(); } };
+  if (S.justDone){ if (S.cheerStep === 2) once("lu" + S.justDone, playLevelUp); else if ($(".cheer")) once("ch" + S.justDone, playCheer); }
+  const card = $(".day-card.just"); if (card) once("card" + S.cheerCard, () => playCardDone(card));
+  if ((S.view === "progress" || S.view === "cat") && S.lastView !== S.view) growBars();
+  if (S.glideFrom){ glideDay(S.glideFrom); S.glideFrom = null; }
+  S.lastView = S.view;
+}
+// J5: the finished day's card: badge springs in with a twist, the card nudges sideways and settles.
+function playCardDone(card){
+  spring(card.querySelector(".status.done"), p => ({transform:`scale(${p}) rotate(${-20 * (1 - p)}deg)`}), {k:320, c:13, d:220});
+  spring(card, p => ({transform:`translateX(${7 * (1 - p)}px)`}), {k:520, c:9, d:260, fill:"none"});
+}
+// Progress bars grow from zero, one after another, when the screen opens.
+function growBars(){ document.querySelectorAll("#app .bar i").forEach((el, i) => { if (i > 24) return; const w = el.style.width; spring(el, p => ({width:`calc(${w} * ${Math.max(0, p)})`}), {k:110, c:18, d:60 + i * 35}); }); }
+// Picking another day: the selection square glides from the old day to the new one.
+function glideDay(from){
+  const to = $(".wk-c.on .n"); if (!to || calm()) return; const r = to.getBoundingClientRect(); if (Math.abs(r.left - from.left) < 2) return;
+  const cs = getComputedStyle(to), g = document.createElement("span"), strip = $(".wk-strip"), sr = strip.getBoundingClientRect();
+  strip.style.position = "relative"; strip.querySelectorAll(".wk-c").forEach(c => { c.style.position = "relative"; c.style.zIndex = "1"; });
+  Object.assign(g.style, {position:"absolute", left:(r.left - sr.left) + "px", top:(r.top - sr.top) + "px", width:r.width + "px", height:r.height + "px", background:cs.backgroundColor, boxShadow:cs.boxShadow, borderRadius:cs.borderRadius, zIndex:"0", pointerEvents:"none"});
+  const keep = {bg:to.style.background, sh:to.style.boxShadow}; to.style.background = "transparent"; to.style.boxShadow = "none";
+  strip.appendChild(g); const dx = from.left - r.left;
+  const a = spring(g, p => ({transform:`translateX(${dx * (1 - p)}px) scaleX(${1 + Math.min(.25, Math.abs(dx) / 900) * Math.sin(Math.min(1, p) * Math.PI)})`}), {k:420, c:30});
+  const end = () => { g.remove(); to.style.background = keep.bg; to.style.boxShadow = keep.sh; };
+  if (a) a.finished.then(end, end); else end();
 }
 function fitDayTitle(){
   const h = $(".day-h"); if (!h) return;
@@ -104,7 +146,7 @@ window.addEventListener("resize", fitDayTitle);
 const DEPTH = {home:0, prep:1, detail:1, plan:1, settings:1, progress:1, note:2, cat:2, ex:2};
 let noAnim = false;
 // J5: a chosen button squashes and springs back after the screen is redrawn.
-function tapPop(act, v){ const el = document.querySelector(`#app [data-act="${act}"][data-v="${v}"]`); if (el){ el.classList.remove("tap"); el.getBoundingClientRect(); el.classList.add("tap"); } }
+function tapPop(act, v){ const el = document.querySelector(`#app [data-act="${act}"][data-v="${v}"]`); spring(el, p => ({transform:`scale(${1 + .09 * (1 - p)}, ${1 - .1 * (1 - p)})`}), {k:520, c:11, fill:"none"}); }
 function go(view){
   const from = S.view, d = (DEPTH[view] ?? 1) - (DEPTH[from] ?? 1);
   const anim = !noAnim && d !== 0 && from !== view && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -230,7 +272,7 @@ document.addEventListener("click", e => {
     case "detail": S.detail = {id:b.dataset.id}; go("detail"); break;
     case "plan-detail": S.detail = {date:b.dataset.date, kind:b.dataset.kind}; go("plan"); break;
     case "cat-g": S.catGroup = b.dataset.g; render(); break;
-    case "pick-day": S.sel = b.dataset.date === today() ? null : b.dataset.date; render(); break;
+    case "pick-day": { const o = $(".wk-c.on .n"); if (o) S.glideFrom = o.getBoundingClientRect(); } S.sel = b.dataset.date === today() ? null : b.dataset.date; render(); break;
     case "wk": { const off = Math.max(wkMin(), Math.min(WK_MAX, (S.weekOff || 0) + Number(b.dataset.d))); if (off === (S.weekOff || 0)) break; S.weekOff = off;
       const w = parseYmd(selDate()).getDay(), m = mondayOf(today(), off); m.setDate(m.getDate() + (w + 6) % 7); const nd = off === 0 ? today() : ymd(m); S.sel = nd === today() ? null : nd; render(); break; }
     case "wk-today": S.weekOff = 0; S.sel = null; render(); break;
@@ -240,12 +282,15 @@ document.addEventListener("click", e => {
     case "note": go("note"); break;
     case "photo-del": setPhoto(current().id, null); render(); break;
     case "finish": { if (b.classList.contains("saving")) break;
-      // J5: the button shrinks into a circle, draws a tick and sends out a ripple, then the save happens.
-      b.style.width = b.offsetWidth + "px"; b.classList.add("saving"); b.innerHTML = `<svg width="30" height="30" viewBox="0 0 28 28" aria-hidden="true"><path d="M6 14l6 6 10-12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="40"/></svg>`;
-      requestAnimationFrame(() => { b.style.width = "64px"; });
-      setTimeout(finishSession, 520); break; }
+      // J5: the button springs into a circle, the tick draws, a ring ripples out, then the save happens.
+      const w0 = b.offsetWidth; b.classList.add("saving"); b.innerHTML = `<svg width="30" height="30" viewBox="0 0 28 28" aria-hidden="true"><path d="M6 14l6 6 10-12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="40"/></svg><span class="ripple"></span>`;
+      if (calm()){ finishSession(); break; }
+      spring(b, p => ({width:(w0 + (64 - w0) * p) + "px", borderRadius:Math.min(32, 32 * p) + "px"}), {k:260, c:20});
+      spring(b.querySelector("path"), p => ({strokeDashoffset:40 * (1 - Math.min(1, p))}), {k:300, c:24, d:170});
+      b.querySelector(".ripple").animate([{transform:"scale(.7)", opacity:.7}, {transform:"scale(2.3)", opacity:0}], {duration:600, delay:220, fill:"both", easing:"cubic-bezier(.22,1,.36,1)"});
+      setTimeout(finishSession, 560); break; }
     case "cheer-close": { const s = S.sessions[S.justDone];
-      if (S.cheerStep !== 2 && s && levelUpOf(newsOf(s))){ S.cheerStep = 2; render(); requestAnimationFrame(playLevelUp); break; }
+      if (S.cheerStep !== 2 && s && levelUpOf(newsOf(s))){ S.cheerStep = 2; render(); break; }
       S.justDone = null; S.cheerStep = 0; render(); break; }
     case "review": Sync.retryReview(); break;
     case "preview-all": Sync.previewAll(); break;
@@ -434,3 +479,13 @@ document.addEventListener("focusin", e => {
 });
 // The mouse/tap release right after focusing would otherwise move the caret and drop the selection.
 document.addEventListener("mouseup", e => { const el = e.target; if (el && el._justFocused){ el._justFocused = false; e.preventDefault(); } });
+
+// Press feedback: a tapped control gives under the finger and springs back on release. Bigger things give less.
+(() => { let cur = null, pa = null;
+  const release = () => { if (!cur) return; const el = cur, from = +el.dataset.press; cur = null; if (pa) pa.cancel(); pa = null;
+    spring(el, p => ({transform:`scale(${from + (1 - from) * p})`}), {k:520, c:16, fill:"none"}); };
+  document.addEventListener("pointerdown", e => { const el = e.target.closest("button:not(:disabled), .day-card, a.btn"); if (!el || calm() || el.closest(".eff-bar") || el.classList.contains("saving")) return;
+    const w = el.getBoundingClientRect().width, s = 1 - Math.min(.06, 7 / Math.max(60, w)); el.dataset.press = s; cur = el;
+    pa = el.animate([{transform:"scale(1)"}, {transform:`scale(${s})`}], {duration:110, easing:"cubic-bezier(.2,.8,.2,1)", fill:"forwards"}); }, {passive:true});
+  ["pointerup", "pointercancel", "pointerleave", "scroll"].forEach(k => document.addEventListener(k, release, {passive:true, capture:k === "scroll"}));
+})();

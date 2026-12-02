@@ -376,14 +376,33 @@ const IC_UP = c => `<svg width="30" height="30" viewBox="0 0 30 30" fill="none" 
 const IC_BOLT = `<svg width="18" height="18" viewBox="0 0 30 30" aria-hidden="true"><path d="M17 3L6 17h8l-2 10 12-15h-8z" fill="var(--hot)"/></svg>`;
 function cheerHtml(s, news){
   const n = trainedSessions().filter(x => x.date <= s.date).length, streak = streakOf(s.date);
-  const sparks = [...Array(12)].map((_, i) => `<span class="ch-sp" style="--a:${i * 30}deg"></span>`).join("");
-  const tile = (x, i) => `<div class="ch-tile" style="animation-delay:${1.3 + i * .08}s">${x.group ? badge(x.group, 30) : x.icon === "bar" ? IC_BAR("var(--hot)") : IC_UP("var(--hot)")}<b>${esc(x.big)}</b>${x.from != null ? (() => { const g = nextGroup(groupOf(x.to)), top = g ? g.min : 100; return `<span class="ch-bar"><span style="--a:${Math.min(100, x.from / top * 100).toFixed(0)}%;--b:${Math.min(100, x.to / top * 100).toFixed(0)}%"></span></span>`; })() : ""}<small>${esc(x.lab)}</small></div>`;
+  const tile = (x, i) => `<div class="ch-tile" data-k="t${i}">${x.group ? badge(x.group, 30) : x.icon === "bar" ? IC_BAR("var(--hot)") : IC_UP("var(--hot)")}<b>${esc(x.big)}</b>${x.from != null ? (() => { const g = nextGroup(groupOf(x.to)), top = g ? g.min : 100; return `<span class="ch-bar"><span data-a="${Math.min(100, x.from / top * 100).toFixed(1)}" style="width:${Math.min(100, x.to / top * 100).toFixed(1)}%"></span></span>`; })() : ""}<small>${esc(x.lab)}</small></div>`;
   return `<div class="cheer" role="dialog" aria-label="Trening zaliczony">
-    <div class="ch-ring">${sparks}<svg width="140" height="140" viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="48" fill="none" stroke="var(--raised)" stroke-width="7"/><circle class="ch-arc" cx="55" cy="55" r="48" fill="none" stroke="var(--hot)" stroke-width="7" stroke-linecap="round" stroke-dasharray="302" transform="rotate(-90 55 55)"/><path class="ch-tick" d="M37 56l12 12 24-26" fill="none" stroke="var(--ink)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="60"/></svg></div>
-    <div class="ch-count"><span class="ch-odo"><span><b>${n - 1}</b><b>${n}</b></span></span><small>${n === 1 ? "trening" : "treningów"}</small></div>
-    ${streak >= 2 ? `<div class="ch-streak">${IC_BOLT}<b>${streak} z rzędu</b></div>` : ""}
+    <div class="ch-ring" data-k="ring"><svg width="140" height="140" viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="48" fill="none" stroke="var(--raised)" stroke-width="7"/><circle data-k="arc" cx="55" cy="55" r="48" fill="none" stroke="var(--hot)" stroke-width="7" stroke-linecap="round" stroke-dasharray="302" transform="rotate(-90 55 55)"/><path data-k="tick" d="M37 56l12 12 24-26" fill="none" stroke="var(--ink)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="60"/></svg></div>
+    <div class="ch-count"><span class="ch-odo"><span data-k="odo"><b>${n - 1}</b><b>${n}</b></span></span><small data-k="cl">${n === 1 ? "trening" : "treningów"}</small></div>
+    ${streak >= 2 ? `<div class="ch-streak" data-k="streak"><span data-k="bolt">${IC_BOLT}</span><b>${streak} z rzędu</b></div>` : ""}
     ${news.length ? `<div class="ch-tiles">${news.slice(0, 4).map(tile).join("")}</div>` : ""}
-    <div class="ch-push"><button class="btn" data-act="cheer-close">Dalej</button></div></div>`;
+    <canvas data-k="fx" class="lu-fx" aria-hidden="true"></canvas>
+    <div class="ch-push" data-k="cta"><button class="btn" data-act="cheer-close">Dalej</button></div></div>`;
+}
+// J1 choreography: the ring draws, winds up and pops, the tick snaps in with a small burst, the count rolls over, then streak, tiles and button follow.
+function playCheer(){
+  const root = document.querySelector(".cheer:not(.lu)"); if (!root || calm()) return;
+  const q = k => root.querySelector(`[data-k="${k}"]`);
+  spring(q("arc"), p => ({strokeDashoffset:302 * (1 - p)}), {k:55, c:15, d:120});
+  q("ring").animate([{transform:"scale(1)"}, {transform:"scale(.93)"}], {duration:160, delay:700, fill:"backwards", easing:"cubic-bezier(.3,0,.7,1)"});
+  spring(q("ring"), p => ({transform:`scale(${.93 + .07 * p})`}), {k:420, c:11, d:860});
+  spring(q("tick"), p => ({strokeDashoffset:60 * (1 - Math.min(1, p))}), {k:260, c:24, d:820});
+  const [cx, cy] = centerIn(q("ring"), root);
+  confetti(q("fx"), cx, cy, ["#FF5A4E", "#FFFFFF", "#F2C14E"], 44, 880, .75);
+  spring(q("odo"), p => ({transform:`translateY(${-104 * p}px)`}), {k:240, c:15, d:960});
+  spring(q("cl"), p => ({opacity:Math.min(1, p), transform:`translateY(${10 * (1 - p)}px)`}), {k:170, c:22, d:1000});
+  spring(q("streak"), p => ({opacity:Math.min(1, p * 1.5), transform:`translateY(${24 * (1 - p)}px)`}), {k:200, c:18, d:1150});
+  spring(q("bolt"), p => ({transform:`rotate(${-25 * (1 - p)}deg) scale(${.4 + .6 * p})`}), {k:380, c:12, d:1180});
+  root.querySelectorAll(".ch-tile").forEach((el, i) => {
+    spring(el, p => ({opacity:Math.min(1, p * 1.6), transform:`translateY(${44 * (1 - p)}px) scale(${.92 + .08 * p}) rotate(${(i % 2 ? 3 : -3) * (1 - p)}deg)`}), {k:210, c:16, d:1300 + i * 90});
+    const bar = el.querySelector(".ch-bar span"); if (bar){ const a = +bar.dataset.a, b = parseFloat(bar.style.width); spring(bar, p => ({width:(a + (b - a) * p) + "%"}), {k:90, c:16, d:1550 + i * 90}); } });
+  spring(q("cta"), p => ({opacity:Math.min(1, p), transform:`translateY(${80 * (1 - p)}px)`}), {k:160, c:22, d:1650});
 }
 
 // Streak: planned training days of the block, back from this date, all done (mobility does not count).
@@ -412,18 +431,13 @@ function levelUpHtml(news){
     <div class="lu-lvl"><small>Poziom</small><span class="lu-odo"><span data-k="odo"><b>${L.from}</b><b>${L.to}</b></span></span></div>
     <div class="lu-track"><div class="lu-bar"><span data-k="fill" style="background:${L.g1.color}"></span><span data-k="flash" class="lu-flash"></span></div><div class="lu-ends"><span>${esc(L.g0.name)} ${L.g0.min}</span><span>${esc(L.g1.name)} ${L.g1.min}</span></div></div>
     <canvas data-k="fx" class="lu-fx" aria-hidden="true"></canvas>
-    <div class="ch-push" data-k="cta" style="opacity:1;animation:none"><button class="btn" data-act="cheer-close">Dalej</button></div></div>`;
+    <div class="ch-push" data-k="cta"><button class="btn" data-act="cheer-close">Dalej</button></div></div>`;
 }
-// Springs sampled into Web Animations keyframes: real overshoot and settle instead of fixed curves.
-function springKeys(k, c){ let x = 0, v = 0; const out = [0];
-  for (let i = 1; i < 480; i++){ const a = -k * (x - 1) - c * v; v += a / 240; x += v / 240; if (i % 4 === 0) out.push(x); if (Math.abs(x - 1) < 8e-4 && Math.abs(v) < .01) break; }
-  out.push(1); return out; }
 function playLevelUp(){
   const root = document.querySelector(".cheer.lu"); if (!root) return;
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (calm()) return;
   const q = k => root.querySelector(`[data-k="${k}"]`), start = +root.dataset.start || 0;
-  const S = (k, fn, o) => { const el = typeof k === "string" ? q(k) : k; if (!el) return; const s = springKeys(o.k || 170, o.c || 20);
-    el.animate(s.map(fn), {duration:s.length * 1000 / 60, delay:o.d || 0, fill:"both", easing:"linear"}); };
+  const S = (k, fn, o) => spring(typeof k === "string" ? q(k) : k, fn, o);
   S("fill", p => ({transform:`scaleX(${start + (1 - start) * p})`}), {k:90, c:19, d:150});
   q("flash").animate([{opacity:0}, {opacity:.9}, {opacity:0}], {duration:420, delay:620, fill:"both"});
   S("odo", p => ({transform:`translateY(${-44 * p}px)`}), {k:260, c:14, d:680});
@@ -433,21 +447,6 @@ function playLevelUp(){
   q("glow").animate([{opacity:0, transform:"scale(.4)"}, {opacity:1, transform:"scale(1.05)", offset:.4}, {opacity:.75, transform:"scale(1)"}], {duration:1500, delay:1050, fill:"both", easing:"cubic-bezier(.22,1,.36,1)"});
   root.querySelectorAll('[data-k^="l"]').forEach((el, i) => S(el, p => ({transform:`translateY(${70 * (1 - p)}px) rotate(${12 * (1 - p)}deg)`, opacity:Math.min(1, p * 2)}), {k:230, c:15, d:1250 + i * 70}));
   S("cta", p => ({transform:`translateY(${90 * (1 - p)}px)`, opacity:Math.min(1, p)}), {k:160, c:22, d:1700});
-  const b = q("badge").getBoundingClientRect(), r0 = root.getBoundingClientRect();
-  confetti(q("fx"), b.left - r0.left + b.width / 2, b.top - r0.top + b.height / 2, [getComputedStyle(q("glow")).getPropertyValue("--c").trim() || "#C8642F", "#FFFFFF", "#FF5A4E", "#F2C14E", "#FFF4EA"], 90, 1120);
-}
-// Confetti with gravity, drag and tumbling, drawn once on a canvas.
-function confetti(cv, x, y, colors, n, delay){
-  if (!cv) return; const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
-  const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
-  const ps = [...Array(n)].map((_, i) => { const a = -Math.PI / 2 + (Math.random() - .5) * Math.PI * 1.7, sp = 6 + Math.random() * 9;
-    return {x, y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, w:5 + Math.random() * 6, h:9 + Math.random() * 8, rot:Math.random() * 6, vr:(Math.random() - .5) * .4, ph:Math.random() * 6, col:colors[i % colors.length], round:i % 5 === 0}; });
-  const t0 = performance.now() + delay;
-  const step = now => { if (!cv.isConnected) return; const t = now - t0; if (t < 0) return requestAnimationFrame(step);
-    ctx.clearRect(0, 0, W, H); const life = 1 - Math.max(0, (t - 1300) / 700);
-    for (const p of ps){ p.vx *= .985; p.vy = p.vy * .985 + .32; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.ph += .18;
-      ctx.save(); ctx.globalAlpha = Math.max(0, life); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(1, Math.cos(p.ph)); ctx.fillStyle = p.col;
-      if (p.round){ ctx.beginPath(); ctx.arc(0, 0, p.w / 1.6, 0, 7); ctx.fill(); } else ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore(); }
-    if (life > 0) requestAnimationFrame(step); else ctx.clearRect(0, 0, W, H); };
-  requestAnimationFrame(step);
+  const [cx, cy] = centerIn(q("badge"), root);
+  confetti(q("fx"), cx, cy, [getComputedStyle(q("glow")).getPropertyValue("--c").trim() || "#C8642F", "#FFFFFF", "#FF5A4E", "#F2C14E", "#FFF4EA"], 90, 1120);
 }

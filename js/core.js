@@ -325,3 +325,33 @@ function mergeProfile(p){
   return out;
 }
 
+
+/* ---------- Motion: springs ----------
+   Every movement is a damped spring (stiffness k, damping c), sampled into Web Animations keyframes, so it overshoots and settles like a real object.
+   With reduced motion on, nothing moves and screens simply show their final state. */
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function springKeys(k, c, v0){ let x = 0, v = v0 || 0; const out = [0];
+  for (let i = 1; i < 720; i++){ const a = -k * (x - 1) - c * v; v += a / 240; x += v / 240; if (i % 4 === 0) out.push(x); if (Math.abs(x - 1) < 8e-4 && Math.abs(v) < .01) break; }
+  out.push(1); return out; }
+function spring(el, fn, o){ o = o || {}; if (!el || calm()) return null; const s = springKeys(o.k || 170, o.c || 20, o.v);
+  return el.animate(s.map(fn), {duration:s.length * 1000 / 60, delay:o.d || 0, fill:o.fill || "both", easing:"linear"}); }
+// The same spring as a CSS easing, for plain transitions (switches, small state changes).
+(() => { const s = springKeys(380, 24), pts = s.filter((_, i) => i % 2 === 0 || i === s.length - 1);
+  document.documentElement.style.setProperty("--spring", `linear(${pts.map(v => v.toFixed(3)).join(",")})`);
+  document.documentElement.style.setProperty("--spring-t", Math.round(s.length * 1000 / 60) + "ms"); })();
+// Confetti with gravity, drag and tumbling, drawn once on a canvas.
+function confetti(cv, x, y, colors, n, delay, power){
+  if (!cv || calm()) return; const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight, pw = power || 1; cv.width = W * dpr; cv.height = H * dpr;
+  const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
+  const ps = [...Array(n)].map((_, i) => { const a = -Math.PI / 2 + (Math.random() - .5) * Math.PI * 1.7, sp = (6 + Math.random() * 9) * pw;
+    return {x, y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, w:(5 + Math.random() * 6) * Math.sqrt(pw), h:(9 + Math.random() * 8) * Math.sqrt(pw), rot:Math.random() * 6, vr:(Math.random() - .5) * .4, ph:Math.random() * 6, col:colors[i % colors.length], round:i % 5 === 0}; });
+  const t0 = performance.now() + (delay || 0);
+  const step = now => { if (!cv.isConnected) return; const t = now - t0; if (t < 0) return requestAnimationFrame(step);
+    ctx.clearRect(0, 0, W, H); const life = 1 - Math.max(0, (t - 1300) / 700);
+    for (const p of ps){ p.vx *= .985; p.vy = p.vy * .985 + .32; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.ph += .18;
+      ctx.save(); ctx.globalAlpha = Math.max(0, life); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(1, Math.cos(p.ph)); ctx.fillStyle = p.col;
+      if (p.round){ ctx.beginPath(); ctx.arc(0, 0, p.w / 1.6, 0, 7); ctx.fill(); } else ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore(); }
+    if (life > 0) requestAnimationFrame(step); else ctx.clearRect(0, 0, W, H); };
+  requestAnimationFrame(step);
+}
+const centerIn = (el, box) => { const a = el.getBoundingClientRect(), b = box.getBoundingClientRect(); return [a.left - b.left + a.width / 2, a.top - b.top + a.height / 2]; };
