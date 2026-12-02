@@ -103,6 +103,8 @@ window.addEventListener("resize", fitDayTitle);
 // Screens have a depth; going deeper slides the new screen in from the right over the old one, going back slides the old one away (like the back swipe).
 const DEPTH = {home:0, prep:1, detail:1, plan:1, settings:1, progress:1, note:2, cat:2, ex:2};
 let noAnim = false;
+// J5: a chosen button squashes and springs back after the screen is redrawn.
+function tapPop(act, v){ const el = document.querySelector(`#app [data-act="${act}"][data-v="${v}"]`); if (el){ el.classList.remove("tap"); el.getBoundingClientRect(); el.classList.add("tap"); } }
 function go(view){
   const from = S.view, d = (DEPTH[view] ?? 1) - (DEPTH[from] ?? 1);
   const anim = !noAnim && d !== 0 && from !== view && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -181,9 +183,9 @@ function finishSession(){
     s.reviewedNote = s.note || "";
     commitSession(s);
     Sync.setPendingReview({id:s.id, force:!!had, prev:had ? had.title + had.text : ""});
-    if (past){ S.detail = {id:s.id}; go("detail"); } else { S.justDone = s.id; go("prep"); }
+    if (past){ S.detail = {id:s.id}; go("detail"); } else { S.justDone = S.cheerCard = s.id; go("prep"); }
     Sync.review(s.id, !!had);
-  } else { commitSession(s); if (past){ S.detail = {id:s.id}; go("detail"); } else { S.justDone = s.id; } if (!past) go(s.kind !== "mobility" && Sync.url ? "prep" : "home"); }
+  } else { commitSession(s); if (past){ S.detail = {id:s.id}; go("detail"); } else { S.justDone = S.cheerCard = s.id; } if (!past) go(s.kind !== "mobility" && Sync.url ? "prep" : "home"); }
 }
 
 async function backup(btn){
@@ -237,7 +239,12 @@ document.addEventListener("click", e => {
     case "edit-done": S.editId = b.dataset.id; go("note"); break;
     case "note": go("note"); break;
     case "photo-del": setPhoto(current().id, null); render(); break;
-    case "finish": finishSession(); break;
+    case "finish": { if (b.classList.contains("saving")) break;
+      // J5: the button shrinks into a circle, draws a tick and sends out a ripple, then the save happens.
+      b.style.width = b.offsetWidth + "px"; b.classList.add("saving"); b.innerHTML = `<svg width="30" height="30" viewBox="0 0 28 28" aria-hidden="true"><path d="M6 14l6 6 10-12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="40"/></svg>`;
+      requestAnimationFrame(() => { b.style.width = "64px"; });
+      setTimeout(finishSession, 520); break; }
+    case "cheer-close": S.justDone = null; render(); break;
     case "review": Sync.retryReview(); break;
     case "preview-all": Sync.previewAll(); break;
     case "seen": try { localStorage.setItem("trening:seen-review", b.dataset.id); } catch(e2){} render(); break;
@@ -251,7 +258,7 @@ document.addEventListener("click", e => {
     case "fedit": S.sheet = {type:"edit", key:b.dataset.key, date:b.dataset.date}; renderSheet(); break;
     case "f-reset": { const o = (S.profile.over || {})[S.sheet.date]; if (o){ delete o[S.sheet.key]; if (!Object.keys(o).length) delete S.profile.over[S.sheet.date]; commitProfile(); } renderSheet(); render(); break; }
     case "ex-hist": S.exView = b.dataset.ex; S.exFrom = S.view; S.sheet = null; renderSheet(); go("ex"); break;
-    case "rx": { s.rx = b.dataset.v === "1"; if (s.rx){ s.items.forEach(it => Object.assign(it, {ex:it.planEx, load:it.planLoad, reps:it.planReps, swap:null})); s.pfmt = {}; } commitSession(s, true); render(); break; }
+    case "rx": { setTimeout(() => tapPop("rx", b.dataset.v), 0); s.rx = b.dataset.v === "1"; if (s.rx){ s.items.forEach(it => Object.assign(it, {ex:it.planEx, load:it.planLoad, reps:it.planReps, swap:null})); s.pfmt = {}; } commitSession(s, true); render(); break; }
     case "pf-swap": S.sheet = {type:"swap", key:b.dataset.key, perf:true}; renderSheet(); break;
     case "pick": {
       const it = editIt(); if (!it) return;

@@ -355,23 +355,35 @@ function newsOf(s){
   const out = [], before = trainedSessions().filter(x => x.date < s.date);
   for (const it of s.items || []){ const me = itemScore(it); if (!me) continue;
     const prev = Math.max(-1, ...before.flatMap(x => (x.items || []).filter(i => exKey(i.ex) === exKey(it.ex)).map(i => (itemScore(i) || {v:-1}).v)));
-    if (prev >= 0 && me.v > prev + 1e-9) out.push({k:"Rekord", t:exOf(it.ex).name + " " + doseText(it.ex, it.load, it.reps)}); }
+    if (prev >= 0 && me.v > prev + 1e-9) out.push({k:"Rekord", t:exOf(it.ex).name + " " + doseText(it.ex, it.load, it.reps), big:doseText(it.ex, it.load, it.reps), lab:exOf(it.ex).name + " · PR", icon:"bar"}); }
   const sig = sigOf(s), last = sig && before.filter(x => sigOf(x) === sig).sort((a, b) => b.date.localeCompare(a.date))[0];
   const a = benchVal(s), b = last && benchVal(last);
-  if (a && b && (a.hi ? a.v > b.v : a.v < b.v)) out.push({k:"Benchmark", t:scoreText(s) + " (poprzednio " + scoreText(last) + ")"});
+  if (a && b && (a.hi ? a.v > b.v : a.v < b.v)) out.push({k:"Benchmark", t:scoreText(s) + " (poprzednio " + scoreText(last) + ")", big:scoreText(s), lab:"Benchmark · było " + scoreText(last), icon:"up"});
   const H = levelHistory();
-  for (const c of LEVEL_CATS){ const h = H[c.id], i = h.findIndex(r => r.date === s.date); if (i > 0 && h[i].level > h[i - 1].level && unlocked(c, h.slice(0, i + 1))) out.push({k:"Poziom", t:c.name + " " + h[i - 1].level + " → " + h[i].level}); }
+  for (const c of LEVEL_CATS){ const h = H[c.id], i = h.findIndex(r => r.date === s.date); if (i > 0 && h[i].level > h[i - 1].level && unlocked(c, h.slice(0, i + 1))) out.push({k:"Poziom", t:c.name + " " + h[i - 1].level + " → " + h[i].level, big:h[i - 1].level + " → " + h[i].level, lab:c.name, icon:"up", from:h[i - 1].level, to:h[i].level}); }
   const O = overallSeries(H), j = O.findIndex(p => p.date === s.date);
-  if (j > 0 && O[j].level > O[j - 1].level){ out.push({k:"Ogólnie", t:O[j - 1].level + " → " + O[j].level});
-    const g0 = groupOf(O[j - 1].level), g1 = groupOf(O[j].level); if (g1 && g0 && g1.id !== g0.id) out.unshift({k:"Nowa grupa", t:g1.name}); }
+  if (j > 0 && O[j].level > O[j - 1].level){ out.push({k:"Ogólnie", t:O[j - 1].level + " → " + O[j].level, big:O[j - 1].level + " → " + O[j].level, lab:"Ogólnie", icon:"up", from:O[j - 1].level, to:O[j].level});
+    const g0 = groupOf(O[j - 1].level), g1 = groupOf(O[j].level); if (g1 && g0 && g1.id !== g0.id) out.unshift({k:"Nowa grupa", t:g1.name, big:g1.name, lab:"Nowa grupa", group:g1}); }
   return out;
 }
 function newsHtml(s){
-  const news = newsOf(s), fresh = S.justDone === s.id, n = trainedSessions().filter(x => x.date <= s.date).length;
-  if (!news.length && !fresh) return "";
-  const STAR = `<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z" style="fill:var(--hot)"/></svg>`;
-  return `<section class="sec news">${fresh ? `<div class="stars">${STAR}${STAR}${STAR}</div><p class="news-n">${n}. trening</p>` : ""}
-    ${news.length ? `<div class="card">${news.map(x => `<div class="row"><span class="tag up">${esc(x.k)}</span><span class="main"><span class="name">${esc(x.t)}</span></span></div>`).join("")}</div>` : ""}</section>`;
+  const news = newsOf(s);
+  return (S.justDone === s.id ? cheerHtml(s, news) : "") + (news.length ? `<section class="sec news"><div class="card">${news.map(x => `<div class="row"><span class="tag up">${esc(x.k)}</span><span class="main"><span class="name">${esc(x.t)}</span></span></div>`).join("")}</div></section>` : "");
+}
+// Right after finishing (J1): the ring draws and closes into a tick, sparks fly, the workout count rolls up, streak, then what is new. Once, not in a loop.
+const IC_BAR = c => `<svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 15h22"/><path d="M7 9v12M10 7v16M20 7v16M23 9v12"/></svg>`;
+const IC_UP = c => `<svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22l7-7 5 5 8-9"/><path d="M19 11h6v6"/></svg>`;
+const IC_BOLT = `<svg width="18" height="18" viewBox="0 0 30 30" aria-hidden="true"><path d="M17 3L6 17h8l-2 10 12-15h-8z" fill="var(--hot)"/></svg>`;
+function cheerHtml(s, news){
+  const n = trainedSessions().filter(x => x.date <= s.date).length, streak = streakOf(s.date);
+  const sparks = [...Array(12)].map((_, i) => `<span class="ch-sp" style="--a:${i * 30}deg"></span>`).join("");
+  const tile = (x, i) => `<div class="ch-tile" style="animation-delay:${1.3 + i * .08}s">${x.group ? badge(x.group, 30) : x.icon === "bar" ? IC_BAR("var(--hot)") : IC_UP("var(--hot)")}<b>${esc(x.big)}</b>${x.from != null ? (() => { const g = nextGroup(groupOf(x.to)), top = g ? g.min : 100; return `<span class="ch-bar"><span style="--a:${Math.min(100, x.from / top * 100).toFixed(0)}%;--b:${Math.min(100, x.to / top * 100).toFixed(0)}%"></span></span>`; })() : ""}<small>${esc(x.lab)}</small></div>`;
+  return `<div class="cheer" role="dialog" aria-label="Trening zaliczony">
+    <div class="ch-ring">${sparks}<svg width="140" height="140" viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="48" fill="none" stroke="var(--raised)" stroke-width="7"/><circle class="ch-arc" cx="55" cy="55" r="48" fill="none" stroke="var(--hot)" stroke-width="7" stroke-linecap="round" stroke-dasharray="302" transform="rotate(-90 55 55)"/><path class="ch-tick" d="M37 56l12 12 24-26" fill="none" stroke="var(--ink)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="60"/></svg></div>
+    <div class="ch-count"><span class="ch-odo"><span><b>${n - 1}</b><b>${n}</b></span></span><small>${n === 1 ? "trening" : "treningów"}</small></div>
+    ${streak >= 2 ? `<div class="ch-streak">${IC_BOLT}<b>${streak} z rzędu</b></div>` : ""}
+    ${news.length ? `<div class="ch-tiles">${news.slice(0, 4).map(tile).join("")}</div>` : ""}
+    <div class="ch-push"><button class="btn" data-act="cheer-close">Dalej</button></div></div>`;
 }
 
 // Streak: planned training days of the block, back from this date, all done (mobility does not count).

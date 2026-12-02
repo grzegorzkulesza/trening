@@ -77,7 +77,8 @@ function dayCardsHtml(date){
     const chip = done ? `<span class="status done">✓ Zrobione</span>` : missed || off ? `<span class="status">Pominięte</span>` : `<span class="status">${optional ? "Opcjonalnie" : isToday ? "Do zrobienia" : "Zaplanowane"}</span>`;
     const inner = `<span class="day-main"><span class="day-top"><span class="day-title">${title}</span>${chip}</span>${sub ? `<span class="day-sub">${esc(sub)}</span>` : ""}</span>`;
     const act = done ? `data-act="detail" data-id="${esc(x.id)}"` : isToday ? `data-act="open" data-kind="${kind}"` : !past ? `data-act="plan-detail" data-date="${date}" data-kind="${kind}"` : "";
-    return act ? `<button class="day-card" ${act}>${inner}${CHEV}</button>` : `<div class="day-card off">${inner}<span style="width:16px;flex:none" aria-hidden="true"></span></div>`;
+    const just = done && S.cheerCard && x && x.id === S.cheerCard ? " just" : "";
+    return act ? `<button class="day-card${just}" ${act}>${inner}${CHEV}</button>` : `<div class="day-card off">${inner}<span style="width:16px;flex:none" aria-hidden="true"></span></div>`;
   };
   const out = [];
   if (strengthDay || isDone(st)){

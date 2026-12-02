@@ -58,6 +58,7 @@ function dayPageHtml(sel){
     ${isToday && !Sync.url ? `<button class="linkbtn" data-act="go" data-v="settings">Połącz arkusz Google, żeby Claude oceniał treningi i zmieniał plan.</button>` : ""}`;
 }
 function renderHome(){
+  if (S.cheerCard) setTimeout(() => { S.cheerCard = null; }, 0);
   const d = new Date(), r = latestReview(), sel = selDate();
   // Overall level as a small ring gauge (tap: Progres) and a gear (tap: Sprzęt i plan) instead of a menu.
   const O = overallSeries(levelHistory()), ov = O.length ? O[O.length - 1].level : null, C = 2 * Math.PI * 19;

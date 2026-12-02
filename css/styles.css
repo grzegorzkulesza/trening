@@ -425,3 +425,47 @@ html.skin2.dark .eff-bar span.on{background:var(--ink)}
 .big-in .u:first-child{right:auto;left:20px}
 .big-in:focus-within{box-shadow:inset 0 0 0 2px var(--ink)}
 .big-in-d{text-align:center;color:var(--muted);font-size:14px;margin-top:6px}
+
+/* ---------- Joy: finish celebration (J1) and small moments (J5) ---------- */
+@property --n{syntax:'<integer>';inherits:false;initial-value:0}
+.cheer{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:24px;padding:calc(env(safe-area-inset-top) + 64px) 24px calc(env(safe-area-inset-bottom) + 24px);overflow:auto;animation:chIn .25s ease-out both}
+@keyframes chIn{from{opacity:0}to{opacity:1}}
+.ch-ring{position:relative;width:140px;height:140px;flex:none;animation:chRingPop .5s 1s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes chRingPop{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
+.ch-arc{stroke-dashoffset:302;animation:chArc 1s .15s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes chArc{to{stroke-dashoffset:0}}
+.ch-tick{stroke-dashoffset:60;animation:chArc .45s .85s cubic-bezier(.22,1,.36,1) forwards}
+.ch-sp{position:absolute;left:50%;top:50%;width:3px;height:18px;margin:-9px 0 0 -1.5px;border-radius:2px;background:var(--hot);opacity:0;transform:rotate(var(--a)) translateY(-70px) scaleY(0);animation:chSpark .7s 1s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes chSpark{20%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(-100px) scaleY(1)}}
+.ch-count{display:flex;flex-direction:column;align-items:center}
+.ch-count small,.ch-tile small{text-transform:uppercase;letter-spacing:.1em;font-size:12px;font-weight:700;color:var(--muted)}
+.ch-odo{display:block;height:104px;overflow:hidden}
+.ch-odo>span{display:flex;flex-direction:column;animation:chRoll .6s 1.05s cubic-bezier(.34,1.56,.64,1) forwards}
+.ch-odo b{font:700 104px/104px "Barlow Condensed",Inter,sans-serif;height:104px;text-align:center}
+@keyframes chRoll{to{transform:translateY(-104px)}}
+.ch-streak{display:flex;align-items:center;gap:6px;opacity:0;animation:chUp .5s 1.2s cubic-bezier(.22,1,.36,1) forwards}
+.ch-streak b{font:700 22px/1 "Barlow Condensed",Inter,sans-serif;text-transform:uppercase;letter-spacing:.04em}
+.ch-tiles{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ch-tile{background:var(--surface);padding:16px;display:flex;flex-direction:column;gap:8px;opacity:0;animation:chUp .55s cubic-bezier(.22,1,.36,1) forwards}
+.ch-tile b{font:700 28px/1 "Barlow Condensed",Inter,sans-serif;text-transform:uppercase}
+.ch-bar{display:block;height:6px;background:var(--raised)}
+.ch-bar span{display:block;height:6px;background:var(--hot);width:var(--a);animation:chFill .8s 1.7s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes chFill{to{width:var(--b)}}
+@keyframes chUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.ch-push{margin-top:auto;width:100%;opacity:0;animation:chUp .4s 1.6s ease-out forwards}
+/* J5: save button morph */
+.btn.saving{margin-inline:auto;display:grid;place-items:center;border-radius:32px;transition:width .32s cubic-bezier(.34,1.56,.64,1),border-radius .32s;position:relative;overflow:visible}
+.btn.saving svg path{stroke-dashoffset:40;animation:chArc .3s .2s cubic-bezier(.22,1,.36,1) forwards}
+.btn.saving::after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid var(--hot);opacity:0;animation:ripple .55s .22s cubic-bezier(.22,1,.36,1)}
+@keyframes ripple{0%{transform:scale(.7);opacity:.7}100%{transform:scale(2.2);opacity:0}}
+/* J5: day card just done */
+.day-card.just{position:relative;animation:jolt .4s .25s ease-out}
+.day-card.just::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--hot);transform-origin:bottom;animation:barIn .45s .1s cubic-bezier(.22,1,.36,1) both}
+.day-card.just .status.done{animation:badgePop .55s .2s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes barIn{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes badgePop{0%{transform:scale(0) rotate(-20deg)}60%{transform:scale(1.2) rotate(4deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes jolt{0%,100%{transform:translateX(0)}30%{transform:translateX(5px)}60%{transform:translateX(-3px)}}
+/* J5: chosen option squashes and springs back */
+.tap{animation:squash .42s cubic-bezier(.34,1.56,.64,1)}
+@keyframes squash{0%{transform:scale(1,1)}25%{transform:scale(1.08,.9)}55%{transform:scale(.96,1.05)}100%{transform:scale(1,1)}}
+html.skin2 .btn.saving{border-radius:32px}
