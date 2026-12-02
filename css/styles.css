@@ -460,9 +460,9 @@ html.skin2.dark .eff-bar span.on{background:var(--ink)}
 @keyframes ripple{0%{transform:scale(.7);opacity:.7}100%{transform:scale(2.2);opacity:0}}
 /* J5: day card just done */
 .day-card.just{position:relative;animation:jolt .4s .25s ease-out}
-.day-card.just::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--hot);transform-origin:bottom;animation:barIn .45s .1s cubic-bezier(.22,1,.36,1) both}
+.day-card.just::before{content:"";position:absolute;left:-14px;top:12px;bottom:12px;width:4px;background:var(--hot);transform-origin:bottom;opacity:0;animation:barIn 1.4s .1s cubic-bezier(.22,1,.36,1) both}
 .day-card.just .status.done{animation:badgePop .55s .2s cubic-bezier(.34,1.56,.64,1) both}
-@keyframes barIn{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes barIn{0%{transform:scaleY(0);opacity:1}30%{transform:scaleY(1);opacity:1}70%{opacity:1}100%{transform:scaleY(1);opacity:0}}
 @keyframes badgePop{0%{transform:scale(0) rotate(-20deg)}60%{transform:scale(1.2) rotate(4deg)}100%{transform:scale(1) rotate(0)}}
 @keyframes jolt{0%,100%{transform:translateX(0)}30%{transform:translateX(5px)}60%{transform:translateX(-3px)}}
 /* J5: chosen option squashes and springs back */
