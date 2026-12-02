@@ -469,3 +469,24 @@ html.skin2.dark .eff-bar span.on{background:var(--ink)}
 .tap{animation:squash .42s cubic-bezier(.34,1.56,.64,1)}
 @keyframes squash{0%{transform:scale(1,1)}25%{transform:scale(1.08,.9)}55%{transform:scale(.96,1.05)}100%{transform:scale(1,1)}}
 html.skin2 .btn.saving{border-radius:32px}
+/* J3: new group */
+.cheer.lu{padding-top:calc(env(safe-area-inset-top) + 96px);gap:22px;overflow:hidden}
+.lu-glow{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 196px);width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--c) 42%,transparent),transparent 62%);pointer-events:none}
+.lu-badge{position:relative;perspective:900px;width:200px;height:200px;flex:none}
+.lu-card{position:relative;width:200px;height:200px;transform-style:preserve-3d;transform:rotateY(180deg)}
+.lu-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 30px 60px rgba(0,0,0,.45)}
+.lu-back{transform:rotateY(180deg)}
+.lu-name{position:relative;font:700 96px/.9 "Barlow Condensed",Inter,sans-serif;letter-spacing:.02em;margin-top:10px}
+.lu-name span{display:inline-block}
+.lu-lvl{position:relative;display:flex;align-items:baseline;gap:10px}
+.lu-lvl small{text-transform:uppercase;letter-spacing:.1em;font-size:12px;font-weight:700;color:var(--muted)}
+.lu-odo{display:block;height:44px;overflow:hidden}
+.lu-odo>span{display:flex;flex-direction:column;transform:translateY(-44px)}
+.lu-odo b{font:700 44px/44px "Barlow Condensed",Inter,sans-serif}
+.lu-track{position:relative;width:100%;display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.lu-bar{position:relative;height:8px;background:var(--raised);overflow:hidden}
+.lu-bar span{position:absolute;inset:0;transform-origin:left}
+.lu-flash{background:#fff;opacity:0}
+.lu-ends{display:flex;justify-content:space-between;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.lu-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.cheer.lu .ch-push{position:relative;z-index:3}

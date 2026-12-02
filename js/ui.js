@@ -244,7 +244,9 @@ document.addEventListener("click", e => {
       b.style.width = b.offsetWidth + "px"; b.classList.add("saving"); b.innerHTML = `<svg width="30" height="30" viewBox="0 0 28 28" aria-hidden="true"><path d="M6 14l6 6 10-12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="40"/></svg>`;
       requestAnimationFrame(() => { b.style.width = "64px"; });
       setTimeout(finishSession, 520); break; }
-    case "cheer-close": S.justDone = null; render(); break;
+    case "cheer-close": { const s = S.sessions[S.justDone];
+      if (S.cheerStep !== 2 && s && levelUpOf(newsOf(s))){ S.cheerStep = 2; render(); requestAnimationFrame(playLevelUp); break; }
+      S.justDone = null; S.cheerStep = 0; render(); break; }
     case "review": Sync.retryReview(); break;
     case "preview-all": Sync.previewAll(); break;
     case "seen": try { localStorage.setItem("trening:seen-review", b.dataset.id); } catch(e2){} render(); break;
