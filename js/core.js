@@ -336,8 +336,9 @@ function springKeys(k, c, v0){ let x = 0, v = v0 || 0; const out = [0];
 function spring(el, fn, o){ o = o || {}; if (!el || calm()) return null; const s = springKeys(o.k || 170, o.c || 20, o.v);
   return el.animate(s.map(fn), {duration:s.length * 1000 / 60, delay:o.d || 0, fill:o.fill || "both", easing:"linear"}); }
 // The same spring as a CSS easing, for plain transitions (switches, small state changes).
-(() => { const s = springKeys(380, 24), pts = s.filter((_, i) => i % 2 === 0 || i === s.length - 1);
-  document.documentElement.style.setProperty("--spring", `linear(${pts.map(v => v.toFixed(3)).join(",")})`);
+(() => { const s = springKeys(520, 25), pts = s.filter((_, i) => i % 2 === 0 || i === s.length - 1), lin = `linear(${pts.map(v => v.toFixed(3)).join(",")})`;
+  // Older iOS has no linear(): fall back to an overshooting curve so the transition still happens.
+  document.documentElement.style.setProperty("--spring", CSS.supports("transition-timing-function", lin) ? lin : "cubic-bezier(.34,1.56,.64,1)");
   document.documentElement.style.setProperty("--spring-t", Math.round(s.length * 1000 / 60) + "ms"); })();
 // Confetti with gravity, drag and tumbling, drawn once on a canvas.
 function confetti(cv, x, y, colors, n, delay, power){

@@ -115,6 +115,10 @@ function afterRender(){
   const card = $(".day-card.just"); if (card) once("card" + S.cheerCard, () => playCardDone(card));
   if ((S.view === "progress" || S.view === "cat") && S.lastView !== S.view) growBars();
   if (S.glideFrom){ glideDay(S.glideFrom); S.glideFrom = null; }
+  if (pressed && performance.now() - pressed.t < 500){ const p = pressed; pressed = null;
+    const el = [...document.querySelectorAll("#app button, #app .day-card, #sheet button")].find(x => pressId(x) === p.id); if (el) pressBounce(el, p.from); }
+  // A switch redrawn by the render: show it in its old position for a moment, so the knob still travels.
+  if (S.swFlip){ const el = $(S.swFlip); S.swFlip = null; if (el && !calm()){ el.classList.add("flip"); el.getBoundingClientRect(); el.classList.remove("flip"); } }
   S.lastView = S.view;
 }
 // J5: the finished day's card: badge springs in with a twist, the card nudges sideways and settles.
@@ -129,11 +133,13 @@ function glideDay(from){
   const to = $(".wk-c.on .n"); if (!to || calm()) return; const r = to.getBoundingClientRect(); if (Math.abs(r.left - from.left) < 2) return;
   const cs = getComputedStyle(to), g = document.createElement("span"), strip = $(".wk-strip"), sr = strip.getBoundingClientRect();
   strip.style.position = "relative"; strip.querySelectorAll(".wk-c").forEach(c => { c.style.position = "relative"; c.style.zIndex = "1"; });
-  Object.assign(g.style, {position:"absolute", left:(r.left - sr.left) + "px", top:(r.top - sr.top) + "px", width:r.width + "px", height:r.height + "px", background:cs.backgroundColor, boxShadow:cs.boxShadow, borderRadius:cs.borderRadius, zIndex:"0", pointerEvents:"none"});
-  const keep = {bg:to.style.background, sh:to.style.boxShadow}; to.style.background = "transparent"; to.style.boxShadow = "none";
-  strip.appendChild(g); const dx = from.left - r.left;
-  const a = spring(g, p => ({transform:`translateX(${dx * (1 - p)}px) scaleX(${1 + Math.min(.25, Math.abs(dx) / 900) * Math.sin(Math.min(1, p) * Math.PI)})`}), {k:420, c:30});
-  const end = () => { g.remove(); to.style.background = keep.bg; to.style.boxShadow = keep.sh; };
+  Object.assign(g.style, {position:"absolute", boxSizing:"border-box", left:(r.left - sr.left) + "px", top:(r.top - sr.top) + "px", width:r.width + "px", height:r.height + "px",
+    background:cs.backgroundColor, boxShadow:cs.boxShadow, border:cs.border, outline:cs.outline, outlineOffset:cs.outlineOffset, borderRadius:cs.borderRadius, zIndex:"0", pointerEvents:"none"});
+  const keep = to.getAttribute("style") || ""; Object.assign(to.style, {background:"transparent", boxShadow:"none", borderColor:"transparent", outlineColor:"transparent"});
+  strip.appendChild(g); const dx = from.left - r.left, st = Math.min(.45, Math.abs(dx) / 260);
+  // Travels on a spring, stretching along the way and squashing a touch when it lands.
+  const a = spring(g, p => { const m = Math.sin(Math.min(1, Math.max(0, p)) * Math.PI); return {transform:`translateX(${dx * (1 - p)}px) scale(${1 + st * m}, ${1 - st * .35 * m})`}; }, {k:240, c:19});
+  const end = () => { g.remove(); to.setAttribute("style", keep); };
   if (a) a.finished.then(end, end); else end();
 }
 function fitDayTitle(){
@@ -372,6 +378,7 @@ document.addEventListener("change", e => {
     else { const n = parseInt(t.value, 10), show = () => ex.side ? it.reps : shownReps(ex, it.reps); if (!(n > 0)){ t.value = show(); return; } it.reps = ex.side ? n : storedReps(ex, n); t.value = show(); }
     s.rx = false; commitSession(s, true);
     const row = t.closest("[data-pfrow]"); if (row) row.classList.toggle("chg", itemMod(it)); return; }
+  if (t.classList.contains("sw")) S.swFlip = t.dataset.eq ? `.sw[data-eq="${t.dataset.eq}"]` : t.dataset.timed ? ".sw[data-timed]" : t.dataset.scft ? ".sw[data-scft]" : null;
   if (t.dataset.eq){ S.profile.equip[t.dataset.eq] = t.checked; commitProfile(); render(); }
   if (t.id === "importFile" && t.files && t.files[0]) importBackup(t.files[0]);
   if (t.id === "pm5File" && t.files && t.files[0]) takePhoto(t.files[0]);
@@ -480,12 +487,17 @@ document.addEventListener("focusin", e => {
 // The mouse/tap release right after focusing would otherwise move the caret and drop the selection.
 document.addEventListener("mouseup", e => { const el = e.target; if (el && el._justFocused){ el._justFocused = false; e.preventDefault(); } });
 
-// Press feedback: a tapped control gives under the finger and springs back on release. Bigger things give less.
+// Press feedback: a tapped control gives under the finger and springs back on release, bigger things give less.
+// Most taps redraw the screen, so the bounce is carried over to the same control in the new screen (matched by its data attributes).
+const pressId = el => ["act", "v", "date", "key", "ex", "d", "eq"].map(k => el.dataset[k] || "").join("|") + "|" + el.className.split(" ")[0];
+let pressed = null;
+function pressBounce(el, from){ spring(el, p => ({transform:`scale(${from + (1 - from) * p})`}), {k:620, c:14, fill:"none"}); }
 (() => { let cur = null, pa = null;
   const release = () => { if (!cur) return; const el = cur, from = +el.dataset.press; cur = null; if (pa) pa.cancel(); pa = null;
-    spring(el, p => ({transform:`scale(${from + (1 - from) * p})`}), {k:520, c:16, fill:"none"}); };
+    pressed = {id:pressId(el), from, t:performance.now()}; pressBounce(el, from); };
   document.addEventListener("pointerdown", e => { const el = e.target.closest("button:not(:disabled), .day-card, a.btn"); if (!el || calm() || el.closest(".eff-bar") || el.classList.contains("saving")) return;
-    const w = el.getBoundingClientRect().width, s = 1 - Math.min(.06, 7 / Math.max(60, w)); el.dataset.press = s; cur = el;
-    pa = el.animate([{transform:"scale(1)"}, {transform:`scale(${s})`}], {duration:110, easing:"cubic-bezier(.2,.8,.2,1)", fill:"forwards"}); }, {passive:true});
-  ["pointerup", "pointercancel", "pointerleave", "scroll"].forEach(k => document.addEventListener(k, release, {passive:true, capture:k === "scroll"}));
+    const w = el.getBoundingClientRect().width, s = 1 - Math.min(.08, 9 / Math.max(60, w)); el.dataset.press = s; cur = el;
+    pa = el.animate([{transform:"scale(1)"}, {transform:`scale(${s})`}], {duration:90, easing:"cubic-bezier(.2,.8,.2,1)", fill:"forwards"}); }, {passive:true});
+  ["pointerup", "pointercancel"].forEach(k => document.addEventListener(k, release, {passive:true}));
+  document.addEventListener("scroll", () => { if (cur){ if (pa) pa.cancel(); pa = null; cur = null; } }, {passive:true, capture:true});
 })();

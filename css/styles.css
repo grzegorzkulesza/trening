@@ -294,6 +294,12 @@ select.pf{width:auto;padding:0 14px;text-align-last:right;appearance:none;-webki
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#FFFFFF;transition:transform var(--spring-t,.2s) var(--spring,ease)}
 .sw:checked{background:var(--ink)}
 .sw:checked::after{transform:translateX(20px)}
+.sw.flip,.sw.flip::after{transition:none!important}
+.sw.flip:checked::after{transform:none}
+.sw.flip:not(:checked)::after{transform:translateX(20px)}
+.sw.flip:checked{background:var(--chip)}
+html.skin2.dark .sw.flip:checked{background:var(--raised)}
+.sw.flip:not(:checked){background:var(--ink)}
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .days .choice{min-height:48px;font-size:14px}
 
