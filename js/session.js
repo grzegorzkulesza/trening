@@ -4,7 +4,7 @@
 function partCount(fmt){
   let m;
   if ((m = fmt.match(/^(\d+) rounds?/))) return {n:+m[1], label:"Rundy", unit:""};
-  if ((m = fmt.match(/^(\d+(?:-\d+)+)$/))) return {n:m[1].split("-").length, label:"Rundy", unit:""};
+  if ((m = fmt.match(/^(\d+(?:-\d+)+)(?: · .*)?$/))) return {n:m[1].split("-").length, label:"Rundy", unit:""};
   if ((m = fmt.match(/EMOM (\d+) min/))) return {n:+m[1], label:"Rundy", unit:"", emom:true};
   return null;
 }

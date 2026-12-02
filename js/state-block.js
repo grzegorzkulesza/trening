@@ -58,9 +58,9 @@ const BLOCK = {id:"b1", start:"2026-11-13", end:"2026-12-13", days:{
   "2026-12-04":{type:"workout", effort:3, min:15, parts:[{fmt:"AMRAP 15 min", items:[["kb-clean-press","kb16",5],["ring-row","bw",8],["@core","bw",12]]}]},
   "2026-12-07":{type:"hr", effort:4, min:10, parts:[{fmt:"Część 1, for time", items:[["bb-front-squat","bb30",10],["row-cal","bw",12]]}, {fmt:"Część 2, for time · po 3:00 przerwy", items:[["bb-front-squat","bb30",10],["@push","bw",10]]}, {fmt:"Część 3, for time · po 3:00 przerwy", items:[["bb-front-squat","bb30",10],["@core","bw",20]]}]},
   "2026-12-08":{type:"engine", effort:4, min:20, parts:[{fmt:"10 × 125 m · pełna przerwa", items:[["row-m","bw",125]]}]},
-  "2026-12-09":{type:"heavy", effort:3, min:25, parts:[{fmt:"3-3-3-3-3", items:[["bb-push-press","bb40",3]]}, {fmt:"Potem EMOM 8 min", items:[["pullup-negative","bw",3]]}]},
+  "2026-12-09":{type:"heavy", effort:4, min:25, parts:[{fmt:"3-3-3-3-3 · zapas 1–2 powtórzeń", items:[["bb-push-press","bb40",3]]}, {fmt:"Potem EMOM 8 min", items:[["pullup-negative","bw",3]]}]},
   "2026-12-10":{type:"cond", effort:2, min:45, parts:[{fmt:"Steady", items:[["row-steady","bw",40]]}, {fmt:"4 rounds, not for time", items:[["farmer-carry","db225x2",40]]}]},
-  "2026-12-11":{type:"workout", effort:3, min:12, parts:[{fmt:"AMRAP 12 min", items:[["run-m","bw",200],["kb-swing","kb20",10],["@push","bw",8]]}]}
+  "2026-12-11":{type:"workout", effort:3, min:20, parts:[{fmt:"AMRAP 12 min", items:[["run-m","bw",200],["kb-swing","kb20",10],["@push","bw",8]]}, {fmt:"2 rounds · druga runda do upadku · przerwa 2:00", items:[["bss","kb8",4],["@row","bw",10],["@push","bw",8]]}]}
 }};
 const SLOT_EX = {row:"ring-row", vpull:"band-pullup", push:"pushup", core:"abmat-situp"};
 const blockDay = date => BLOCK.days[date] || null;
@@ -76,7 +76,7 @@ function fmtKind(fmt){
   if (/death by/i.test(f)) return {k:"deathby"};
   if ((m = f.match(/EMOM\s*(\d+)/i))) return {k:"emom", min:+m[1]};
   if (/^steady/i.test(f)) return {k:"steady"};
-  if (/^\d+(?:-\d+)+$/.test(f)) return {k:"load"};
+  if (/^\d+(?:-\d+)+(?: · .*)?$/.test(f)) return {k:"load"};
   if (/not for time/i.test(f)) return {k:"nft"};
   if (/for time, or not/i.test(f)) return {k:"ftornot"};
   if ((m = f.match(/^(\d+)\s*(?:intervals?\b|×)/i))) return {k:"intervals", n:+m[1]};

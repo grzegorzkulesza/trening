@@ -19,11 +19,11 @@ function itemRow(it, i, tappable, date){
 // and what comes between it and the part before ("potem", "przerwa 3:00"), shown between the two cards.
 function fmtParts(f){
   let m;
-  if ((m = f.match(/^(\d+) rounds?,? ?(.*)$/))) return {main:m[1] + " rounds", rest:m[2]};
+  if ((m = f.match(/^(\d+) rounds?,? ?(?:· )?(.*)$/))) return {main:m[1] + " rounds", rest:m[2]};
   if ((m = f.match(/^AMRAP (\d+) min,? ?(.*)$/))) return {main:"AMRAP " + m[1] + " min", rest:m[2]};
   if ((m = f.match(/^(Potem )?EMOM (\d+) min(.*)$/))) return {main:"EMOM " + roundsText(+m[2]), rest:"", before:m[1] ? "potem" : ""};
   if ((m = f.match(/^(\d+) intervals? (for time)?(?: · )?(.*)$/))) return {main:m[1] + " intervals", rest:[m[2], m[3]].filter(Boolean).join(" · ")};
-  if ((m = f.match(/^(\d+(?:-\d+)+)$/))){ const a = m[1].split("-"); return {main:a.every(x => x === a[0]) ? roundsText(a.length) : m[1], rest:""}; }
+  if ((m = f.match(/^(\d+(?:-\d+)+)(?: · (.*))?$/))){ const a = m[1].split("-"); return {main:a.every(x => x === a[0]) ? roundsText(a.length) : m[1], rest:m[2] || ""}; }
   if ((m = f.match(/^(\d+ × [^·]+?)(?: · (.*))?$/))) return {main:m[1], rest:m[2] || ""};
   if ((m = f.match(/^(Część \d+)(?:, )?(.*?)(?: · po (\d+:\d+) przerwy)?$/))) return {main:m[1], rest:m[2], before:m[3] ? "przerwa " + m[3] : ""};
   return {main:f, rest:""};
