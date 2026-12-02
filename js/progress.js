@@ -373,3 +373,16 @@ function newsHtml(s){
   return `<section class="sec news">${fresh ? `<div class="stars">${STAR}${STAR}${STAR}</div><p class="news-n">${n}. trening</p>` : ""}
     ${news.length ? `<div class="card">${news.map(x => `<div class="row"><span class="tag up">${esc(x.k)}</span><span class="main"><span class="name">${esc(x.t)}</span></span></div>`).join("")}</div>` : ""}</section>`;
 }
+
+// Streak: planned training days of the block, back from this date, all done (mobility does not count).
+function streakOf(date){
+  let n = 0, d = date;
+  for (let i = 0; i < 400; i++, d = addDays(d, -1)){
+    const b = BLOCK.days[d]; if (!b) { if (d < BLOCK.start) break; continue; }
+    const kind = blockKind(b), id = kind === "cond" ? d + "-cond" : d, x = S.sessions[id];
+    if (x && x.status === "done") n++; else if (d < date) break;
+  }
+  return n;
+}
+// Facts for the review to celebrate: workout count, streak, and what is new.
+const cheerOf = s => ({treningNr:trainedSessions().filter(x => x.date <= s.date).length + (s.status === "done" ? 0 : 1), seriaBezOpuszczenia:streakOf(s.date), nowosci:newsOf(s).map(x => x.k + ": " + x.t)});
