@@ -99,7 +99,7 @@ function renderSheet(){
 function render(){
   const v = S.view;
   const html = !S.loaded || v === "home" ? renderHome() : v === "note" ? renderNote() : v === "detail" ? (S.sessions[S.detail?.id] ? doneScreen(S.sessions[S.detail.id]) : renderHome()) : v === "plan" ? planScreen(S.detail.date, S.detail.kind) : v === "progress" ? renderProgress() : v === "cat" ? renderCat() : v === "ex" ? renderExHistory() : v === "coverage" ? renderCoverage()
-    : v === "settings" ? renderSettings() : renderPrep();
+    : v === "settings" ? renderSettings() : v === "anim" ? renderAnimLab() : renderPrep();
   $("#app").innerHTML = html;
   S.shownDay = today();
   fitDayTitle();
@@ -113,7 +113,7 @@ function afterRender(){
   const once = (k, f) => { if (!played.has(k)){ played.add(k); f(); } };
   if (S.justDone){ if (S.cheerStep === 2) once("lu" + S.justDone, playLevelUp); else if ($(".cheer")) once("ch" + S.justDone, playCheer); }
   const card = $(".day-card.just"); if (card) once("card" + S.cheerCard, () => playCardDone(card));
-  if ((S.view === "progress" || S.view === "cat") && S.lastView !== S.view) growBars();
+  if ((S.view === "progress" || S.view === "cat" || S.view === "anim") && S.lastView !== S.view) growBars();
   if (S.glideFrom){ glideDay(S.glideFrom); S.glideFrom = null; }
   if (pressed && performance.now() - pressed.t < 500){ const p = pressed; pressed = null;
     const el = [...document.querySelectorAll("#app button, #app .day-card, #sheet button")].find(x => pressId(x) === p.id); if (el) pressBounce(el, p.from); }
@@ -149,8 +149,18 @@ function fitDayTitle(){
 }
 window.addEventListener("resize", fitDayTitle);
 // Screens have a depth; going deeper slides the new screen in from the right over the old one, going back slides the old one away (like the back swipe).
-const DEPTH = {home:0, prep:1, detail:1, plan:1, settings:1, progress:1, note:2, cat:2, ex:2};
+const DEPTH = {anim:2, home:0, prep:1, detail:1, plan:1, settings:1, progress:1, note:2, cat:2, ex:2};
 let noAnim = false;
+// J5: the save button springs into a circle, the tick draws, a ring ripples out, then the action runs.
+function saveMorph(b, then){
+  if (b.classList.contains("saving")) return;
+  const w0 = b.offsetWidth; b.classList.add("saving"); b.innerHTML = `<svg width="30" height="30" viewBox="0 0 28 28" aria-hidden="true"><path d="M6 14l6 6 10-12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="40"/></svg><span class="ripple"></span>`;
+  if (calm()){ then(); return; }
+  spring(b, p => ({width:(w0 + (64 - w0) * p) + "px", borderRadius:Math.min(32, 32 * p) + "px"}), {k:260, c:20});
+  spring(b.querySelector("path"), p => ({strokeDashoffset:40 * (1 - Math.min(1, p))}), {k:300, c:24, d:170});
+  b.querySelector(".ripple").animate([{transform:"scale(.7)", opacity:.7}, {transform:"scale(2.3)", opacity:0}], {duration:600, delay:220, fill:"both", easing:"cubic-bezier(.22,1,.36,1)"});
+  setTimeout(then, 560);
+}
 // J5: a chosen button squashes and springs back after the screen is redrawn.
 function tapPop(act, v){ const el = document.querySelector(`#app [data-act="${act}"][data-v="${v}"]`); spring(el, p => ({transform:`scale(${1 + .09 * (1 - p)}, ${1 - .1 * (1 - p)})`}), {k:520, c:11, fill:"none"}); }
 function go(view){
@@ -287,14 +297,9 @@ document.addEventListener("click", e => {
     case "edit-done": S.editId = b.dataset.id; go("note"); break;
     case "note": go("note"); break;
     case "photo-del": setPhoto(current().id, null); render(); break;
-    case "finish": { if (b.classList.contains("saving")) break;
-      // J5: the button springs into a circle, the tick draws, a ring ripples out, then the save happens.
-      const w0 = b.offsetWidth; b.classList.add("saving"); b.innerHTML = `<svg width="30" height="30" viewBox="0 0 28 28" aria-hidden="true"><path d="M6 14l6 6 10-12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="40"/></svg><span class="ripple"></span>`;
-      if (calm()){ finishSession(); break; }
-      spring(b, p => ({width:(w0 + (64 - w0) * p) + "px", borderRadius:Math.min(32, 32 * p) + "px"}), {k:260, c:20});
-      spring(b.querySelector("path"), p => ({strokeDashoffset:40 * (1 - Math.min(1, p))}), {k:300, c:24, d:170});
-      b.querySelector(".ripple").animate([{transform:"scale(.7)", opacity:.7}, {transform:"scale(2.3)", opacity:0}], {duration:600, delay:220, fill:"both", easing:"cubic-bezier(.22,1,.36,1)"});
-      setTimeout(finishSession, 560); break; }
+    case "finish": saveMorph(b, finishSession); break;
+    case "lab": labRun(b.dataset.v, b); break;
+    case "lab-close": S.lab = null; render(); break;
     case "cheer-close": { const s = S.sessions[S.justDone];
       if (S.cheerStep !== 2 && s && levelUpOf(newsOf(s))){ S.cheerStep = 2; render(); break; }
       S.justDone = null; S.cheerStep = 0; render(); break; }
@@ -379,6 +384,7 @@ document.addEventListener("change", e => {
     s.rx = false; commitSession(s, true);
     const row = t.closest("[data-pfrow]"); if (row) row.classList.toggle("chg", itemMod(it)); return; }
   if (t.classList.contains("sw")) S.swFlip = t.dataset.eq ? `.sw[data-eq="${t.dataset.eq}"]` : t.dataset.timed ? ".sw[data-timed]" : t.dataset.scft ? ".sw[data-scft]" : null;
+  if (t.dataset.labsw){ S.labSw = t.checked; S.swFlip = ".sw[data-labsw]"; render(); return; }
   if (t.dataset.motion){ if (t.checked) localStorage.setItem(KEY_MOTION, "on"); else localStorage.removeItem(KEY_MOTION); document.documentElement.classList.toggle("motion-on", t.checked); render(); return; }
   if (t.dataset.eq){ S.profile.equip[t.dataset.eq] = t.checked; commitProfile(); render(); }
   if (t.id === "importFile" && t.files && t.files[0]) importBackup(t.files[0]);
@@ -502,3 +508,37 @@ function pressBounce(el, from){ spring(el, p => ({transform:`scale(${from + (1 -
   ["pointerup", "pointercancel"].forEach(k => document.addEventListener(k, release, {passive:true}));
   document.addEventListener("scroll", () => { if (cur){ if (pa) pa.cancel(); pa = null; cur = null; } }, {passive:true, capture:true});
 })();
+
+/* ---------- Settings › Test animacji: every animation on demand, on made-up data, nothing is saved ---------- */
+const LAB_NEWS = () => { const g = groupOf(12) || GROUPS[2], g0 = groupOf(11) || GROUPS[1];
+  return [{k:"Nowa grupa", t:g.name, big:g.name, lab:"Nowa grupa", group:g}, {k:"Rekord", big:"5 × 5 · 60 kg", lab:"Deadlift · PR", icon:"bar"}, {k:"Poziom", big:"19 → 25", lab:"Core & Carry", icon:"up", from:19, to:25}, {k:"Ogólnie", big:"11 → 12", lab:"Ogólnie", icon:"up", from:11, to:12}]; };
+function renderAnimLab(){
+  const row = (v, name, sub) => `<button class="row" data-act="lab" data-v="${v}" style="min-height:64px"><span class="main"><span class="name">${name}</span><span class="sub">${sub}</span></span>${CHEV}</button>`;
+  const ov = S.lab === "cheer" ? cheerHtml({date:today()}, LAB_NEWS()) : S.lab === "lu" ? levelUpHtml(LAB_NEWS()) : "";
+  const d = 2 + ((S.labDay ?? 2) % 5);
+  return `<section class="screen"><header class="head"><div style="flex-direction:row;align-items:center;gap:12px"><button class="icon-btn" data-act="go" data-v="settings" aria-label="Wróć">${BACK}</button><h1 class="title" style="font-size:28px">Test animacji</h1></div></header>
+    <p class="note">Ruch: ${calm() ? "wyłączony (Ogranicz ruch w iOS). Włącz animacje w Ustawieniach, żeby coś zobaczyć." : "włączony"}. Nic tu nie zapisuje się w treningach.</p>
+    <section class="sec"><h2 class="sec-h">Duże momenty</h2><div class="card">${row("cheer", "Ekran po treningu", "Pierścień, licznik, seria, nowości")}${row("lu", "Nowa grupa", "Karta obraca się w nowe zwierzę, konfetti")}${row("confetti", "Konfetti", "Sam wybuch, od środka ekranu")}</div></section>
+    <section class="sec"><h2 class="sec-h">Zapis treningu</h2><button class="btn" data-act="lab" data-v="save">Zapisz i zakończ</button></section>
+    <section class="sec"><h2 class="sec-h">Karta zrobionego dnia</h2><div class="day-cards" style="padding-left:16px"><button class="day-card just" data-act="lab" data-v="card"><span class="day-main"><span class="day-top"><span class="day-title">Strength</span><span class="status done">✓ Zrobione</span></span><span class="day-sub">Dotknij, żeby powtórzyć.</span></span>${CHEV}</button></div></section>
+    <section class="sec"><h2 class="sec-h">Wybór dnia</h2><div class="wk-strip" role="tablist">${["P", "W", "Ś", "C", "P", "S", "N"].map((l, i) => `<button class="wk-c ${i === (S.labDay ?? 2) ? "on" : ""}" data-act="lab" data-v="day" data-i="${i}"><span class="l">${l}</span><span class="n">${30 + i > 30 ? i : 30}</span></button>`).join("")}</div></section>
+    <section class="sec"><h2 class="sec-h">Rx / Modified</h2><div class="choices" style="grid-template-columns:1fr 1fr"><button class="choice ${S.labRx !== false ? "on" : ""}" data-act="lab" data-v="rx1"><b>Rx</b><small>Jak w planie</small></button><button class="choice ${S.labRx === false ? "on" : ""}" data-act="lab" data-v="rx0"><b>Modified</b><small>Coś zmieniłem</small></button></div></section>
+    <section class="eff-lab">${effHtml(S.labEff || 3, "lab", null, "pace")}</section>
+    <section class="sec"><h2 class="sec-h">Przełącznik</h2><div class="card"><label class="lab-row"><span>Przełącz mnie</span><input type="checkbox" class="sw" data-labsw="1" ${S.labSw ? "checked" : ""} aria-label="Przełącznik testowy"></label></div></section>
+    <section class="sec"><h2 class="sec-h">Paski progresu</h2><div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px">${[35, 60, 20, 85].map(w => `<span class="bar"><i style="width:${w}%"></i></span>`).join("")}</div><button class="btn plain" data-act="lab" data-v="bars">Pokaż jeszcze raz</button></section>
+    <section class="sec"><h2 class="sec-h">Arkusz</h2><button class="btn outline" data-act="lab" data-v="sheet">Otwórz arkusz</button></section>
+    <p class="note">Każdy przycisk na tej stronie lekko się ugina pod palcem i odbija po puszczeniu.</p>
+    ${ov.replace(/data-act="cheer-close"/g, 'data-act="lab-close"')}</section>`;
+}
+EFF_SET.lab = (n, el) => { S.labEff = n; paintEff(el, n); };
+function labRun(v, b){
+  if (v === "cheer" || v === "lu"){ S.lab = v; render(); (v === "cheer" ? playCheer : playLevelUp)(); return; }
+  if (v === "confetti"){ const cv = document.createElement("canvas"); Object.assign(cv.style, {position:"fixed", inset:"0", width:"100%", height:"100%", pointerEvents:"none", zIndex:"70"}); document.body.appendChild(cv);
+    confetti(cv, innerWidth / 2, innerHeight / 2, ["#FF5A4E", "#FFFFFF", "#F2C14E", "#C8642F"], 90, 0); setTimeout(() => cv.remove(), 2600); return; }
+  if (v === "save"){ saveMorph(b, () => setTimeout(render, 700)); return; }
+  if (v === "card"){ playCardDone(b); return; }
+  if (v === "day"){ const o = $(".wk-c.on .n"); if (o) S.glideFrom = o.getBoundingClientRect(); S.labDay = +b.dataset.i; render(); return; }
+  if (v === "rx1" || v === "rx0"){ S.labRx = v === "rx1"; render(); tapPop("lab", v); return; }
+  if (v === "bars"){ growBars(); return; }
+  if (v === "sheet"){ S.sheet = {type:"confirm", title:"Arkusz testowy", text:"Wjeżdża od dołu na sprężynie i szybko opada przy zamknięciu.", act:"close", yes:"Zamknij", no:"Anuluj"}; renderSheet(); }
+}
