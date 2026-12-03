@@ -434,20 +434,25 @@ html.skin2.dark .eff-bar span.on{background:var(--ink)}
 
 /* ---------- Joy: finish celebration (J1), small moments (J5). Movement is in JS springs; this is layout only. ---------- */
 .cheer{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:24px;padding:calc(env(safe-area-inset-top) + 64px) 24px calc(env(safe-area-inset-bottom) + 24px);overflow:auto}
-.ch-ring{position:relative;z-index:1;width:140px;height:140px;flex:none}
+.ch-ring{position:relative;z-index:1;width:120px;height:120px;flex:none}
+.ch-stats{display:flex;justify-content:center;gap:40px;width:100%}
 .ch-count{display:flex;flex-direction:column;align-items:center}
-.ch-count small,.ch-tile small{text-transform:uppercase;letter-spacing:.1em;font-size:12px;font-weight:700;color:var(--muted)}
-.ch-odo{display:block;height:104px;overflow:hidden}
-.ch-odo>span{display:flex;flex-direction:column;transform:translateY(-104px)}
-.ch-odo b{font:700 104px/104px "Barlow Condensed",Inter,sans-serif;height:104px;text-align:center}
-.ch-streak{display:flex;align-items:center;gap:6px}
-.ch-streak span{display:inline-flex}
-.ch-streak b{font:700 22px/1 "Barlow Condensed",Inter,sans-serif;text-transform:uppercase;letter-spacing:.04em}
-.ch-tiles{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.ch-tile{background:var(--surface);padding:16px;display:flex;flex-direction:column;gap:8px}
-.ch-tile b{font:700 28px/1 "Barlow Condensed",Inter,sans-serif;text-transform:uppercase}
-.ch-bar{display:block;height:6px;background:var(--raised)}
-.ch-bar span{display:block;height:6px;background:var(--hot)}
+.ch-count small,.ch-txt small{text-transform:uppercase;letter-spacing:.1em;font-size:11px;font-weight:700;color:var(--muted);text-align:center}
+.ch-odo{display:block;height:80px;overflow:hidden}
+.ch-odo>span{display:flex;flex-direction:column;transform:translateY(-80px)}
+.ch-odo b,.ch-sn b{font:700 80px/80px "Barlow Condensed",Inter,sans-serif;height:80px;text-align:center}
+.ch-sn{display:flex;align-items:center;gap:2px;height:80px}
+.ch-sn span{display:inline-flex}
+.ch-sn svg{width:30px;height:30px}
+.ch-list{width:100%;display:flex;flex-direction:column;background:var(--surface)}
+.ch-row{position:relative;display:flex;align-items:center;gap:14px;padding:12px 16px}
+.ch-row+.ch-row{border-top:1px solid var(--line)}
+.ch-ic{display:inline-flex;width:36px;justify-content:center;flex:none}
+.ch-txt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.ch-txt small{text-align:left}
+.ch-txt b{font:700 26px/1 "Barlow Condensed",Inter,sans-serif;text-transform:uppercase}
+.ch-bar{width:72px;height:5px;background:var(--raised);flex:none}
+.ch-bar span{display:block;height:5px;background:var(--hot)}
 .ch-push{margin-top:auto;width:100%;position:relative;z-index:3}
 .btn.saving{margin-inline:auto;display:grid;place-items:center;position:relative;overflow:visible;width:64px;border-radius:32px}
 .btn.saving svg path{stroke-dashoffset:0}

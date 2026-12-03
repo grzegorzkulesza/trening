@@ -155,7 +155,7 @@ let noAnim = false;
 function tapPop(act, v){ const el = document.querySelector(`#app [data-act="${act}"][data-v="${v}"]`); spring(el, p => ({transform:`scale(${1 + .09 * (1 - p)}, ${1 - .1 * (1 - p)})`}), {k:520, c:11, fill:"none"}); }
 function go(view){
   const from = S.view, d = (DEPTH[view] ?? 1) - (DEPTH[from] ?? 1);
-  const anim = !noAnim && d !== 0 && from !== view && !calm();
+  const anim = !noAnim && d !== 0 && from !== view && !calm() && !(view === "prep" && S.justDone);
   const snap = anim ? snapLayer() : null;
   if (view !== "note") S.editId = null; if (view !== "prep") S.justDone = null; S.view = view; S.sheet = null; render(); window.scrollTo(0, 0);
   if (snap) slide(snap, d > 0 ? "push" : "pop");
