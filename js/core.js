@@ -329,7 +329,11 @@ function mergeProfile(p){
 /* ---------- Motion: springs ----------
    Every movement is a damped spring (stiffness k, damping c), sampled into Web Animations keyframes, so it overshoots and settles like a real object.
    With reduced motion on, nothing moves and screens simply show their final state. */
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+// iOS "Reduce Motion" switches movement off, unless he turned animations back on for this app in Settings.
+const KEY_MOTION = "trening:motion";
+const sysCalm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const calm = () => sysCalm() && localStorage.getItem(KEY_MOTION) !== "on";
+document.documentElement.classList.toggle("motion-on", localStorage.getItem(KEY_MOTION) === "on");
 function springKeys(k, c, v0){ let x = 0, v = v0 || 0; const out = [0];
   for (let i = 1; i < 720; i++){ const a = -k * (x - 1) - c * v; v += a / 240; x += v / 240; if (i % 4 === 0) out.push(x); if (Math.abs(x - 1) < 8e-4 && Math.abs(v) < .01) break; }
   out.push(1); return out; }

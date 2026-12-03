@@ -155,7 +155,7 @@ let noAnim = false;
 function tapPop(act, v){ const el = document.querySelector(`#app [data-act="${act}"][data-v="${v}"]`); spring(el, p => ({transform:`scale(${1 + .09 * (1 - p)}, ${1 - .1 * (1 - p)})`}), {k:520, c:11, fill:"none"}); }
 function go(view){
   const from = S.view, d = (DEPTH[view] ?? 1) - (DEPTH[from] ?? 1);
-  const anim = !noAnim && d !== 0 && from !== view && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const anim = !noAnim && d !== 0 && from !== view && !calm();
   const snap = anim ? snapLayer() : null;
   if (view !== "note") S.editId = null; if (view !== "prep") S.justDone = null; S.view = view; S.sheet = null; render(); window.scrollTo(0, 0);
   if (snap) slide(snap, d > 0 ? "push" : "pop");
@@ -379,6 +379,7 @@ document.addEventListener("change", e => {
     s.rx = false; commitSession(s, true);
     const row = t.closest("[data-pfrow]"); if (row) row.classList.toggle("chg", itemMod(it)); return; }
   if (t.classList.contains("sw")) S.swFlip = t.dataset.eq ? `.sw[data-eq="${t.dataset.eq}"]` : t.dataset.timed ? ".sw[data-timed]" : t.dataset.scft ? ".sw[data-scft]" : null;
+  if (t.dataset.motion){ if (t.checked) localStorage.setItem(KEY_MOTION, "on"); else localStorage.removeItem(KEY_MOTION); document.documentElement.classList.toggle("motion-on", t.checked); render(); return; }
   if (t.dataset.eq){ S.profile.equip[t.dataset.eq] = t.checked; commitProfile(); render(); }
   if (t.id === "importFile" && t.files && t.files[0]) importBackup(t.files[0]);
   if (t.id === "pm5File" && t.files && t.files[0]) takePhoto(t.files[0]);

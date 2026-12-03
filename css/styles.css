@@ -311,7 +311,7 @@ html.skin2.dark .sw.flip:checked{background:var(--raised)}
 .sheet>header,.sheet>.head{padding-right:52px}
 .sheet h2{margin:0;font-size:28px;line-height:1.15;font-weight:600;letter-spacing:-.02em}
 .sheet header .sub{margin:6px 0 0;font-size:15px;color:var(--muted)}
-@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion: reduce){html:not(.motion-on) *{animation:none!important;transition:none!important}}
 /* Sport skin (the only one): black and white, light or dark */
 html.skin2.dark{--bg:#0F0F10;--surface:#1B1B1D;--raised:#28282B;--rule:#3A3A3E;--ink:#F2F2F2;--muted:#A3A3A8;--faint:#6E6E74;--line:#2C2C2F;--chip:#28282B;--hot:#FF5A4D;--good:#F2F2F2;--good-bg:#28282B;--warn:#FFB35C;--warn-bg:#2E2213;--on-ink:#0F0F10;--on-ink-soft:rgba(15,15,16,.6);color-scheme:dark}
 .chev{color:var(--faint)}
