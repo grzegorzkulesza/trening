@@ -63,15 +63,13 @@ function groupTrack(g, ng, lv, eta){
     <span class="gt-mid"><span class="bar"><i style="width:${pct}%"></i></span>${eta ? `<small>${esc(eta)}</small>` : ""}</span><span class="gt-end">${badge(ng, 28)}<small>${ng.min}</small></span></div>`;
 }
 const targetText = t => t ? resText(t) : null;
-// Weeks to the next group at the recent pace (needs a couple of weeks of data).
+// Weeks to the next group at the recent pace. The level moves in steps, so the pace is first point to now over the last 6 weeks, not a fitted line (which reads a flat stretch before a step as "no progress").
 function etaText(O, gap){
   const t = today(), pts = O.filter(p => (parseYmd(t) - parseYmd(p.date)) / 86400000 <= 42);
-  if (pts.length < 3 || (parseYmd(pts[pts.length - 1].date) - parseYmd(pts[0].date)) / 86400000 < 14) return "";
-  const xs = pts.map(p => (parseYmd(p.date) - parseYmd(pts[0].date)) / 86400000), ys = pts.map(p => p.level), n = xs.length;
-  const mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
-  const slope = xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) / (xs.reduce((a, x) => a + (x - mx) ** 2, 0) || 1);
-  if (slope <= 0) return "";
-  const w = Math.max(1, Math.ceil(gap / (slope * 7)));
+  if (pts.length < 3) return "";
+  const a = pts[0], days = (parseYmd(t) - parseYmd(a.date)) / 86400000, up = pts[pts.length - 1].level - a.level;
+  if (days < 14 || up <= 0) return "";
+  const w = Math.max(1, Math.ceil(gap / (up / days * 7)));
   return "za ~" + w + " " + plural(w, "tydzień", "tygodnie", "tygodni");
 }
 /* ---------- progress: level 0–100, from the percentile among people who train (like BTWB Fitness Level) ----------
@@ -202,7 +200,6 @@ function renderProgress(){
     hero = `<section class="lvl grp-hero">
       <div class="grp-top">${badge(g, 88)}<div class="grp-t"><h2 class="grp-name">${g.name}</h2><p class="grp-lv"><b>${ov}</b> / 100 ${deltaChip(lastChange(O.map(p => p.level)))}</p></div></div>
       ${ng ? groupTrack(g, ng, ov, etaText(O, ng.min - ov)) : ""}
-      ${levelChart(O, "Poziom ogólny")}
       <div class="grp-all" role="list" aria-label="Wszystkie grupy">${GROUPS.map(x => `<span class="grp-i ${x === g ? "on" : ""}" role="listitem" aria-label="${x.name} od ${x.min}">${badge(x, 30, x.min > ov)}<small>${x.min}</small></span>`).join("")}</div>
     </section>`;
   }
