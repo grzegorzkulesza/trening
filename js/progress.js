@@ -414,7 +414,8 @@ function playCheer(){
 function streakOf(date){
   let n = 0, d = date;
   for (let i = 0; i < 400; i++, d = addDays(d, -1)){
-    const b = BLOCK.days[d]; if (!b) { if (d < BLOCK.start) break; continue; }
+    // Before the first plan there was nothing to miss: every workout from then on counts towards the streak.
+    const b = BLOCK.days[d]; if (!b) { if (d < BLOCK.start){ n += trainedSessions().filter(x => x.date < BLOCK.start).length; break; } continue; }
     const kind = blockKind(b), id = kind === "cond" ? d + "-cond" : d, x = S.sessions[id];
     if (x && x.status === "done") n++; else if (d < date) break;
   }
