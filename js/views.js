@@ -126,22 +126,45 @@ function doneHead(s){
     return `<b>${esc(main)}</b><span class="struck">${esc(f.main)}</span>`;
   };
 }
+// After a workout: one light summary. Stats, Claude's review, what is new and a one-line gist; the full record is one tap away.
+const MORE = `<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>`;
+const IC_UPS = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--hot)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l6-6 4 4 7-8"/><path d="M15 7h6v6"/></svg>`;
+const IC_BARS = `<svg width="24" height="24" viewBox="0 0 30 30" fill="none" stroke="var(--hot)" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 15h22"/><path d="M7 9v12M10 7v16M20 7v16M23 9v12"/></svg>`;
+const IC_BOLTS = `<svg width="22" height="22" viewBox="0 0 30 30" aria-hidden="true"><path d="M17 3L6 17h8l-2 10 12-15h-8z" fill="var(--hot)"/></svg>`;
+function gistOf(s){
+  const its = s.items || [], dose = it => [exOf(it.ex).name, doseText(it.ex, it.load, it.reps)].filter(Boolean).join(" ");
+  const parts = s.block ? s.block.parts.map((p, pi) => ({main:fmtParts(p.fmt).main, its:its.filter(it => (it.part || 0) === pi)})) : [{main:s.kind === "strength" ? "Circuit · " + roundsText(s.rounds) : kindLabel(s.kind), its}];
+  const tail = [scoreText(s) ? "Wynik: " + scoreText(s) : "", effOf(s) ? "Wysiłek: " + EFF_TXT[effOf(s)].toLowerCase() : ""].filter(Boolean).join(" · ");
+  return {main:parts.map(p => p.main).join(" + "), sub:parts.map(p => p.its.map(dose).join(" · ")).filter(Boolean), tail};
+}
 function doneScreen(s){
-  const strength = s.kind === "strength", cond = s.kind === "cond", isToday = s.date === today(), r = reviewFor(s.id), tr = strength || cond;
-  const head = `<div class="topbar"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button></div><header class="head"><div><p class="kicker">${kickerOf(s.kind, s.date, s.block)}</p><h1 class="title">${kindLabel(s.kind)}</h1><div class="head-chips"><span class="status done">✓ Zrobione</span>${tr ? `<span class="status">${sessionMod(s) ? "Modified" : "Rx"}</span>` : ""}</div></div></header>`;
+  const tr = s.kind === "strength" || s.kind === "cond", isToday = s.date === today(), r = reviewFor(s.id);
+  const head = `<div class="topbar" style="justify-content:space-between"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button><button class="icon-btn" data-act="done-menu" data-id="${esc(s.id)}" aria-label="Więcej">${MORE}</button></div><header class="head"><div><p class="kicker">${kickerOf(s.kind, s.date, s.block)}</p><h1 class="title">${kindLabel(s.kind)}</h1><div class="head-chips"><span class="status done">✓ Zrobione</span>${tr ? `<span class="status">${sessionMod(s) ? "Modified" : "Rx"}</span>` : ""}</div></div></header>`;
+  const n = trainedSessions().filter(x => x.date <= s.date).length, streak = streakOf(s.date);
+  const stats = tr ? `<section class="sec"><div class="fin-stats" data-k="stats"><div><b>${n}</b><small>${n === 1 ? "trening" : "treningów"} w sumie</small></div>${streak >= 2 ? `<div><span class="fin-sn">${IC_BOLTS}<b>${streak}</b></span><small>z rzędu, bez opuszczenia</small></div>` : ""}</div></section>` : "";
+  const review = tr ? (isToday || S.reviewing === s.id || (Sync.pendingReview() || {}).id === s.id ? reviewBlock(s, r) : r ? reviewHtml(r, false) : "") : "";
+  const news = tr ? newsOf(s) : [];
+  const newsSec = news.length ? `<section class="sec"><h2 class="sec-h">Co nowego</h2><div class="card fin-news">${news.map(x => `<div class="fin-row"><span class="fin-ic">${x.group ? badge(x.group, 36) : x.icon === "bar" ? IC_BARS : IC_UPS}</span><span class="fin-t"><b>${esc(x.big || x.t)}</b><small>${esc(x.lab || x.k)}</small></span></div>`).join("")}</div></section>` : "";
+  const g = gistOf(s);
+  const gist = `<section class="sec"><h2 class="sec-h">Trening</h2><button class="card fin-gist" data-act="done-det" data-id="${esc(s.id)}"><span class="fin-t"><b>${esc(g.main)}</b>${g.sub.map(x => `<span>${esc(x)}</span>`).join("")}${g.tail ? `<span>${esc(g.tail)}</span>` : ""}</span>${CHEV}</button></section>`;
+  const ev = tr && S.justDone === s.id && levelUpOf(news) ? levelUpHtml(news, true) : "";
+  return `<section class="screen fin">${head}${stats}${review}${newsSec}${gist}
+    ${s.photoLost && photoOf(s.id) ? `<p class="note">Zdjęcie nie dotarło do Claude. Zaktualizuj skrypt w arkuszu i zapisz notatkę jeszcze raz.</p>` : ""}${ev}</section>`;
+}
+// The full record of a done workout: everything that was done, the result, effort and the note.
+function doneDetails(s){
+  const strength = s.kind === "strength", cond = s.kind === "cond";
   const eff = effOf(s) ? " · wysiłek " + EFF_TXT[effOf(s)] : "";
   const scoreRow = pi => pi === 0 && scoreText(s) ? `<div class="row"><span class="main"><span class="name">Wynik</span></span><b style="font-size:20px;font-variant-numeric:tabular-nums">${esc(scoreText(s))}</b></div>` : "";
   const pm5 = s.pm5 ? `<div class="row"><span class="main"><span class="name">PM5</span><span class="sub">${esc(pm5Text(s.pm5))}</span></span></div>` : "";
   const done = s.block
     ? `<section class="sec"><h2 class="sec-h">${esc(cap([(scoreText(s) ? "" : s.dur ? mmss(s.dur) : ""), eff.replace(/^ · /, "")].filter(Boolean).join(" · ") || "Wykonane"))}</h2></section>${blockSections(s.block, s.items || [], doneRow, null, (pi) => scoreRow(pi), doneHead(s))}${pm5 ? `<section class="sec"><div class="card">${pm5}</div></section>` : ""}`
     : `<section class="sec"><h2 class="sec-h">${(strength ? "Circuit" + (planOfSession(s) ? " " + planOfSession(s) : "") + " · " + roundsText(s.rounds) + (s.dur ? " · " + mmss(s.dur) : "") : cond ? "Conditioning" : "Mobility") + eff}</h2><div class="card">${(s.items || []).map((it, i) => doneRow(it, strength ? i : null)).join("")}${pm5}</div></section>${strength && s.fin ? finRow(s.fin) : ""}`;
-  return `<section class="screen">${head}
-    ${tr ? newsHtml(s) : ""}
+  return `<section class="screen"><header class="head"><div style="flex-direction:row;align-items:center;gap:12px"><button class="icon-btn" data-act="go" data-v="${esc(S.detBack || "home")}" aria-label="Wróć">${BACK}</button><h1 class="title" style="font-size:28px">Szczegóły</h1></div></header>
+    <p class="kicker" style="margin-top:-8px">${kickerOf(s.kind, s.date, s.block)}</p>
     ${done}
     ${s.note ? `<section class="sec"><h2 class="sec-h">Twoja notatka</h2><div class="verdict"><p>${esc(s.note)}</p></div></section>` : ""}
-    ${tr ? (isToday || S.reviewing === s.id || (Sync.pendingReview() || {}).id === s.id ? reviewBlock(s, r) : r ? reviewHtml(r, false) : "") : ""}
-    ${s.photoLost && photoOf(s.id) ? `<p class="note">Zdjęcie nie dotarło do Claude. Zaktualizuj skrypt w arkuszu i zapisz notatkę jeszcze raz.</p>` : ""}
-    <div class="push"><button class="btn plain" data-act="edit-done" data-id="${esc(s.id)}">Popraw</button></div></section>`;
+    <div class="push"><button class="btn plain" data-act="edit-done" data-id="${esc(s.id)}">Popraw notatkę</button></div></section>`;
 }
 // Plan of the next Strength day, on the screen of a done session.
 function nextPlanHtml(){

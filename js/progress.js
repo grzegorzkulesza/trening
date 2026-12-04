@@ -368,48 +368,6 @@ function newsOf(s){
     const g0 = groupOf(O[j - 1].level), g1 = groupOf(O[j].level); if (g1 && g0 && g1.id !== g0.id) out.unshift({k:"Nowa grupa", t:g1.name, big:g1.name, lab:"Nowa grupa", group:g1}); }
   return out;
 }
-function newsHtml(s){
-  const news = newsOf(s);
-  return (S.justDone === s.id ? (S.cheerStep === 2 ? levelUpHtml(news) : cheerHtml(s, news)) : "") + (news.length ? `<section class="sec news"><div class="card">${news.map(x => `<div class="row"><span class="tag up">${esc(x.k)}</span><span class="main"><span class="name">${esc(x.t)}</span></span></div>`).join("")}</div></section>` : "");
-}
-// Right after finishing (J1): the ring draws and closes into a tick, sparks fly, the workout count rolls up, streak, then what is new. Once, not in a loop.
-const IC_BAR = c => `<svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 15h22"/><path d="M7 9v12M10 7v16M20 7v16M23 9v12"/></svg>`;
-const IC_UP = c => `<svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22l7-7 5 5 8-9"/><path d="M19 11h6v6"/></svg>`;
-const IC_BOLT = `<svg width="18" height="18" viewBox="0 0 30 30" aria-hidden="true"><path d="M17 3L6 17h8l-2 10 12-15h-8z" fill="var(--hot)"/></svg>`;
-function cheerHtml(s, news){
-  const n = trainedSessions().filter(x => x.date <= s.date).length, streak = streakOf(s.date);
-  // What is new, as compact rows: icon, value, label, and for levels a thin bar towards the next group.
-  const row = (x, i) => `<div class="ch-row" data-k="t${i}"><span class="ch-ic">${x.group ? badge(x.group, 36) : x.icon === "bar" ? IC_BAR("var(--hot)") : IC_UP("var(--hot)")}</span><span class="ch-txt"><b>${esc(x.big)}</b><small>${esc(x.lab)}</small></span>${x.from != null ? (() => { const g = nextGroup(groupOf(x.to)), top = g ? g.min : 100; return `<span class="ch-bar"><span data-a="${Math.min(100, x.from / top * 100).toFixed(1)}" style="width:${Math.min(100, x.to / top * 100).toFixed(1)}%"></span></span>`; })() : ""}</div>`;
-  return `<div class="cheer" role="dialog" aria-label="Trening zaliczony">
-    <div class="ch-ring" data-k="ring"><svg width="120" height="120" viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="48" fill="none" stroke="var(--raised)" stroke-width="7"/><circle data-k="arc" cx="55" cy="55" r="48" fill="none" stroke="var(--hot)" stroke-width="7" stroke-linecap="round" stroke-dasharray="302" transform="rotate(-90 55 55)"/><path data-k="tick" d="M37 56l12 12 24-26" fill="none" stroke="var(--ink)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="60"/></svg></div>
-    <div class="ch-stats"><div class="ch-count"><span class="ch-odo"><span data-k="odo"><b>${n - 1}</b><b>${n}</b></span></span><small data-k="cl">${n === 1 ? "trening" : "treningów"} w sumie</small></div>
-    ${streak >= 2 ? `<div class="ch-count ch-streak" data-k="streak"><span class="ch-sn"><span data-k="bolt">${IC_BOLT}</span><b>${streak}</b></span><small>z rzędu, bez opuszczenia</small></div>` : ""}</div>
-    ${news.length ? `<div class="ch-list">${news.slice(0, 4).map(row).join("")}</div>` : ""}
-    <canvas data-k="fx" class="lu-fx" aria-hidden="true"></canvas>
-    <div class="ch-push" data-k="cta"><button class="btn" data-act="cheer-close">Dalej</button></div></div>`;
-}
-// J1 choreography: the ring draws, winds up and pops, the tick snaps in with a small burst, the count rolls over, then streak, tiles and button follow.
-function playCheer(){
-  const root = document.querySelector(".cheer:not(.lu)"); if (!root || calm()) return;
-  const q = k => root.querySelector(`[data-k="${k}"]`);
-  spring(q("arc"), p => ({strokeDashoffset:302 * (1 - p)}), {k:55, c:15, d:120});
-  q("ring").animate([{transform:"scale(1)"}, {transform:"scale(.93)"}], {duration:160, delay:700, fill:"backwards", easing:"cubic-bezier(.3,0,.7,1)"});
-  spring(q("ring"), p => ({transform:`scale(${.93 + .07 * p})`}), {k:420, c:11, d:860});
-  spring(q("tick"), p => ({strokeDashoffset:60 * (1 - Math.min(1, p))}), {k:260, c:24, d:820});
-  const [cx, cy] = centerIn(q("ring"), root);
-  confetti(q("fx"), cx, cy, ["#FF5A4E", "#FFFFFF", "#F2C14E"], 44, 880, .75);
-  root.animate([{opacity:0}, {opacity:1}], {duration:180, easing:"ease-out"});
-  spring(q("odo"), p => ({transform:`translateY(${-80 * p}px)`}), {k:240, c:15, d:960});
-  spring(q("cl"), p => ({opacity:Math.min(1, p), transform:`translateY(${10 * (1 - p)}px)`}), {k:170, c:22, d:1000});
-  spring(q("streak"), p => ({opacity:Math.min(1, p * 1.5), transform:`translateY(${24 * (1 - p)}px)`}), {k:200, c:18, d:1150});
-  spring(q("bolt"), p => ({transform:`rotate(${-25 * (1 - p)}deg) scale(${.4 + .6 * p})`}), {k:380, c:12, d:1180});
-  root.querySelectorAll(".ch-row").forEach((el, i) => {
-    spring(el, p => ({opacity:Math.min(1, p * 1.6), transform:`translateY(${30 * (1 - p)}px)`}), {k:220, c:18, d:1300 + i * 90});
-    spring(el.querySelector(".ch-ic"), p => ({transform:`scale(${p}) rotate(${-15 * (1 - p)}deg)`}), {k:380, c:13, d:1340 + i * 90});
-    const bar = el.querySelector(".ch-bar span"); if (bar){ const a = +bar.dataset.a, b = parseFloat(bar.style.width); spring(bar, p => ({width:(a + (b - a) * p) + "%"}), {k:90, c:16, d:1550 + i * 90}); } });
-  spring(q("cta"), p => ({opacity:Math.min(1, p), transform:`translateY(${80 * (1 - p)}px)`}), {k:160, c:22, d:1650});
-}
-
 // Streak: planned training days of the block, back from this date, all done (mobility does not count).
 function streakOf(date){
   let n = 0, d = date;
@@ -426,24 +384,26 @@ const cheerOf = s => ({treningNr:trainedSessions().filter(x => x.date <= s.date)
 
 // J3: a new animal group. The bar fills its last step, the level rolls over, the old badge winds up and flips into the new one, confetti flies.
 const levelUpOf = news => { const g = news.find(x => x.k === "Nowa grupa"), o = news.find(x => x.k === "Ogólnie"); return g && o ? {g0:groupOf(o.from), g1:g.group, from:o.from, to:o.to} : null; };
-function levelUpHtml(news){
+function levelUpHtml(news, modal){
   const L = levelUpOf(news); if (!L) return "";
   const span = Math.max(1, L.g1.min - L.g0.min), start = Math.min(1, Math.max(0, (L.from - L.g0.min) / span));
   const card = g => `<div class="lu-face">${badge(g, 200)}</div>`;
-  return `<div class="cheer lu" role="dialog" aria-label="Nowa grupa: ${esc(L.g1.name)}" data-start="${start.toFixed(3)}">
+  return `${modal ? `<div class="ev-scrim" data-act="event-close"></div>` : ""}<div class="cheer lu${modal ? " ev" : ""}" role="dialog" aria-modal="true" aria-label="Nowa grupa: ${esc(L.g1.name)}" data-start="${start.toFixed(3)}">
     <div class="lu-glow" data-k="glow" style="--c:${L.g1.color}"></div>
     <div data-k="badge" class="lu-badge"><div class="lu-card" data-k="card">${card(L.g0)}<div class="lu-face lu-back">${badge(L.g1, 200)}</div></div></div>
     <b class="lu-name">${[...L.g1.name.toUpperCase()].map((ch, i) => `<span data-k="l${i}">${esc(ch)}</span>`).join("")}</b>
     <div class="lu-lvl"><small>Poziom</small><span class="lu-odo"><span data-k="odo"><b>${L.from}</b><b>${L.to}</b></span></span></div>
     <div class="lu-track"><div class="lu-bar"><span data-k="fill" style="background:${L.g1.color}"></span><span data-k="flash" class="lu-flash"></span></div><div class="lu-ends"><span>${esc(L.g0.name)} ${L.g0.min}</span><span>${esc(L.g1.name)} ${L.g1.min}</span></div></div>
     <canvas data-k="fx" class="lu-fx" aria-hidden="true"></canvas>
-    <div class="ch-push" data-k="cta"><button class="btn" data-act="cheer-close">Dalej</button></div></div>`;
+    <div class="ch-push" data-k="cta"><button class="btn" data-act="${modal ? "event-close" : "lab-close"}">${modal ? "Super" : "Dalej"}</button></div></div>`;
 }
 function playLevelUp(){
   const root = document.querySelector(".cheer.lu"); if (!root) return;
   if (calm()) return;
   const q = k => root.querySelector(`[data-k="${k}"]`), start = +root.dataset.start || 0;
   const S = (k, fn, o) => spring(typeof k === "string" ? q(k) : k, fn, o);
+  if (root.classList.contains("ev")){ spring(root, p => ({transform:`translateY(${60 * (1 - p)}px) scale(${.94 + .06 * p})`, opacity:Math.min(1, p * 2)}), {k:220, c:22});
+    const sc = document.querySelector(".ev-scrim"); if (sc) sc.animate([{opacity:0}, {opacity:1}], {duration:250}); }
   S("fill", p => ({transform:`scaleX(${start + (1 - start) * p})`}), {k:90, c:19, d:150});
   q("flash").animate([{opacity:0}, {opacity:.9}, {opacity:0}], {duration:420, delay:620, fill:"both"});
   S("odo", p => ({transform:`translateY(${-44 * p}px)`}), {k:260, c:14, d:680});
@@ -455,4 +415,12 @@ function playLevelUp(){
   S("cta", p => ({transform:`translateY(${90 * (1 - p)}px)`, opacity:Math.min(1, p)}), {k:160, c:22, d:1700});
   const [cx, cy] = centerIn(q("badge"), root);
   confetti(q("fx"), cx, cy, [getComputedStyle(q("glow")).getPropertyValue("--c").trim() || "#C8642F", "#FFFFFF", "#FF5A4E", "#F2C14E", "#FFF4EA"], 90, 1120);
+}
+
+// Light entrance of the summary right after finishing: stats pop, the review and the new things slide in one after another.
+function playSummary(){
+  const root = document.querySelector(".screen.fin"); if (!root || calm()) return;
+  [...root.querySelectorAll(".fin-stats > div")].forEach((el, i) => spring(el, p => ({opacity:Math.min(1, p * 1.5), transform:`translateY(${16 * (1 - p)}px) scale(${.9 + .1 * p})`}), {k:260, c:15, d:80 + i * 80}));
+  [...root.querySelectorAll(".verdict, .review, .fin-row, .fin-gist")].forEach((el, i) => spring(el, p => ({opacity:Math.min(1, p * 1.5), transform:`translateY(${24 * (1 - p)}px)`}), {k:200, c:20, d:220 + i * 70}));
+  [...root.querySelectorAll(".fin-ic")].forEach((el, i) => spring(el, p => ({transform:`scale(${p}) rotate(${-15 * (1 - p)}deg)`}), {k:380, c:13, d:320 + i * 70}));
 }

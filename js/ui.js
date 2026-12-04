@@ -70,6 +70,14 @@ function sheetHtml(){
       <header class="head"><div><h2>Zamień</h2><p class="sub">${esc(exOf(it.ex).name)} · ${esc(PATTERNS[slot.pattern] || "")}</p></div></header>
       <div class="card">${opts.map(optRow).join("") || `<div class="row"><span class="main"><span class="sub">Brak zamienników dla włączonego sprzętu.</span></span></div>`}</div></div>`;
   }
+  if (sh.type === "done-menu"){
+    const it = (act, icon, t, sub, red) => `<button class="menu-it${red ? " red" : ""}" data-act="${act}" data-id="${esc(sh.id)}">${icon}<span><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</span></button>`;
+    const ic = p => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+    const x = S.sessions[sh.id] || {};
+    return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Trening">${SHEET_X}<header><p class="kicker">${esc(kindLabel(x.kind) + " · " + shortDate(x.date || today()))}</p></header>
+      <div class="menu">${it("done-det", ic('<path d="M4 6h16M4 12h16M4 18h10"/>'), "Szczegóły treningu", "Ćwiczenia, wyniki i Twoja notatka")}${it("edit-done", ic('<path d="M4 20h4L19 9l-4-4L4 16z"/>'), "Popraw notatkę", "Claude przeliczy ocenę")}
+      <i class="menu-sep"></i>${it("undo-ask", ic('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>'), "Nie zrobiłem tego treningu", "Usuwa wynik, notatkę i ocenę. Trening wraca do planu.", true)}</div></div>`;
+  }
   if (sh.type === "confirm"){
     return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(sh.title)}">${SHEET_X}
       <header><h2>${esc(sh.title)}</h2><p class="sub">${esc(sh.text)}</p></header>
@@ -99,7 +107,7 @@ function renderSheet(){
 function render(){
   const v = S.view;
   const html = !S.loaded || v === "home" ? renderHome() : v === "note" ? renderNote() : v === "detail" ? (S.sessions[S.detail?.id] ? doneScreen(S.sessions[S.detail.id]) : renderHome()) : v === "plan" ? planScreen(S.detail.date, S.detail.kind) : v === "progress" ? renderProgress() : v === "cat" ? renderCat() : v === "ex" ? renderExHistory() : v === "coverage" ? renderCoverage()
-    : v === "settings" ? renderSettings() : v === "anim" ? renderAnimLab() : renderPrep();
+    : v === "settings" ? renderSettings() : v === "anim" ? renderAnimLab() : v === "donedet" ? (S.sessions[S.detId] ? doneDetails(S.sessions[S.detId]) : renderHome()) : renderPrep();
   $("#app").innerHTML = html;
   S.shownDay = today();
   fitDayTitle();
@@ -111,7 +119,7 @@ function render(){
 const played = new Set();
 function afterRender(){
   const once = (k, f) => { if (!played.has(k)){ played.add(k); f(); } };
-  if (S.justDone){ if (S.cheerStep === 2) once("lu" + S.justDone, playLevelUp); else if ($(".cheer")) once("ch" + S.justDone, playCheer); }
+  if (S.justDone && $(".screen.fin")){ once("fin" + S.justDone, () => { if ($(".cheer.lu.ev")) playLevelUp(); else playSummary(); }); }
   const card = $(".day-card.just"); if (card) once("card" + S.cheerCard, () => playCardDone(card));
   if ((S.view === "progress" || S.view === "cat" || S.view === "anim") && S.lastView !== S.view) growBars();
   if (S.glideFrom){ glideDay(S.glideFrom); S.glideFrom = null; }
@@ -149,7 +157,7 @@ function fitDayTitle(){
 }
 window.addEventListener("resize", fitDayTitle);
 // Screens have a depth; going deeper slides the new screen in from the right over the old one, going back slides the old one away (like the back swipe).
-const DEPTH = {anim:2, home:0, prep:1, detail:1, plan:1, settings:1, progress:1, note:2, cat:2, ex:2};
+const DEPTH = {anim:2, donedet:2, home:0, prep:1, detail:1, plan:1, settings:1, progress:1, note:2, cat:2, ex:2};
 let noAnim = false;
 // J5: the save button springs into a circle, the tick draws, a ring ripples out, then the action runs.
 function saveMorph(b, then){
@@ -295,15 +303,18 @@ document.addEventListener("click", e => {
     case "wk-today": S.weekOff = 0; S.sel = null; render(); break;
     case "theme": try { if (b.dataset.v === "auto") localStorage.removeItem(KEY_THEME); else localStorage.setItem(KEY_THEME, b.dataset.v); } catch(e2){} applyTheme(); render(); break;
     case "back-prep": if (S.editId){ S.detail = {id:S.editId}; S.editId = null; go("detail"); } else go("prep"); break;
-    case "edit-done": S.editId = b.dataset.id; go("note"); break;
+    case "edit-done": S.editId = b.dataset.id; S.sheet = null; renderSheet(); go("note"); break;
     case "note": go("note"); break;
     case "photo-del": setPhoto(current().id, null); render(); break;
     case "finish": saveMorph(b, finishSession); break;
     case "lab": labRun(b.dataset.v, b); break;
     case "lab-close": S.lab = null; render(); break;
-    case "cheer-close": { const s = S.sessions[S.justDone];
-      if (S.cheerStep !== 2 && s && levelUpOf(newsOf(s))){ S.cheerStep = 2; render(); break; }
-      S.justDone = null; S.cheerStep = 0; render(); break; }
+    case "event-close": { const el = $(".cheer.lu.ev"), sc = $(".ev-scrim"); S.justDone = null;
+      if (el && !calm()){ el.animate([{opacity:1, transform:"none"}, {opacity:0, transform:"translateY(40px) scale(.96)"}], {duration:200, easing:"cubic-bezier(.5,0,.9,.6)", fill:"forwards"}); if (sc) sc.animate([{opacity:1}, {opacity:0}], {duration:220, fill:"forwards"}); setTimeout(render, 210); } else render(); break; }
+    case "done-menu": S.sheet = {type:"done-menu", id:b.dataset.id}; renderSheet(); break;
+    case "done-det": S.detId = b.dataset.id; S.detBack = S.view; S.sheet = null; renderSheet(); go("donedet"); break;
+    case "undo-ask": S.sheet = {type:"confirm", title:"Nie zrobiłem tego treningu", text:"Usuwa wynik, notatkę i ocenę. Trening wraca do planu. Tego nie da się cofnąć.", act:"undo-done", yes:"Usuń wynik", no:"Anuluj", id:S.sheet && S.sheet.id}; renderSheet(); break;
+    case "undo-done": { const id = S.sheet && S.sheet.id; S.sheet = null; if (id) undoDone(id); break; }
     case "review": Sync.retryReview(); break;
     case "preview-all": Sync.previewAll(); break;
     case "seen": try { localStorage.setItem("trening:seen-review", b.dataset.id); } catch(e2){} render(); break;
@@ -515,11 +526,11 @@ const LAB_NEWS = () => { const g = groupOf(12) || GROUPS[2], g0 = groupOf(11) ||
   return [{k:"Nowa grupa", t:g.name, big:g.name, lab:"Nowa grupa", group:g}, {k:"Rekord", big:"5 × 5 · 60 kg", lab:"Deadlift · PR", icon:"bar"}, {k:"Poziom", big:"19 → 25", lab:"Core & Carry", icon:"up", from:19, to:25}, {k:"Ogólnie", big:"11 → 12", lab:"Ogólnie", icon:"up", from:11, to:12}]; };
 function renderAnimLab(){
   const row = (v, name, sub) => `<button class="row" data-act="lab" data-v="${v}" style="min-height:64px"><span class="main"><span class="name">${name}</span><span class="sub">${sub}</span></span>${CHEV}</button>`;
-  const ov = S.lab === "cheer" ? cheerHtml({date:today()}, LAB_NEWS()) : S.lab === "lu" ? levelUpHtml(LAB_NEWS()) : "";
+  const ov = S.lab === "lu" ? levelUpHtml(LAB_NEWS(), true).replace(/data-act="event-close"/g, 'data-act="lab-close"') : "";
   const d = 2 + ((S.labDay ?? 2) % 5);
   return `<section class="screen"><header class="head"><div style="flex-direction:row;align-items:center;gap:12px"><button class="icon-btn" data-act="go" data-v="settings" aria-label="Wróć">${BACK}</button><h1 class="title" style="font-size:28px">Test animacji</h1></div></header>
     <p class="note">Ruch: ${calm() ? "wyłączony (Ogranicz ruch w iOS). Włącz animacje w Ustawieniach, żeby coś zobaczyć." : "włączony"}. Nic tu nie zapisuje się w treningach.</p>
-    <section class="sec"><h2 class="sec-h">Duże momenty</h2><div class="card">${row("cheer", "Ekran po treningu", "Pierścień, licznik, seria, nowości")}${row("lu", "Nowa grupa", "Karta obraca się w nowe zwierzę, konfetti")}${row("confetti", "Konfetti", "Sam wybuch, od środka ekranu")}</div></section>
+    <section class="sec"><h2 class="sec-h">Duże momenty</h2><div class="card">${row("lu", "Nowa grupa", "Okno nad podsumowaniem: karta obraca się w nowe zwierzę, konfetti")}${row("confetti", "Konfetti", "Sam wybuch, od środka ekranu")}</div></section>
     <section class="sec"><h2 class="sec-h">Zapis treningu</h2><button class="btn" data-act="lab" data-v="save">Zapisz i zakończ</button></section>
     <section class="sec"><h2 class="sec-h">Karta zrobionego dnia</h2><div class="day-cards" style="padding-left:16px"><button class="day-card just" data-act="lab" data-v="card"><span class="day-main"><span class="day-top"><span class="day-title">Strength</span><span class="status done">✓ Zrobione</span></span><span class="day-sub">Dotknij, żeby powtórzyć.</span></span>${CHEV}</button></div></section>
     <section class="sec"><h2 class="sec-h">Wybór dnia</h2><div class="wk-strip" role="tablist">${["P", "W", "Ś", "C", "P", "S", "N"].map((l, i) => `<button class="wk-c ${i === (S.labDay ?? 2) ? "on" : ""}" data-act="lab" data-v="day" data-i="${i}"><span class="l">${l}</span><span class="n">${30 + i > 30 ? i : 30}</span></button>`).join("")}</div></section>
@@ -529,11 +540,11 @@ function renderAnimLab(){
     <section class="sec"><h2 class="sec-h">Paski progresu</h2><div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px">${[35, 60, 20, 85].map(w => `<span class="bar"><i style="width:${w}%"></i></span>`).join("")}</div><button class="btn plain" data-act="lab" data-v="bars">Pokaż jeszcze raz</button></section>
     <section class="sec"><h2 class="sec-h">Arkusz</h2><button class="btn outline" data-act="lab" data-v="sheet">Otwórz arkusz</button></section>
     <p class="note">Każdy przycisk na tej stronie lekko się ugina pod palcem i odbija po puszczeniu.</p>
-    ${ov.replace(/data-act="cheer-close"/g, 'data-act="lab-close"')}</section>`;
+    ${ov}</section>`;
 }
 EFF_SET.lab = (n, el) => { S.labEff = n; paintEff(el, n); };
 function labRun(v, b){
-  if (v === "cheer" || v === "lu"){ S.lab = v; render(); (v === "cheer" ? playCheer : playLevelUp)(); return; }
+  if (v === "lu"){ S.lab = v; render(); playLevelUp(); return; }
   if (v === "confetti"){ const cv = document.createElement("canvas"); Object.assign(cv.style, {position:"fixed", inset:"0", width:"100%", height:"100%", pointerEvents:"none", zIndex:"70"}); document.body.appendChild(cv);
     confetti(cv, innerWidth / 2, innerHeight / 2, ["#FF5A4E", "#FFFFFF", "#F2C14E", "#C8642F"], 90, 0); setTimeout(() => cv.remove(), 2600); return; }
   if (v === "save"){ saveMorph(b, () => setTimeout(render, 700)); return; }
@@ -542,4 +553,14 @@ function labRun(v, b){
   if (v === "rx1" || v === "rx0"){ S.labRx = v === "rx1"; render(); tapPop("lab", v); return; }
   if (v === "bars"){ growBars(); return; }
   if (v === "sheet"){ S.sheet = {type:"confirm", title:"Arkusz testowy", text:"Wjeżdża od dołu na sprężynie i szybko opada przy zamknięciu.", act:"close", yes:"Zamknij", no:"Anuluj"}; renderSheet(); }
+}
+
+// "I did not do this workout": the result, note and review go; the day goes back to its plan (a past day then shows as missed).
+function undoDone(id){
+  const s = S.sessions[id]; if (!s) return;
+  const fresh = s.date === today() ? buildSession(s.kind) : null;
+  Object.assign(s, {status:"prep", note:"", finishedAt:null, eff:undefined, rpe:undefined, rx:undefined, dur:undefined, pm5:undefined});
+  if (fresh) Object.assign(s, {items:fresh.items, rounds:fresh.rounds, plan:fresh.plan, fin:fresh.fin, block:fresh.block});
+  ["score", "photoLost"].forEach(k => delete s[k]); delete S.reviews[id]; setPhoto(id, null);
+  commitSession(s); S.justDone = null; S.cheerCard = null; S.notice = "Wynik usunięty. Trening wrócił do planu."; go("home");
 }
