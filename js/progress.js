@@ -240,9 +240,12 @@ function coverageData(){
   const from = ymd(f) > first ? ymd(f) : first, days = Math.round((parseYmd(to) - parseYmd(from)) / 86400000) + 1;
   const done = Object.values(S.sessions).filter(x => x.v === 2 && x.status === "done" && x.date >= from && x.date <= to);
   let planS = 0, planC = 0, planM = 0;
-  for (let i = 0; i < days; i++){ const d = new Date(); d.setDate(d.getDate() - i); const w = d.getDay();
-    if (S.profile.schedule.includes(w)) planS++; else if ((S.profile.condSchedule || []).includes(w)) planC++;
-    if ((S.profile.mobSchedule || [0,1,2,3,4,5,6]).includes(w)) planM++; }
+  // Today counts as planned only once it is done: an unfinished workout today is not a missed one.
+  const doneToday = k => done.some(x => x.date === to && x.kind === k);
+  for (let i = 0; i < days; i++){ const d = new Date(); d.setDate(d.getDate() - i); const w = d.getDay(), now = i === 0;
+    if (S.profile.schedule.includes(w)){ if (!now || doneToday("strength")) planS++; }
+    else if ((S.profile.condSchedule || []).includes(w)){ if (!now || doneToday("cond")) planC++; }
+    if ((S.profile.mobSchedule || [0,1,2,3,4,5,6]).includes(w) && (!now || doneToday("mobility"))) planM++; }
   const cnt = k => done.filter(x => x.kind === k).length;
   const reg = [{n:"Strength", done:cnt("strength"), plan:planS, unit:"treningów"}, {n:"Mobility", done:cnt("mobility"), plan:planM, unit:"dni"}, {n:"Conditioning", done:cnt("cond"), plan:planC, unit:"sesji"}];
   const mins = {W:0, G:0, M:0};
