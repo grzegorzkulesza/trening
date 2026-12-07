@@ -17,7 +17,13 @@ function itemRow(it, i, tappable, date){
 }
 // Format of a part split for its header: the count in bold ("6 rounds", "5 × 5", "EMOM 8 rounds"), the rest after it,
 // and what comes between it and the part before ("potem", "przerwa 3:00"), shown between the two cards.
-function fmtParts(f){
+// A rest written into a later part ("… · przerwa 2:00") is shown as the line between parts, like "Część" days, not in the part's heading.
+function fmtParts(f, pi){
+  const r = pi ? String(f).match(/^(.*?)(?: · )?przerwa (\d+:\d\d)(?: · )?(.*)$/) : null;
+  if (r && !/^Część/.test(f)){ const x = fmtPartsRaw([r[1], r[3]].filter(Boolean).join(" · ")); return {...x, before:"przerwa " + r[2]}; }
+  return fmtPartsRaw(f);
+}
+function fmtPartsRaw(f){
   let m;
   if ((m = f.match(/^(\d+) rounds?,? ?(?:· )?(.*)$/))) return {main:m[1] + " rounds", rest:m[2]};
   if ((m = f.match(/^AMRAP (\d+) min,? ?(.*)$/))) return {main:"AMRAP " + m[1] + " min", rest:m[2]};
@@ -30,7 +36,7 @@ function fmtParts(f){
 }
 // A block day as cards, one per part: its format as the first row, then the items. rowFn draws one item.
 function blockSections(b, items, rowFn, head = "Workout", partFn = null, headFn = null){
-  return b.parts.map((p, pi) => { const its = items.filter(it => (it.part || 0) === pi), many = its.length > 1, f = fmtParts(p.fmt);
+  return b.parts.map((p, pi) => { const its = items.filter(it => (it.part || 0) === pi), many = its.length > 1, f = fmtParts(p.fmt, pi);
     return `${f.before && pi ? `<p class="fmt-sep"><i></i>${esc(f.before)}<i></i></p>` : ""}<section class="sec">${pi === 0 && head ? `<h2 class="sec-h">${esc(head)}</h2>` : ""}<div class="card"><div class="fmt-h">${headFn ? headFn(pi, p, f) : `<b>${esc(f.main)}</b>${f.rest ? `<span>${esc(f.rest)}</span>` : ""}`}</div>${partFn ? partFn(pi, p) : ""}${its.map((it, i) => rowFn(it, many ? i : null)).join("")}</div></section>`; }).join("");
 }
 // Every training screen: title = the name on the day list (Strength / Conditioning / Mobility); date, type and status in the line above.
