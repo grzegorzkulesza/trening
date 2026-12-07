@@ -402,7 +402,6 @@ document.addEventListener("change", e => {
   if (t.dataset.eq){ S.profile.equip[t.dataset.eq] = t.checked; commitProfile(); render(); }
   if (t.id === "importFile" && t.files && t.files[0]) importBackup(t.files[0]);
   if (t.id === "pm5File" && t.files && t.files[0]) takePhoto(t.files[0]);
-  if (t.dataset.screst){ const s = current(), sc = s.score || (s.score = {}); sc.rest = t.checked; commitSession(s, true); S.swFlip = ".sw[data-screst]"; render(); return; }
   if (t.dataset.scft){ const s = current(), sc = s.score || (s.score = {}); sc.ft = t.checked; if (!t.checked) sc.time = null; commitSession(s); render(); const i = $("[data-sc=time]"); if (i) i.focus(); }
   if (t.dataset.timed){ const s = current(); s.timed = t.checked; s.dur = s.timed ? tmSecs(tmOf(s)) : null; commitSession(s); render(); if (s.timed) $("#durM").focus(); }
 });
