@@ -349,6 +349,7 @@ function benchVal(x){
   if (t.k === "amrap" || t.k === "deathby") return sc.rounds != null ? {v:sc.rounds * 1000 + (sc.reps || 0), hi:true} : null;
   if (t.k === "steady") return sc.dist ? {v:sc.dist, hi:true} : null;
   if (t.k === "fortime" || t.k === "ftornot") return sc.time ? {v:sc.time, hi:false} : null;
+  if (t.k === "intervals" && scoreMode(x) === "total") return x.score && x.score.total ? {v:workSecs(x), hi:false} : null;
   if (t.k === "intervals"){ const ts = [...Array(t.n)].map((_, i) => sc["t" + i]); return ts.every(Boolean) ? {v:ts.reduce((a, b) => a + b, 0), hi:false} : null; }
   return null;
 }

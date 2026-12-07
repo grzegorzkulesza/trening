@@ -97,6 +97,12 @@ function scoreType(s){
   if (ks.length > 1 && ks.every(x => x.k === "part")) return {k:"intervals", n:ks.length};
   return ["amrap", "deathby", "fortime", "ftornot", "intervals", "steady"].includes(k.k) ? k : null;
 }
+// Multi-part and interval days: one total time by default for "Część" days, piece by piece for intervals.
+// The total can include the planned rests (then they are subtracted) or be one go without them.
+const restSecs = s => !s.block ? 0 : s.block.parts.reduce((a, p, i) => { if (!i) return a; const m = p.fmt.match(/(\d+):(\d\d)\s*przerw|przerwa\s*(\d+):(\d\d)/i); return a + (m ? (+(m[1] || m[3])) * 60 + (+(m[2] || m[4])) : 0); }, 0)
+  || (() => { const p = s.block.parts[0], t = scoreType(s), m = p && p.fmt.match(/przerwa\s*(\d+):(\d\d)/i); return m && t && t.n ? (t.n - 1) * (+m[1] * 60 + +m[2]) : 0; })();
+const scoreMode = s => { const sc = s.score || {}; if (sc.mode) return sc.mode; return s.block && s.block.parts.every(p => fmtKind(p.fmt).k === "part") ? "total" : "split"; };
+const workSecs = s => { const sc = s.score || {}; return sc.total ? Math.max(1, sc.total - (sc.rest ? restSecs(s) : 0)) : null; };
 function scoreOk(s){
   const t = scoreType(s), sc = s.score || {};
   if (!t) return true;
@@ -112,6 +118,7 @@ function scoreText(s){
   if (t.k === "amrap") return sc.rounds != null ? roundsText(sc.rounds) + (sc.reps ? " + " + sc.reps : "") : "";
   if (t.k === "deathby") return sc.rounds != null ? roundsText(sc.rounds) + (sc.reps ? " + " + sc.reps + (/calor/i.test(s.block.parts[0].fmt) ? " cal" : "") : "") : "";
   if (t.k === "fortime" || t.k === "ftornot") return sc.time ? mmss(sc.time) : "";
+  if (t.k === "intervals" && scoreMode(s) === "total") return sc.total ? mmss(workSecs(s)) + (sc.rest ? " pracy" : " ciągiem") : "";
   if (t.k === "intervals") return [...Array(t.n)].map((_, i) => sc["t" + i]).filter(Boolean).map(mmss).join(" · ");
   if (t.k === "steady") return sc.dist ? sc.dist + " m" : "";
   return "";
@@ -125,6 +132,7 @@ function scoreBrief(s){
   if (t.k === "deathby"){ if (sc.rounds == null) return none; const n = sc.rounds, x = sc.reps || 0;
     return n + " pełnych rund (runda = minuta, runda n to n powtórzeń)" + (x ? ", w rundzie " + (n + 1) + " zrobił " + x : "") + "; łącznie " + (n * (n + 1) / 2 + x); }
   if (t.k === "fortime" || t.k === "ftornot") return sc.time ? "czas " + mmss(sc.time) + " (bez Warm-up)" : "bez mierzenia czasu";
+  if (t.k === "intervals" && scoreMode(s) === "total") return sc.total ? (sc.rest ? "łączny czas " + mmss(sc.total) + " razem z przerwami z planu (" + mmss(restSecs(s)) + "), czyli czas pracy " + mmss(workSecs(s)) : "łączny czas " + mmss(sc.total) + ", wszystko jednym ciągiem, bez przerw z planu") : none;
   if (t.k === "intervals"){ const ts = [...Array(t.n)].map((_, i) => sc["t" + i] ? mmss(sc["t" + i]) : "—"); return ts.some(x => x !== "—") ? "czasy odcinków: " + ts.join(", ") : none; }
   if (t.k === "steady") return sc.dist ? "dystans " + sc.dist + " m" : none;
 }

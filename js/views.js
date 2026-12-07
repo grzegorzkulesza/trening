@@ -234,7 +234,12 @@ function scoreCard(s){
   else if (t.k === "deathby") body = head("Wynik", esc(s.block.parts[0].fmt)) + `<div class="lab-ms">${num("rounds", "rounds", 2)}<b>+</b>${num("reps", /calor/i.test(s.block.parts[0].fmt) ? "cal" : "reps", 2)}</div>`;
   else if (t.k === "fortime") body = head("Czas", "Bez Warm-up") + tim("time");
   else if (t.k === "ftornot") body = `<label class="lab-row"><span>Na czas<small>Bez Warm-up</small></span><input type="checkbox" class="sw" data-scft="1" ${sc.ft ? "checked" : ""} aria-label="Na czas"></label>` + (sc.ft ? tim("time") : "");
-  else if (t.k === "intervals") body = head("Czasy odcinków") + [...Array(t.n)].map((_, i) => tim("t" + i, String(i + 1))).join("");
+  else if (t.k === "intervals"){
+    const tot = scoreMode(s) === "total", rest = restSecs(s);
+    const mode = `<div class="choices sc-mode" style="grid-template-columns:1fr 1fr"><button class="choice ${tot ? "on" : ""}" data-act="sc-mode" data-v="total"><b>Łączny czas</b></button><button class="choice ${tot ? "" : "on"}" data-act="sc-mode" data-v="split"><b>Każda część</b></button></div>`;
+    body = mode + (tot
+      ? head("Czas od startu do końca") + tim("total") + (rest ? `<label class="lab-row"><span>Z przerwami z planu<small>${sc.rest ? "Odejmę " + mmss(rest) + " przerw." : "Wyłączone: robiłem jednym ciągiem."}</small></span><input type="checkbox" class="sw" data-screst="1" ${sc.rest ? "checked" : ""} aria-label="Czas zawiera przerwy z planu"></label>` : "")
+      : head("Czasy części") + [...Array(t.n)].map((_, i) => tim("t" + i, String(i + 1))).join("")); }
   else if (t.k === "steady") body = head("Dystans") + `<div class="lab-ms">${num("dist", "m", 5)}</div>`;
   return body ? `<div class="card">${body}</div>` : "";
 }
