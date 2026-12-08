@@ -182,6 +182,23 @@ function levelChart(points, label){
 }
 const deltaChip = d => d ? `<span class="chip-d ${d < 0 ? "down" : ""}">${d > 0 ? "+" : "−"}${Math.abs(d)}</span>` : "";
 const barHtml = v => `<span class="bar"><i style="width:${Math.max(0, Math.min(100, v))}%"></i></span>`;
+// The smallest next result that lifts a category by a level: barbell lifts go up in weight at the same reps, the rest via targetFor (reps, then load, then the next variant).
+function nextStep(c, last){
+  if (c.bench){ const m = /(\d+):(\d\d)/.exec(last.text || ""); if (!m) return null; const t0 = +m[1] * 60 + +m[2];
+    for (let t = t0 - 1; t > t0 - 120; t--) if (toLv(c.scoreBench(t)) > last.level) return {text:"Row 2000 m " + fmtTime(t), level:toLv(c.scoreBench(t))}; return null; }
+  const it = last.it; if (!it) return null;
+  if (LOADS[it.load] && LOADS[it.load].bb){ const loads = loadsOf(EX[it.ex]);
+    for (const l of loads.slice(loads.indexOf(it.load) + 1)){ const v = c.score({ex:it.ex, load:l, reps:it.reps}); if (v != null && toLv(v) > last.level) return {text:resText({ex:it.ex, load:l, reps:it.reps}), level:toLv(v)}; } }
+  const t = targetFor(c, it, last.level + 1); if (!t) return null;
+  const v = c.score(t); return v == null ? null : {text:resText(t), level:toLv(v)};
+}
+// How far the overall level is from its next point and from the next group, counted in category levels (overall = their average).
+function gapLine(H, ov){
+  if (ov == null) return "";
+  const lv = LEVEL_CATS.filter(c => unlocked(c, H[c.id])).map(c => H[c.id][H[c.id].length - 1].level), n = lv.length, sum = lv.reduce((a, b) => a + b, 0);
+  const need = t => Math.max(1, Math.ceil((t - 0.5) * n - 1e-9) - sum), g = nextGroup(groupOf(ov));
+  return `<p class="note gap">Poziom ogólny ${ov + 1}: brakuje <b>${need(ov + 1)}</b> ${plural(need(ov + 1), "poziomu", "poziomów", "poziomów")} w kategoriach.${g ? ` ${g.name} (${g.min}): <b>${need(g.min)}</b>.` : ""} Każdy krok poniżej daje co najmniej 1.</p>`;
+}
 function renderProgress(){
   const H = levelHistory(), O = overallSeries(H), ov = O.length ? O[O.length - 1].level : null;
   const open = LEVEL_CATS.filter(c => unlocked(c, H[c.id]));
@@ -190,7 +207,8 @@ function renderProgress(){
     const got = last ? last.n || h.length : 0;
     if (got < need) return `<button class="row cat-r locked" data-act="cat" data-c="${c.id}"><span class="main"><span class="name">${c.name}</span></span><span class="s">${c.bench ? "Row 2000 m" : got + " z " + need}</span></button>`;
     // Name, last change, level. The group and the target live on the category screen.
-    return `<button class="row cat-r" data-act="cat" data-c="${c.id}"><span class="main"><span class="name">${c.name}</span></span>${deltaChip(d)}<b class="lv">${last.level}</b>${CHEV}</button>`;
+    const nx = nextStep(c, last);
+    return `<button class="row cat-r" data-act="cat" data-c="${c.id}"><span class="main"><span class="name">${c.name}</span>${nx ? `<span class="sub nx">${esc(nx.text)} <b>→ ${nx.level}</b></span>` : ""}</span>${deltaChip(d)}<b class="lv">${last.level}</b>${CHEV}</button>`;
   }).join("");
   const cov = coverageData();
   let hero;
@@ -204,7 +222,7 @@ function renderProgress(){
     </section>`;
   }
   return `<section class="screen"><header class="head"><div style="flex-direction:row;align-items:center;gap:12px;flex:1"><button class="icon-btn" data-act="home" aria-label="Wróć">${BACK}</button><h1 class="title" style="font-size:28px;flex:1">Progres</h1><button class="icon-btn" data-act="go" data-v="settings" aria-label="Sprzęt i plan">${GEAR}</button></div></header>${hero}
-    <section class="sec"><h2 class="sec-h">Kategorie</h2><div class="card">${rows}</div></section>
+    <section class="sec"><h2 class="sec-h">Kategorie</h2>${gapLine(H, ov)}<div class="card">${rows}</div></section>
   </section>`;
 }
 const CHECK_W = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>`;

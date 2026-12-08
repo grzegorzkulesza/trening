@@ -535,3 +535,7 @@ html .icon-btn.streak-mini,html.skin2 .icon-btn.streak-mini{background:transpare
 .sb-key{display:flex;gap:16px;font-size:12px;color:var(--muted)}
 .sb-key span{display:flex;align-items:center;gap:6px}
 .sb-key i{width:10px;height:10px}
+.cat-r .sub.nx{font-size:13px;color:var(--muted);margin-top:2px}
+.cat-r .sub.nx b{color:var(--ink);font-weight:600}
+.note.gap{margin:-4px 0 12px}
+.note.gap b{color:var(--ink)}
