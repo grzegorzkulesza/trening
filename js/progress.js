@@ -205,7 +205,6 @@ function renderProgress(){
   }
   return `<section class="screen"><header class="head"><div style="flex-direction:row;align-items:center;gap:12px;flex:1"><button class="icon-btn" data-act="home" aria-label="Wróć">${BACK}</button><h1 class="title" style="font-size:28px;flex:1">Progres</h1><button class="icon-btn" data-act="go" data-v="settings" aria-label="Sprzęt i plan">${GEAR}</button></div></header>${hero}
     <section class="sec"><h2 class="sec-h">Kategorie</h2><div class="card">${rows}</div></section>
-    <div class="card"><button class="row" data-act="go" data-v="coverage" style="min-height:72px"><span class="main"><span class="name">Pokrycie</span><span class="sub">${cov.reg[0].done} z ${cov.reg[0].plan} Strength · ${cov.gaps} ${plural(cov.gaps, "wzorzec", "wzorce", "wzorców")} bez ćwiczeń</span></span>${CHEV}</button></div>
   </section>`;
 }
 const CHECK_W = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>`;
@@ -273,12 +272,21 @@ function coverageData(){
   ];
   return {reg, pct, tot, P, days, gaps:P.filter(p => !p.c && !p.part).length};
 }
+// The full streak: 8 weeks of dots with weekday letters, the Monday of each week and the current streak.
+function streakBig(){
+  const W = streakWeeks(8), n = streakOf(today()), L = ["P", "W", "Ś", "C", "P", "S", "N"];
+  const row = w => `<span class="sb-wk">${parseYmd(w[0].d).getDate()}.${parseYmd(w[0].d).getMonth() + 1}</span>${w.map(x => `<i class="${x.c}" title="${x.d}"></i>`).join("")}`;
+  return `<section class="sec"><h2 class="sec-h">Seria</h2><div class="card sb"><div class="sb-n"><b>${n}</b><span>${n === 1 ? "trening" : "treningów"} z rzędu, bez opuszczenia</span></div>
+    <div class="sb-grid" role="img" aria-label="Ostatnie 8 tygodni treningów"><span></span>${L.map(l => `<span class="sb-l">${l}</span>`).join("")}${W.map(row).join("")}</div>
+    <div class="sb-key"><span><i class="on"></i>zrobiony</span><span><i class="miss"></i>opuszczony</span><span><i class="off"></i>bez planu</span></div></div></section>`;
+}
 function renderCoverage(){
   const c = coverageData();
   const ICON_OK = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="stroke:var(--ink)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="pokryte"><path d="M5 12l5 5L20 7"/></svg>`;
   const ICON_PART = `<svg width="20" height="20" viewBox="0 0 24 24" role="img" aria-label="częściowo"><circle cx="12" cy="12" r="8" fill="none" style="stroke:var(--faint)" stroke-width="2.5"/><path d="M12 4a8 8 0 0 1 0 16" fill="#9A9A94"/></svg>`;
   const ICON_NO = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="stroke:var(--faint)" stroke-width="2.5" stroke-linecap="round" role="img" aria-label="brak"><path d="M6 12h12"/></svg>`;
   return `<section class="screen">${backHead("Pokrycie")}<p class="lead" style="margin-top:-8px">${c.days < 28 ? "Od pierwszego treningu, " + c.days + " " + plural(c.days, "dzień", "dni", "dni") : "Ostatnie 4 tygodnie"}</p>
+    ${streakBig()}
     <section class="sec"><h2 class="sec-h">Regularność</h2><div class="card">${c.reg.map(r => `<div class="cat"><span class="cat-top"><span class="n">${r.n}</span><span class="s">${r.done} z ${r.plan} ${r.unit}</span></span>${barHtml(r.plan ? r.done / r.plan * 100 : 0)}</div>`).join("")}</div></section>
     <section class="sec"><h2 class="sec-h">Modality</h2><div class="lvl">
       ${c.tot ? `<div class="modbar" role="img" aria-label="Weightlifting ${c.pct("W")}%, Gymnastics ${c.pct("G")}%, Monostructural ${c.pct("M")}%">${["W", "G", "M"].map(k => c.pct(k) ? `<span style="width:${c.pct(k)}%;background:${MOD_COLORS[k]}"></span>` : "").join("")}</div>` : `<p class="note">Brak treningów w ostatnich 4 tygodniach.</p>`}

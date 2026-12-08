@@ -157,7 +157,7 @@ function fitDayTitle(){
 }
 window.addEventListener("resize", fitDayTitle);
 // Screens have a depth; going deeper slides the new screen in from the right over the old one, going back slides the old one away (like the back swipe).
-const DEPTH = {anim:2, donedet:2, home:0, prep:1, detail:1, plan:1, settings:1, progress:1, note:2, cat:2, ex:2};
+const DEPTH = {coverage:1, anim:2, donedet:2, home:0, prep:1, detail:1, plan:1, settings:1, progress:1, note:2, cat:2, ex:2};
 let noAnim = false;
 // J5: the save button springs into a circle, the tick draws, a ring ripples out, then the action runs.
 function saveMorph(b, then){

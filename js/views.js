@@ -63,15 +63,17 @@ function dayPageHtml(sel){
     ${isToday && r && r.id !== seenReview() ? reviewHtml(r, true) : ""}
     ${isToday && !Sync.url ? `<button class="linkbtn" data-act="go" data-v="settings">Połącz arkusz Google, żeby Claude oceniał treningi i zmieniał plan.</button>` : ""}`;
 }
-// Mini streak: the last 4 weeks as dots, weekdays as columns, this week at the bottom. Filled = trained, ring = planned and missed,
-// small = nothing planned, faint = still ahead. The number on top is the current streak.
-function streakMini(){
-  const t = today(), done = new Set(trainedSessions().map(x => x.date)), mon = mondayOf(t, -3);
+// Streak dots: weekdays as columns, weeks as rows, this week at the bottom. on = trained, miss = planned and missed,
+// now = planned today and not done yet, off = nothing planned, fut = still ahead.
+function streakWeeks(n){
+  const t = today(), done = new Set(trainedSessions().map(x => x.date)), mon = mondayOf(t, 1 - n);
   const planned = d => d >= BLOCK.start && (S.profile.schedule.includes(parseYmd(d).getDay()) || (S.profile.condSchedule || []).includes(parseYmd(d).getDay()));
-  const cells = [...Array(28)].map((_, i) => { const x = new Date(mon); x.setDate(x.getDate() + i); const d = ymd(x);
-    const c = done.has(d) ? "on" : d > t ? "fut" : d === t ? (planned(d) ? "now" : "off") : planned(d) ? "miss" : "off"; return `<i class="${c}"></i>`; }).join("");
-  const n = streakOf(t);
-  return `<button class="icon-btn streak-mini" data-act="go" data-v="progress" aria-label="Seria ${n} treningów z rzędu. Ostatnie 4 tygodnie. Progres"><b>${n}</b><span class="sm-grid" aria-hidden="true">${cells}</span></button>`;
+  return [...Array(n)].map((_, w) => [...Array(7)].map((_, i) => { const x = new Date(mon); x.setDate(x.getDate() + w * 7 + i); const d = ymd(x);
+    return {d, c:done.has(d) ? "on" : d > t ? "fut" : d === t ? (planned(d) ? "now" : "off") : planned(d) ? "miss" : "off"}; }));
+}
+function streakMini(){
+  const cells = streakWeeks(4).flat().map(x => `<i class="${x.c}"></i>`).join("");
+  return `<button class="icon-btn streak-mini" data-act="go" data-v="coverage" aria-label="Seria ${streakOf(today())} treningów z rzędu, ostatnie 4 tygodnie. Pokrycie"><span class="sm-grid" aria-hidden="true">${cells}</span></button>`;
 }
 function renderHome(){
   if (S.cheerCard) setTimeout(() => { S.cheerCard = null; }, 0);
