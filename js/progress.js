@@ -64,13 +64,21 @@ function groupTrack(g, ng, lv, eta){
 }
 const targetText = t => t ? resText(t) : null;
 // Weeks to the next group at the recent pace. The level moves in steps, so the pace is first point to now over the last 6 weeks, not a fitted line (which reads a flat stretch before a step as "no progress").
-function etaText(O, gap){
-  const t = today(), pts = O.filter(p => (parseYmd(t) - parseYmd(p.date)) / 86400000 <= 42);
-  if (pts.length < 3) return "";
-  const a = pts[0], days = (parseYmd(t) - parseYmd(a.date)) / 86400000, up = pts[pts.length - 1].level - a.level;
-  if (days < 14 || up <= 0) return "";
-  const w = Math.max(1, Math.ceil(gap / (up / days * 7)));
-  return "za ~" + w + " " + plural(w, "tydzień", "tygodnie", "tygodni");
+// Weeks to close a gap in the overall level. Overall = mean of unlocked areas, so its pace = the mean of each area's own pace
+// over the last 6 weeks (an area with under 2 weeks of results counts as 0). Unlocks don't fake progress this way.
+function etaText(H, gap){
+  const t = parseYmd(today()), open = LEVEL_CATS.filter(c => unlocked(c, H[c.id]));
+  if (!open.length || gap <= 0) return "";
+  let sum = 0, known = 0;
+  for (const c of open){ const h = H[c.id], z = h[h.length - 1];
+    // History keeps only changes: the start is the level in force 6 weeks ago, or the first result if the area is younger.
+    const a = h.filter(r => (t - parseYmd(r.date)) / 86400000 >= 42).pop() || h[0], days = Math.min(42, (t - parseYmd(a.date)) / 86400000);
+    if (days < 14) continue;
+    sum += (z.level - a.level) / days * 7; known++; }
+  if (known < Math.ceil(open.length / 2)) return "";
+  const perWeek = sum / open.length; if (perWeek <= 0.05) return "";
+  const w = Math.max(1, Math.ceil(gap / perWeek));
+  return w > 52 ? "" : "za ~" + w + " " + plural(w, "tydzień", "tygodnie", "tygodni");
 }
 /* ---------- progress: level 0–100, from the percentile among people who train (like BTWB Fitness Level) ----------
    Percentiles: Beginner 5, Novice 20, Intermediate 50, Advanced 80, Elite 95 (strengthlevel.com community standards, men).
@@ -170,7 +178,7 @@ const lastChange = arr => { if (!arr.length) return 0; const v = arr[arr.length 
 function overallSeries(H){
   const dates = [...new Set(Object.values(H).flat().map(r => r.date))].sort();
   return dates.map(d => { const lv = LEVEL_CATS.map(c => [c, H[c.id].filter(r => r.date <= d)]).filter(([c, a]) => unlocked(c, a)).map(([, a]) => a[a.length - 1].level);
-    return lv.length ? {date:d, level:Math.round(lv.reduce((a, b) => a + b, 0) / lv.length)} : null; }).filter(Boolean);
+    return lv.length ? {date:d, level:Math.round(lv.reduce((a, b) => a + b, 0) / lv.length), n:lv.length} : null; }).filter(Boolean);
 }
 function levelChart(points, label){
   const pts = points.slice(-8), n = pts.length, y = v => 78 - v / 100 * 70;
@@ -211,9 +219,9 @@ function renderProgress(){
   const areas = `<section class="sec"><h2 class="sec-h">Obszary</h2><div class="card areas">${ov != null && openC.length ? `<div class="area a-head"><span></span><span class="a-bar"><small style="left:${pos(ov)}">Poziom ${ov}</small></span><span></span></div>` : ""}${openC.map(bar).join("")}${locked.map(lockRow).join("")}</div></section>`;
   let hero;
   if (ov == null) hero = `<section class="lvl"><p class="lead">Poziom pojawi się, gdy pierwszy obszar będzie miał 2 treningi.</p></section>`;
-  else { const g = groupOf(ov), ng = nextGroup(g);
+  else { const g = groupOf(ov), ng = nextGroup(g), eta = ng ? etaText(H, ng.min - ov) : "";
     hero = `<section class="p-hero"><button class="p-top" data-act="scale" aria-label="${g.name}, poziom ${ov} na 100. Pokaż całą skalę">${badge(g, 88)}<div class="p-t"><h2>${g.name}</h2><p><b>${ov}</b><span>/ 100</span></p></div>${CHEV}</button>
-      ${ng ? `<div class="p-track" role="img" aria-label="${g.name} od ${g.min}, ${ng.name} od ${ng.min}, teraz ${ov}"><div>${badge(g, 24)}<span class="bar"><i style="width:${Math.max(0, Math.min(100, (ov - g.min) / (ng.min - g.min) * 100))}%"></i></span>${badge(ng, 24, true)}</div><p><span>${ov}</span><span>${ng.min}</span></p></div>` : ""}</section>`; }
+      ${ng ? `<div class="p-track" role="img" aria-label="${g.name} od ${g.min}, ${ng.name} od ${ng.min}, teraz ${ov}"><div>${badge(g, 24)}<span class="bar"><i style="width:${Math.max(0, Math.min(100, (ov - g.min) / (ng.min - g.min) * 100))}%"></i></span>${badge(ng, 24, true)}</div><p><span>${ov}</span>${eta ? `<span class="eta">${eta}</span>` : ""}<span>${ng.min}</span></p></div>` : ""}</section>`; }
   return `<section class="screen"><header class="head"><div style="flex-direction:row;align-items:center;gap:12px;flex:1"><button class="icon-btn" data-act="home" aria-label="Wróć">${BACK}</button><h1 class="title" style="font-size:28px;flex:1">Progres</h1><button class="icon-btn" data-act="go" data-v="settings" aria-label="Sprzęt i plan">${GEAR}</button></div></header>${hero}${areas}</section>`;
 }
 // What a next result changes against the current one, in plain words.
