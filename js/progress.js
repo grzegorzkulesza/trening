@@ -239,6 +239,13 @@ function areaHistory(c){
   out.forEach(r => r.counts = r === top);
   return out;
 }
+function patSheetHtml(i){
+  const p = coverageData().P[i]; if (!p) return "";
+  return `<div class="sheet area-sheet" role="dialog" aria-modal="true" aria-label="${esc(p.n)}">${SHEET_X}
+    <header class="as-head"><h2>${esc(p.n)}</h2><b class="${p.c ? "" : "low"}">${p.c}</b></header>
+    <section class="as-sec"><p class="kicker">${p.c ? plural(p.c, "Trening", "Treningi", "Treningów") + " w 6 tygodniach" : "Brak w 6 tygodniach"}</p>
+    ${(p.list || []).length ? p.list.slice(0, 10).map(r => `<div class="as-h on"><span>${esc(r.text)}</span><small>${ddmm(r.date)}</small></div>`).join("") : `<small>${esc(p.part || p.off || "")}</small>`}</section></div>`;
+}
 function areaSheetHtml(id){
   const c = LEVEL_CATS.find(x => x.id === id); if (!c) return "";
   const H = levelHistory(), O = overallSeries(H), ov = O.length ? O[O.length - 1].level : null, h = H[c.id], last = h[h.length - 1];
@@ -301,10 +308,11 @@ function coverageData(){
   for (const x of done){ const m = sessMix(x); mins.W += m.W; mins.G += m.G; mins.M += m.M; }
   const tot = mins.W + mins.G + mins.M, pct = k => tot ? Math.round(mins[k] / tot * 100) : 0;
   // How many sessions hit the pattern, and with which exercises (most frequent first).
-  const hit = test => { const names = {}; let c = 0;
-    for (const x of done){ const its = (x.items || []).map(it => ({...it, ex:EX_ALIAS[it.ex] || it.ex})).filter(test); if (!its.length) continue; c++;
+  const hit = test => { const names = {}, list = []; let c = 0;
+    for (const x of done.slice().sort((a, b) => b.date.localeCompare(a.date))){ const its = (x.items || []).map(it => ({...it, ex:EX_ALIAS[it.ex] || it.ex})).filter(test); if (!its.length) continue; c++;
+      list.push({date:x.date, text:[...new Set(its.map(it => resText(it)))].join(" · ")});
       new Set(its.map(it => exOf(it.ex).name)).forEach(n => names[n] = (names[n] || 0) + 1); }
-    return {c, ex:Object.entries(names).sort((a, b) => b[1] - a[1]).map(([n]) => n).join(", ")}; };
+    return {c, list, ex:Object.entries(names).sort((a, b) => b[1] - a[1]).map(([n]) => n).join(", ")}; };
   const P = [
     {n:"Horizontal Push", m:"G", ...hit(it => exOf(it.ex).pattern === "hpush")},
     {n:"Vertical Push", m:"W", ...hit(it => exOf(it.ex).pattern === "vpush")},
@@ -314,7 +322,7 @@ function coverageData(){
     {n:"Single Leg", m:"W", ...hit(it => exOf(it.ex).pattern === "lunge")},
     {n:"Squat", m:"W", ...hit(it => exOf(it.ex).pattern === "squat"), part:cnt("mobility") ? "Tylko Deep Squat Hold w Mobility" : null},
     {n:"Core & Carry", m:"W", ...hit(it => exOf(it.ex).pattern === "carry")},
-    {n:"Conditioning", m:"M", c:cnt("cond"), ex:"Row, Run, Jump Rope", off:"Wt i czw w dni bez Strength"}
+    {n:"Conditioning", m:"M", c:cnt("cond"), ex:"Row, Run, Jump Rope", off:"Wt i czw w dni bez Strength", list:done.filter(x => x.kind === "cond").sort((a, b) => b.date.localeCompare(a.date)).map(x => ({date:x.date, text:(x.items || []).map(it => resText(it)).join(" · ")}))}
   ];
   return {reg, pct, tot, P, days, gaps:P.filter(p => !p.c && !p.part).length};
 }
@@ -333,12 +341,10 @@ function streakBig(c){
 }
 function renderCoverage(){
   const c = coverageData();
-  const ICON_OK = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="stroke:var(--ink)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="pokryte"><path d="M5 12l5 5L20 7"/></svg>`;
-  const ICON_PART = `<svg width="20" height="20" viewBox="0 0 24 24" role="img" aria-label="częściowo"><circle cx="12" cy="12" r="8" fill="none" style="stroke:var(--faint)" stroke-width="2.5"/><path d="M12 4a8 8 0 0 1 0 16" fill="#9A9A94"/></svg>`;
-  const ICON_NO = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="stroke:var(--faint)" stroke-width="2.5" stroke-linecap="round" role="img" aria-label="brak"><path d="M6 12h12"/></svg>`;
   return `<section class="screen">${backHead("Pokrycie")}
     ${streakBig(c)}
-    <section class="sec"><h2 class="sec-h">Wzorce ruchu</h2><div class="card">${c.P.map(p => `<div class="pat ${p.c || p.part ? "" : "off"}">${p.c ? ICON_OK : p.part ? ICON_PART : ICON_NO}<span class="bd"><b><i class="pdot" style="background:${MOD_COLORS[p.m]}"></i>${p.n}</b><span>${p.c ? esc(p.ex) + " · " + p.c + " " + plural(p.c, "raz", "razy", "razy") : esc(p.part || p.off || "Brak w ostatnich 6 tygodniach")}</span></span></div>`).join("")}</div></section>
+    <section class="sec"><h2 class="sec-h">Wzorce ruchu</h2><div class="card areas">${(() => { const mx = Math.max(1, ...c.P.map(p => p.c));
+      return c.P.map((p, i) => `<button class="area pat-r${p.c ? "" : " low"}" data-act="pat" data-i="${i}"><span class="a-n"><i class="pdot" style="background:${MOD_COLORS[p.m]}"></i>${p.n}</span><span class="a-bar"><i style="width:${(p.c / mx * 100).toFixed(1)}%"></i></span><b class="a-lv">${p.c}</b></button>`).join(""); })()}</div></section>
   </section>`;
 }
 function renderSettings(){

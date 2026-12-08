@@ -580,3 +580,7 @@ html .icon-btn.streak-mini,html.skin2 .icon-btn.streak-mini{background:transpare
 .as-h b{font:700 20px/1 "Barlow Condensed",Inter,sans-serif;width:28px;text-align:right}
 .as-h.on{color:var(--ink)}
 .sb-mod{margin-top:2px}
+.pat-r .a-n{display:flex;align-items:center;gap:8px;color:var(--ink)}
+.pat-r .pdot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.pat-r.low .a-lv{color:var(--hot)}
+.pat-r{grid-template-columns:132px minmax(0,1fr) 30px}
