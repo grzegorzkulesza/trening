@@ -63,6 +63,16 @@ function dayPageHtml(sel){
     ${isToday && r && r.id !== seenReview() ? reviewHtml(r, true) : ""}
     ${isToday && !Sync.url ? `<button class="linkbtn" data-act="go" data-v="settings">Połącz arkusz Google, żeby Claude oceniał treningi i zmieniał plan.</button>` : ""}`;
 }
+// Mini streak: the last 4 weeks as dots, weekdays as columns, this week at the bottom. Filled = trained, ring = planned and missed,
+// small = nothing planned, faint = still ahead. The number on top is the current streak.
+function streakMini(){
+  const t = today(), done = new Set(trainedSessions().map(x => x.date)), mon = mondayOf(t, -3);
+  const planned = d => d >= BLOCK.start && (S.profile.schedule.includes(parseYmd(d).getDay()) || (S.profile.condSchedule || []).includes(parseYmd(d).getDay()));
+  const cells = [...Array(28)].map((_, i) => { const x = new Date(mon); x.setDate(x.getDate() + i); const d = ymd(x);
+    const c = done.has(d) ? "on" : d > t ? "fut" : d === t ? (planned(d) ? "now" : "off") : planned(d) ? "miss" : "off"; return `<i class="${c}"></i>`; }).join("");
+  const n = streakOf(t);
+  return `<button class="icon-btn streak-mini" data-act="go" data-v="progress" aria-label="Seria ${n} treningów z rzędu. Ostatnie 4 tygodnie. Progres"><b>${n}</b><span class="sm-grid" aria-hidden="true">${cells}</span></button>`;
+}
 function renderHome(){
   if (S.cheerCard) setTimeout(() => { S.cheerCard = null; }, 0);
   const d = new Date(), r = latestReview(), sel = selDate();
@@ -70,7 +80,7 @@ function renderHome(){
   const O = overallSeries(levelHistory()), ov = O.length ? O[O.length - 1].level : null, C = 2 * Math.PI * 19;
   const g = groupOf(ov);
   const gauge = `<button class="icon-btn lvl-badge" data-act="go" data-v="progress" aria-label="${ov == null ? "Progres" : g.name + ", poziom ogólny " + ov + " na 100. Progres"}">${badge(g, 44, ov == null)}</button>`;
-  const menuBtn = `<span class="head-btns">${gauge}<button class="icon-btn" data-act="go" data-v="settings" aria-label="Sprzęt i plan">${GEAR}</button></span>`;
+  const menuBtn = `<span class="head-btns">${streakMini()}${gauge}</span>`;
   // One compact line: the week strip below already shows where you are.
   const sd2 = parseYmd(sel), yest = ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1));
   const when = sel === today() ? "Dziś" : sel === tomorrow() ? "Jutro" : sel === yest ? "Wczoraj" : cap(DAYS[sd2.getDay()]);

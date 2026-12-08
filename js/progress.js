@@ -203,7 +203,7 @@ function renderProgress(){
       <div class="grp-all" role="list" aria-label="Wszystkie grupy">${GROUPS.map(x => `<span class="grp-i ${x === g ? "on" : ""}" role="listitem" aria-label="${x.name} od ${x.min}">${badge(x, 30, x.min > ov)}<small>${x.min}</small></span>`).join("")}</div>
     </section>`;
   }
-  return `<section class="screen">${backHead("Progres")}${hero}
+  return `<section class="screen"><header class="head"><div style="flex-direction:row;align-items:center;gap:12px;flex:1"><button class="icon-btn" data-act="home" aria-label="Wróć">${BACK}</button><h1 class="title" style="font-size:28px;flex:1">Progres</h1><button class="icon-btn" data-act="go" data-v="settings" aria-label="Sprzęt i plan">${GEAR}</button></div></header>${hero}
     <section class="sec"><h2 class="sec-h">Kategorie</h2><div class="card">${rows}</div></section>
     <div class="card"><button class="row" data-act="go" data-v="coverage" style="min-height:72px"><span class="main"><span class="name">Pokrycie</span><span class="sub">${cov.reg[0].done} z ${cov.reg[0].plan} Strength · ${cov.gaps} ${plural(cov.gaps, "wzorzec", "wzorce", "wzorców")} bez ćwiczeń</span></span>${CHEV}</button></div>
   </section>`;
