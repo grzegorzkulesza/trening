@@ -541,7 +541,8 @@ html .icon-btn.streak-mini,html.skin2 .icon-btn.streak-mini{background:transpare
 .note.gap b{color:var(--ink)}
 /* Progres */
 .p-hero{display:flex;flex-direction:column;gap:22px;margin-bottom:8px}
-.p-top{display:flex;align-items:center;gap:18px}
+.p-top{display:flex;align-items:center;gap:18px;width:100%;padding:0;border:0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.p-top .chev{margin-left:auto;color:var(--muted);flex:none}
 .p-t h2{font:700 56px/.9 "Barlow Condensed",Inter,sans-serif;text-transform:uppercase;margin:0}
 .p-t p{display:flex;align-items:baseline;gap:6px;margin:6px 0 0}
 .p-t p b{font:700 44px/.9 "Barlow Condensed",Inter,sans-serif}
@@ -589,3 +590,18 @@ html .icon-btn.streak-mini,html.skin2 .icon-btn.streak-mini{background:transpare
 .p-cnt{font-size:14px;color:var(--muted);text-align:right}
 .pat-r.low .p-cnt{color:var(--hot)}
 .pat-r{grid-template-columns:132px minmax(0,1fr) 34px}
+
+.scale-sheet{display:flex;flex-direction:column;gap:22px}
+.as-head b small{font:400 15px Inter,sans-serif;color:var(--muted);margin-left:6px;text-transform:none}
+.sc-bar{position:relative;display:flex;height:10px;gap:2px}
+.sc-bar i{display:block;height:100%}
+.sc-bar em{position:absolute;top:-6px;bottom:-6px;width:2px;margin-left:-1px;background:var(--ink)}
+.sc-list{display:flex;flex-direction:column}
+.sc-r{display:flex;align-items:center;gap:14px;padding:10px 0;color:var(--muted)}
+.sc-r+.sc-r{border-top:1px solid var(--line)}
+.sc-n{flex:1;font-size:17px}
+.sc-rg{font-size:14px;font-variant-numeric:tabular-nums}
+.sc-r b{font:700 22px/1 "Barlow Condensed",Inter,sans-serif;width:40px;text-align:right}
+.sc-r.on{color:var(--ink)}
+.sc-r.on .sc-n{font-weight:600}
+.sc-r.ahead b{font-size:17px;font-weight:600}

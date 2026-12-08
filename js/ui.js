@@ -71,6 +71,7 @@ function sheetHtml(){
       <div class="card">${opts.map(optRow).join("") || `<div class="row"><span class="main"><span class="sub">Brak zamienników dla włączonego sprzętu.</span></span></div>`}</div></div>`;
   }
   if (sh.type === "area") return areaSheetHtml(sh.c);
+  if (sh.type === "scale") return scaleSheetHtml();
   if (sh.type === "pat") return patSheetHtml(+sh.i);
   if (sh.type === "done-menu"){
     const it = (act, icon, t, sub, red) => `<button class="menu-it${red ? " red" : ""}" data-act="${act}" data-id="${esc(sh.id)}">${icon}<span><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</span></button>`;
@@ -294,6 +295,7 @@ document.addEventListener("click", e => {
     case "go": go(b.dataset.v); break;
     case "cat": S.cat = b.dataset.c; S.catGroup = null; go("cat"); break;
     case "area": S.sheet = {type:"area", c:b.dataset.c}; renderSheet(); break;
+    case "scale": S.sheet = {type:"scale"}; renderSheet(); break;
     case "pat": S.sheet = {type:"pat", i:b.dataset.i}; renderSheet(); break;
     case "home": go("home"); break;
     case "open": S.kind = b.dataset.kind; go("prep"); break;
