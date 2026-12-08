@@ -185,12 +185,12 @@ const barHtml = v => `<span class="bar"><i style="width:${Math.max(0, Math.min(1
 // The smallest next result that lifts a category by a level: barbell lifts go up in weight at the same reps, the rest via targetFor (reps, then load, then the next variant).
 function nextStep(c, last){
   if (c.bench){ const m = /(\d+):(\d\d)/.exec(last.text || ""); if (!m) return null; const t0 = +m[1] * 60 + +m[2];
-    for (let t = t0 - 1; t > t0 - 120; t--) if (toLv(c.scoreBench(t)) > last.level) return {text:"Row 2000 m " + fmtTime(t), level:toLv(c.scoreBench(t))}; return null; }
+    for (let t = t0 - 1; t > t0 - 120; t--) if (toLv(c.scoreBench(t)) > last.level) return {text:"Row 2000 m " + fmtTime(t), level:toLv(c.scoreBench(t)), diff:(t0 - t) + " s szybciej"}; return null; }
   const it = last.it; if (!it) return null;
   if (LOADS[it.load] && LOADS[it.load].bb){ const loads = loadsOf(EX[it.ex]);
-    for (const l of loads.slice(loads.indexOf(it.load) + 1)){ const v = c.score({ex:it.ex, load:l, reps:it.reps}); if (v != null && toLv(v) > last.level) return {text:resText({ex:it.ex, load:l, reps:it.reps}), level:toLv(v)}; } }
+    for (const l of loads.slice(loads.indexOf(it.load) + 1)){ const t = {ex:it.ex, load:l, reps:it.reps}, v = c.score(t); if (v != null && toLv(v) > last.level) return {text:resText(t), level:toLv(v), diff:stepDiff(it, t)}; } }
   const t = targetFor(c, it, last.level + 1); if (!t) return null;
-  const v = c.score(t); return v == null ? null : {text:resText(t), level:toLv(v)};
+  const v = c.score(t); return v == null ? null : {text:resText(t), level:toLv(v), diff:stepDiff(it, t)};
 }
 // How far the overall level is from its next point and from the next group, counted in category levels (overall = their average).
 function gapLine(H, ov){
@@ -201,29 +201,50 @@ function gapLine(H, ov){
 }
 function renderProgress(){
   const H = levelHistory(), O = overallSeries(H), ov = O.length ? O[O.length - 1].level : null;
-  const open = LEVEL_CATS.filter(c => unlocked(c, H[c.id]));
-  const rows = LEVEL_CATS.map(c => {
-    const h = H[c.id], last = h[h.length - 1], d = lastChange(h.map(r => r.level)), need = unlockN(c);
-    const got = last ? last.n || h.length : 0;
-    if (got < need) return `<button class="row cat-r locked" data-act="cat" data-c="${c.id}"><span class="main"><span class="name">${c.name}</span></span><span class="s">${c.bench ? "Row 2000 m" : got + " z " + need}</span></button>`;
-    // Name, last change, level. The group and the target live on the category screen.
-    const nx = nextStep(c, last);
-    return `<button class="row cat-r" data-act="cat" data-c="${c.id}"><span class="main"><span class="name">${c.name}</span>${nx ? `<span class="sub nx">${esc(nx.text)} <b>→ ${nx.level}</b></span>` : ""}</span>${deltaChip(d)}<b class="lv">${last.level}</b>${CHEV}</button>`;
-  }).join("");
-  const cov = coverageData();
+  // Areas as bars on one scale, weakest first, with a line at the overall level: those left of it pull it down.
+  const cats = LEVEL_CATS.map(c => { const h = H[c.id], last = h[h.length - 1]; return {c, last, open:unlocked(c, h), got:last ? last.n || h.length : 0}; });
+  const openC = cats.filter(x => x.open).sort((a, b) => a.last.level - b.last.level), locked = cats.filter(x => !x.open);
+  const mx = Math.max(30, ...openC.map(x => x.last.level + 3)), pos = v => (v / mx * 100).toFixed(1) + "%";
+  const bar = x => { const low = ov != null && x.last.level < ov;
+    return `<button class="area${low ? " low" : ""}" data-act="area" data-c="${x.c.id}"><span class="a-n">${x.c.name}</span><span class="a-bar"><i style="width:${pos(x.last.level)}"></i>${ov != null ? `<em style="left:${pos(ov)}"></em>` : ""}</span><b class="a-lv">${x.last.level}</b></button>`; };
+  const lockRow = x => `<div class="area off"><span class="a-n">${x.c.name}</span><span class="a-wait">${x.c.bench ? "po teście Row 2000 m" : "po 2 treningach (" + x.got + " z 2)"}</span><b class="a-lv"></b></div>`;
+  const areas = `<section class="sec"><h2 class="sec-h">Obszary</h2><div class="card areas">${ov != null && openC.length ? `<div class="area a-head"><span></span><span class="a-bar"><small style="left:${pos(ov)}">Poziom ${ov}</small></span><span></span></div>` : ""}${openC.map(bar).join("")}${locked.map(lockRow).join("")}</div></section>`;
   let hero;
-  if (ov == null) hero = `<section class="lvl"><p class="kicker">Poziom ogólny</p><p class="lead">Odblokuje się, gdy pierwsza kategoria będzie miała 2 treningi.</p></section>`;
-  else {
-    const g = groupOf(ov), ng = nextGroup(g), pct = ng ? (ov - g.min) / (ng.min - g.min) * 100 : 100;
-    hero = `<section class="lvl grp-hero">
-      <div class="grp-top">${badge(g, 88)}<div class="grp-t"><h2 class="grp-name">${g.name}</h2><p class="grp-lv"><b>${ov}</b> / 100 ${deltaChip(lastChange(O.map(p => p.level)))}</p></div></div>
-      ${ng ? groupTrack(g, ng, ov, etaText(O, ng.min - ov)) : ""}
-      <div class="grp-all" role="list" aria-label="Wszystkie grupy">${GROUPS.map(x => `<span class="grp-i ${x === g ? "on" : ""}" role="listitem" aria-label="${x.name} od ${x.min}">${badge(x, 30, x.min > ov)}<small>${x.min}</small></span>`).join("")}</div>
-    </section>`;
-  }
-  return `<section class="screen"><header class="head"><div style="flex-direction:row;align-items:center;gap:12px;flex:1"><button class="icon-btn" data-act="home" aria-label="Wróć">${BACK}</button><h1 class="title" style="font-size:28px;flex:1">Progres</h1><button class="icon-btn" data-act="go" data-v="settings" aria-label="Sprzęt i plan">${GEAR}</button></div></header>${hero}
-    <section class="sec"><h2 class="sec-h">Kategorie</h2>${gapLine(H, ov)}<div class="card">${rows}</div></section>
-  </section>`;
+  if (ov == null) hero = `<section class="lvl"><p class="lead">Poziom pojawi się, gdy pierwszy obszar będzie miał 2 treningi.</p></section>`;
+  else { const g = groupOf(ov), ng = nextGroup(g);
+    hero = `<section class="p-hero"><div class="p-top">${badge(g, 88)}<div class="p-t"><h2>${g.name}</h2><p><b>${ov}</b><span>/ 100</span></p></div></div>
+      ${ng ? `<div class="p-track" role="img" aria-label="${g.name} od ${g.min}, ${ng.name} od ${ng.min}, teraz ${ov}"><div>${badge(g, 24)}<span class="bar"><i style="width:${Math.max(0, Math.min(100, (ov - g.min) / (ng.min - g.min) * 100))}%"></i></span>${badge(ng, 24, true)}</div><p><span>${ov}</span><span>${ng.min}</span></p></div>` : ""}</section>`; }
+  return `<section class="screen"><header class="head"><div style="flex-direction:row;align-items:center;gap:12px;flex:1"><button class="icon-btn" data-act="home" aria-label="Wróć">${BACK}</button><h1 class="title" style="font-size:28px;flex:1">Progres</h1><button class="icon-btn" data-act="go" data-v="settings" aria-label="Sprzęt i plan">${GEAR}</button></div></header>${hero}${areas}</section>`;
+}
+// What a next result changes against the current one, in plain words.
+function stepDiff(a, b){
+  if (!a || !b) return "";
+  if (a.ex !== b.ex) return "trudniejszy wariant";
+  const ka = KGS[a.load] || 0, kb = KGS[b.load] || 0, out = [];
+  if (kb !== ka) out.push((kb > ka ? "+" : "−") + plKg(Math.abs(kb - ka)) + " kg");
+  if (b.reps !== a.reps){ const e = EX[a.ex] || {}, d = b.reps - a.reps;
+    out.push(e.dist ? (d > 0 ? "+" : "−") + Math.abs(d) + " m" : (d > 0 ? "+" : "−") + Math.abs(d) + " " + plural(Math.abs(d), "powtórzenie", "powtórzenia", "powtórzeń")); }
+  return out.join(", ") + (kb !== ka && b.reps === a.reps ? " przy tych samych powtórzeniach" : "");
+}
+// Every scored result in an area, newest first; the ones that set the level now are marked.
+function areaHistory(c){
+  if (c.bench) return levelHistory()[c.id].slice().reverse().map(r => ({date:r.date, text:r.text, level:r.level, counts:false}));
+  const sess = Object.values(S.sessions).filter(x => x.v === 2 && x.status === "done" && (x.kind === "strength" || x.kind === "cond")).sort((a, b) => b.date.localeCompare(a.date));
+  const out = [], seen = new Set();
+  for (const x of sess){ const best = {};
+    for (const it0 of x.items || []){ const it = {...it0, ex:EX_ALIAS[it0.ex] || it0.ex}; const v = c.score(it); if (v == null) continue; const l = toLv(v); if (!best[it.ex] || l > best[it.ex].level) best[it.ex] = {date:x.date, text:resText(it), level:l}; }
+    for (const [ex, r] of Object.entries(best)){ const fresh = (parseYmd(today()) - parseYmd(r.date)) / 86400000 <= FRESH_DAYS; r.counts = fresh && !seen.has(ex); seen.add(ex); out.push(r); } }
+  return out;
+}
+function areaSheetHtml(id){
+  const c = LEVEL_CATS.find(x => x.id === id); if (!c) return "";
+  const H = levelHistory(), O = overallSeries(H), ov = O.length ? O[O.length - 1].level : null, h = H[c.id], last = h[h.length - 1];
+  const nx = last ? nextStep(c, last) : null, hist = areaHistory(c).slice(0, 8);
+  return `<div class="sheet area-sheet" role="dialog" aria-modal="true" aria-label="${esc(c.name)}">${SHEET_X}
+    <header class="as-head"><h2>${esc(c.name)}</h2><b class="${ov != null && last && last.level < ov ? "low" : ""}">${last ? last.level : "–"}</b></header>
+    ${nx ? `<section class="as-sec"><p class="kicker">Następny wynik</p><div class="as-next"><b>${esc(nx.text)}</b><span>→ ${nx.level}</span></div>${nx.diff ? `<small>${esc(nx.diff)}</small>` : ""}</section>` : ""}
+    ${hist.length ? `<section class="as-sec"><p class="kicker">Historia</p>${hist.map(r => `<div class="as-h${r.counts ? " on" : ""}"><span>${esc(r.text)}</span><small>${ddmm(r.date)}</small><b>${r.level}</b></div>`).join("")}</section>` : ""}
+  </div>`;
 }
 const CHECK_W = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>`;
 function renderCat(){

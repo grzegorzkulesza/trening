@@ -70,6 +70,7 @@ function sheetHtml(){
       <header class="head"><div><h2>Zamień</h2><p class="sub">${esc(exOf(it.ex).name)} · ${esc(PATTERNS[slot.pattern] || "")}</p></div></header>
       <div class="card">${opts.map(optRow).join("") || `<div class="row"><span class="main"><span class="sub">Brak zamienników dla włączonego sprzętu.</span></span></div>`}</div></div>`;
   }
+  if (sh.type === "area") return areaSheetHtml(sh.c);
   if (sh.type === "done-menu"){
     const it = (act, icon, t, sub, red) => `<button class="menu-it${red ? " red" : ""}" data-act="${act}" data-id="${esc(sh.id)}">${icon}<span><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</span></button>`;
     const ic = p => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -135,7 +136,7 @@ function playCardDone(card){
   spring(card, p => ({transform:`translateX(${7 * (1 - p)}px)`}), {k:520, c:9, d:260, fill:"none"});
 }
 // Progress bars grow from zero, one after another, when the screen opens.
-function growBars(){ document.querySelectorAll("#app .bar i").forEach((el, i) => { if (i > 24) return; const w = el.style.width; spring(el, p => ({width:`calc(${w} * ${Math.max(0, p)})`}), {k:110, c:18, d:60 + i * 35}); }); }
+function growBars(){ document.querySelectorAll("#app .bar i, #app .a-bar i").forEach((el, i) => { if (i > 24) return; const w = el.style.width; spring(el, p => ({width:`calc(${w} * ${Math.max(0, p)})`}), {k:110, c:18, d:60 + i * 35}); }); }
 // Picking another day: the selection square glides from the old day to the new one.
 function glideDay(from){
   const to = $(".wk-c.on .n"); if (!to || calm()) return; const r = to.getBoundingClientRect(); if (Math.abs(r.left - from.left) < 2) return;
@@ -291,6 +292,7 @@ document.addEventListener("click", e => {
   switch (act){
     case "go": go(b.dataset.v); break;
     case "cat": S.cat = b.dataset.c; S.catGroup = null; go("cat"); break;
+    case "area": S.sheet = {type:"area", c:b.dataset.c}; renderSheet(); break;
     case "home": go("home"); break;
     case "open": S.kind = b.dataset.kind; go("prep"); break;
     case "detail": S.detail = {id:b.dataset.id}; go("detail"); break;
