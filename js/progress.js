@@ -219,9 +219,9 @@ function renderProgress(){
   const areas = `<section class="sec"><h2 class="sec-h">Obszary</h2><div class="card areas">${ov != null && openC.length ? `<div class="area a-head"><span></span><span class="a-bar"><small style="left:${pos(ov)}">Poziom ${ov}</small></span><span></span></div>` : ""}${openC.map(bar).join("")}${locked.map(lockRow).join("")}</div></section>`;
   let hero;
   if (ov == null) hero = `<section class="lvl"><p class="lead">Poziom pojawi się, gdy pierwszy obszar będzie miał 2 treningi.</p></section>`;
-  else { const g = groupOf(ov), ng = nextGroup(g), eta = ng ? etaText(H, ng.min - ov) : "";
+  else { const g = groupOf(ov), ng = nextGroup(g);
     hero = `<section class="p-hero"><button class="p-top" data-act="scale" aria-label="${g.name}, poziom ${ov} na 100. Pokaż całą skalę">${badge(g, 88)}<div class="p-t"><h2>${g.name}</h2><p><b>${ov}</b><span>/ 100</span></p></div>${CHEV}</button>
-      ${ng ? `<div class="p-track" role="img" aria-label="${g.name} od ${g.min}, ${ng.name} od ${ng.min}, teraz ${ov}"><div>${badge(g, 24)}<span class="bar"><i style="width:${Math.max(0, Math.min(100, (ov - g.min) / (ng.min - g.min) * 100))}%"></i></span>${badge(ng, 24, true)}</div><p><span>${ov}</span>${eta ? `<span class="eta">${eta}</span>` : ""}<span>${ng.min}</span></p></div>` : ""}</section>`; }
+      ${ng ? `<div class="p-track" role="img" aria-label="${g.name} od ${g.min}, ${ng.name} od ${ng.min}, teraz ${ov}"><div>${badge(g, 24)}<span class="bar"><i style="width:${Math.max(0, Math.min(100, (ov - g.min) / (ng.min - g.min) * 100))}%"></i></span>${badge(ng, 24, true)}</div><p><span>${ov}</span><span>${ng.min}</span></p></div>` : ""}</section>`; }
   return `<section class="screen"><header class="head"><div style="flex-direction:row;align-items:center;gap:12px;flex:1"><button class="icon-btn" data-act="home" aria-label="Wróć">${BACK}</button><h1 class="title" style="font-size:28px;flex:1">Progres</h1><button class="icon-btn" data-act="go" data-v="settings" aria-label="Sprzęt i plan">${GEAR}</button></div></header>${hero}${areas}</section>`;
 }
 // What a next result changes against the current one, in plain words.
@@ -256,11 +256,12 @@ function patSheetHtml(i){
 }
 // The whole 0–100 ladder: one bar with every animal's share, then the list with each range.
 function scaleSheetHtml(){
-  const O = overallSeries(levelHistory()), ov = O.length ? O[O.length - 1].level : 0, cur = groupOf(ov);
+  const H = levelHistory(), O = overallSeries(H), ov = O.length ? O[O.length - 1].level : 0, cur = groupOf(ov), nx = nextGroup(cur);
+  const eta = nx ? etaText(H, nx.min - ov).replace(/^za /, "").replace(/ tydzień| tygodnie| tygodni/, " tyg.") : "";
   const top = g => { const n = nextGroup(g); return n ? n.min - 1 : 100; };
   const seg = g => `<i style="flex:${top(g) - g.min + 1};background:${g.color};${ov < g.min ? "opacity:.4" : ""}"></i>`;
   const row = g => { const on = g === cur, ahead = ov < g.min;
-    return `<div class="sc-r${on ? " on" : ""}${ahead ? " ahead" : ""}">${badge(g, 36, ahead)}<span class="sc-n">${g.name}</span><span class="sc-rg">${g.min}–${top(g)}</span><b>${on ? ov : ahead ? "+" + (g.min - ov) : ""}</b></div>`; };
+    return `<div class="sc-r${on ? " on" : ""}${ahead ? " ahead" : ""}">${badge(g, 36, ahead)}<span class="sc-n">${g.name}</span>${g === nx && eta ? `<small class="sc-eta">${eta}</small>` : ""}<span class="sc-rg">${g.min}–${top(g)}</span><b>${on ? ov : ahead ? "+" + (g.min - ov) : ""}</b></div>`; };
   return `<div class="sheet scale-sheet" role="dialog" aria-modal="true" aria-label="Skala 0–100">${SHEET_X}
     <header class="as-head"><h2>Skala</h2></header>
     <div class="sc-bar" role="img" aria-label="Poziom ${ov} na 100">${GROUPS.map(seg).join("")}<em style="left:${ov}%"></em></div>

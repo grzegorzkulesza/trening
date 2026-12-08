@@ -550,7 +550,6 @@ html .icon-btn.streak-mini,html.skin2 .icon-btn.streak-mini{background:transpare
 .p-track>div{display:flex;align-items:center;gap:10px}
 .p-track .bar{flex:1}
 .p-track p{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin:8px 0 0}
-.p-track .eta{color:var(--ink);font-weight:600}
 .areas{padding:6px 16px 10px}
 .area{display:grid;grid-template-columns:104px minmax(0,1fr) 30px;align-items:center;gap:10px;padding:10px 0;width:100%;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .area .a-n{font-size:15px;color:var(--muted)}
@@ -606,3 +605,4 @@ html .icon-btn.streak-mini,html.skin2 .icon-btn.streak-mini{background:transpare
 .sc-r.on{color:var(--ink)}
 .sc-r.on .sc-n{font-weight:600}
 .sc-r.ahead b{font-size:17px;font-weight:600}
+.sc-eta{font-size:13px;color:var(--ink)}
