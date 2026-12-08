@@ -284,7 +284,7 @@ function sessMix(x){
   return mins;
 }
 function coverageData(){
-  const to = today(), f = new Date(); f.setDate(f.getDate() - 27);
+  const to = today(), f = new Date(); f.setDate(f.getDate() - (FRESH_DAYS - 1));   // same 6-week window as the levels
   const first = Object.values(S.sessions).filter(x => x.v === 2 && x.status === "done").map(x => x.date).sort()[0] || to;
   const from = ymd(f) > first ? ymd(f) : first, days = Math.round((parseYmd(to) - parseYmd(from)) / 86400000) + 1;
   const done = Object.values(S.sessions).filter(x => x.v === 2 && x.status === "done" && x.date >= from && x.date <= to);
@@ -320,7 +320,7 @@ function coverageData(){
 }
 // The full streak: 8 weeks of dots with weekday letters, the Monday of each week and the current streak.
 function streakBig(c){
-  const W = streakWeeks(8), n = streakOf(today()), L = ["P", "W", "Ś", "C", "P", "S", "N"];
+  const W = streakWeeks(6), n = streakOf(today()), L = ["P", "W", "Ś", "C", "P", "S", "N"];
   const byDay = {}; trainedSessions().forEach(x => { const m = sessMix(x), d = byDay[x.date] || (byDay[x.date] = {W:0, G:0, M:0}); d.W += m.W; d.G += m.G; d.M += m.M; });
   const fill = d => { const m = byDay[d]; if (!m) return ""; const t = m.W + m.G + m.M || 1; let a0 = 0;
     const stops = ["W", "G", "M"].filter(k => m[k]).map(k => { const a1 = a0 + m[k] / t * 360, s = `${MOD_COLORS[k]} ${a0.toFixed(0)}deg ${a1.toFixed(0)}deg`; a0 = a1; return s; });
@@ -328,7 +328,7 @@ function streakBig(c){
   const row = w => `<span class="sb-wk">${parseYmd(w[0].d).getDate()}.${parseYmd(w[0].d).getMonth() + 1}</span>${w.map(x => `<i class="${x.c}"${x.c === "on" ? fill(x.d) : ""} title="${x.d}"></i>`).join("")}`;
   const mods = c && c.tot ? `<div class="legend sb-mod">${[["W", "Weightlifting"], ["G", "Gymnastics"], ["M", "Monostructural"]].map(([k, nm]) => `<span><i style="background:${MOD_COLORS[k]}"></i><em>${nm}</em><b>${c.pct(k)}%</b></span>`).join("")}</div>` : "";
   return `<section class="sec"><div class="card sb"><div class="sb-n"><b>${n}</b><span>${n === 1 ? "trening" : "treningów"} z rzędu, bez opuszczenia</span></div>
-    <div class="sb-grid" role="img" aria-label="Ostatnie 8 tygodni treningów"><span></span>${L.map(l => `<span class="sb-l">${l}</span>`).join("")}${W.map(row).join("")}</div>
+    <div class="sb-grid" role="img" aria-label="Ostatnie 6 tygodni treningów"><span></span>${L.map(l => `<span class="sb-l">${l}</span>`).join("")}${W.map(row).join("")}</div>
     ${mods}<div class="sb-key"><span><i class="miss"></i>opuszczony</span><span><i class="off"></i>bez planu</span></div></div></section>`;
 }
 function renderCoverage(){
@@ -336,9 +336,9 @@ function renderCoverage(){
   const ICON_OK = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="stroke:var(--ink)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="pokryte"><path d="M5 12l5 5L20 7"/></svg>`;
   const ICON_PART = `<svg width="20" height="20" viewBox="0 0 24 24" role="img" aria-label="częściowo"><circle cx="12" cy="12" r="8" fill="none" style="stroke:var(--faint)" stroke-width="2.5"/><path d="M12 4a8 8 0 0 1 0 16" fill="#9A9A94"/></svg>`;
   const ICON_NO = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="stroke:var(--faint)" stroke-width="2.5" stroke-linecap="round" role="img" aria-label="brak"><path d="M6 12h12"/></svg>`;
-  return `<section class="screen">${backHead("Pokrycie")}<p class="lead" style="margin-top:-8px">${c.days < 28 ? "Od pierwszego treningu, " + c.days + " " + plural(c.days, "dzień", "dni", "dni") : "Ostatnie 4 tygodnie"}</p>
+  return `<section class="screen">${backHead("Pokrycie")}
     ${streakBig(c)}
-    <section class="sec"><h2 class="sec-h">Wzorce ruchu</h2><div class="card">${c.P.map(p => `<div class="pat ${p.c || p.part ? "" : "off"}">${p.c ? ICON_OK : p.part ? ICON_PART : ICON_NO}<span class="bd"><b><i class="pdot" style="background:${MOD_COLORS[p.m]}"></i>${p.n}</b><span>${p.c ? esc(p.ex) + " · " + p.c + " " + plural(p.c, "raz", "razy", "razy") : esc(p.part || p.off || "Brak w ostatnich 4 tygodniach")}</span></span></div>`).join("")}</div></section>
+    <section class="sec"><h2 class="sec-h">Wzorce ruchu</h2><div class="card">${c.P.map(p => `<div class="pat ${p.c || p.part ? "" : "off"}">${p.c ? ICON_OK : p.part ? ICON_PART : ICON_NO}<span class="bd"><b><i class="pdot" style="background:${MOD_COLORS[p.m]}"></i>${p.n}</b><span>${p.c ? esc(p.ex) + " · " + p.c + " " + plural(p.c, "raz", "razy", "razy") : esc(p.part || p.off || "Brak w ostatnich 6 tygodniach")}</span></span></div>`).join("")}</div></section>
   </section>`;
 }
 function renderSettings(){
