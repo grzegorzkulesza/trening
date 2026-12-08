@@ -344,7 +344,8 @@ function renderCoverage(){
   return `<section class="screen">${backHead("Pokrycie")}
     ${streakBig(c)}
     <section class="sec"><h2 class="sec-h">Wzorce ruchu</h2><div class="card areas">${(() => { const mx = Math.max(1, ...c.P.map(p => p.c));
-      return c.P.map((p, i) => `<button class="area pat-r${p.c ? "" : " low"}" data-act="pat" data-i="${i}"><span class="a-n"><i class="pdot" style="background:${MOD_COLORS[p.m]}"></i>${p.n}</span><span class="a-bar"><i style="width:${(p.c / mx * 100).toFixed(1)}%"></i></span><b class="a-lv">${p.c}</b></button>`).join(""); })()}</div></section>
+      // Not a level: one small square per session in the pattern's modality colour, and the count as "4×".
+      return c.P.map((p, i) => `<button class="area pat-r${p.c ? "" : " low"}" data-act="pat" data-i="${i}"><span class="a-n">${p.n}</span><span class="p-dots" aria-hidden="true">${`<i style="background:${MOD_COLORS[p.m]}"></i>`.repeat(Math.min(p.c, 14))}</span><span class="p-cnt">${p.c}×</span></button>`).join(""); })()}</div></section>
   </section>`;
 }
 function renderSettings(){

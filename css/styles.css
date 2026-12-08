@@ -584,3 +584,8 @@ html .icon-btn.streak-mini,html.skin2 .icon-btn.streak-mini{background:transpare
 .pat-r .pdot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
 .pat-r.low .a-lv{color:var(--hot)}
 .pat-r{grid-template-columns:132px minmax(0,1fr) 30px}
+.p-dots{display:flex;flex-wrap:wrap;gap:3px}
+.p-dots i{display:block;width:8px;height:8px}
+.p-cnt{font-size:14px;color:var(--muted);text-align:right}
+.pat-r.low .p-cnt{color:var(--hot)}
+.pat-r{grid-template-columns:132px minmax(0,1fr) 34px}
