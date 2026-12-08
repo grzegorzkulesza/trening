@@ -321,7 +321,8 @@ function coverageData(){
     {n:"Hinge", m:"W", ...hit(it => exOf(it.ex).pattern === "hinge")},
     {n:"Single Leg", m:"W", ...hit(it => exOf(it.ex).pattern === "lunge")},
     {n:"Squat", m:"W", ...hit(it => exOf(it.ex).pattern === "squat"), part:cnt("mobility") ? "Tylko Deep Squat Hold w Mobility" : null},
-    {n:"Core & Carry", m:"W", ...hit(it => exOf(it.ex).pattern === "carry")},
+    // Midline counts too (Linchpin: sit-ups and the like are midline work), not only carries.
+    {n:"Core & Carry", m:"W", ...hit(it => ["carry", "core"].includes(exOf(it.ex).pattern))},
     {n:"Conditioning", m:"M", c:cnt("cond"), ex:"Row, Run, Jump Rope", off:"Wt i czw w dni bez Strength", list:done.filter(x => x.kind === "cond").sort((a, b) => b.date.localeCompare(a.date)).map(x => ({date:x.date, text:(x.items || []).map(it => resText(it)).join(" · ")}))}
   ];
   return {reg, pct, tot, P, days, gaps:P.filter(p => !p.c && !p.part).length};
