@@ -349,16 +349,16 @@ function coverageData(){
   ];
   return {reg, pct, tot, P, days, gaps:P.filter(p => !p.c && !p.part).length};
 }
-// The full streak: 8 weeks of dots with weekday letters, the Monday of each week and the current streak.
+// Training history: 6 weeks of dots with weekday letters and the Monday of each week, under the total done so far (a count that only grows, no streak).
 function streakBig(c){
-  const W = streakWeeks(6), n = streakOf(today()), L = ["P", "W", "Ś", "C", "P", "S", "N"];
+  const W = streakWeeks(6), n = trainedSessions().length, L = ["P", "W", "Ś", "C", "P", "S", "N"];
   const byDay = {}; trainedSessions().forEach(x => { const m = sessMix(x), d = byDay[x.date] || (byDay[x.date] = {W:0, G:0, M:0}); d.W += m.W; d.G += m.G; d.M += m.M; });
   const fill = d => { const m = byDay[d]; if (!m) return ""; const t = m.W + m.G + m.M || 1; let a0 = 0;
     const stops = ["W", "G", "M"].filter(k => m[k]).map(k => { const a1 = a0 + m[k] / t * 360, s = `${MOD_COLORS[k]} ${a0.toFixed(0)}deg ${a1.toFixed(0)}deg`; a0 = a1; return s; });
     return ` style="background:conic-gradient(${stops.join(",")})"`; };
   const row = w => `<span class="sb-wk">${parseYmd(w[0].d).getDate()}.${parseYmd(w[0].d).getMonth() + 1}</span>${w.map(x => `<i class="${x.c}"${x.c === "on" ? fill(x.d) : ""} title="${x.d}"></i>`).join("")}`;
   const mods = c && c.tot ? `<div class="legend sb-mod">${[["W", "Weightlifting"], ["G", "Gymnastics"], ["M", "Monostructural"]].map(([k, nm]) => `<span><i style="background:${MOD_COLORS[k]}"></i><em>${nm}</em><b>${c.pct(k)}%</b></span>`).join("")}</div>` : "";
-  return `<section class="sec"><div class="card sb"><div class="sb-n"><b>${n}</b><span>${n === 1 ? "trening" : "treningów"} z rzędu, bez opuszczenia</span></div>
+  return `<section class="sec"><div class="card sb"><div class="sb-n"><b>${n}</b><span>${plural(n, "trening", "treningi", "treningów")} od początku</span></div>
     <div class="sb-grid" role="img" aria-label="Ostatnie 6 tygodni treningów"><span></span>${L.map(l => `<span class="sb-l">${l}</span>`).join("")}${W.map(row).join("")}</div>
     ${mods}<div class="sb-key"><span><i class="miss"></i>opuszczony</span><span><i class="off"></i>bez planu</span></div></div></section>`;
 }
@@ -456,19 +456,8 @@ function newsOf(s){
     const g0 = groupOf(O[j - 1].level), g1 = groupOf(O[j].level); if (g1 && g0 && g1.id !== g0.id) out.unshift({k:"Nowa grupa", t:g1.name, big:g1.name, lab:"Nowa grupa", group:g1}); }
   return out;
 }
-// Streak: planned training days of the block, back from this date, all done (mobility does not count).
-function streakOf(date){
-  let n = 0, d = date;
-  for (let i = 0; i < 400; i++, d = addDays(d, -1)){
-    // Before the first plan there was nothing to miss: every workout from then on counts towards the streak.
-    const b = BLOCK.days[d]; if (!b) { if (d < BLOCK.start){ n += trainedSessions().filter(x => x.date < BLOCK.start).length; break; } continue; }
-    const kind = blockKind(b), id = kind === "cond" ? d + "-cond" : d, x = S.sessions[id];
-    if (x && x.status === "done") n++; else if (d < date) break;
-  }
-  return n;
-}
-// Facts for the review to celebrate: workout count, streak, and what is new.
-const cheerOf = s => ({treningNr:trainedSessions().filter(x => x.date <= s.date).length + (s.status === "done" ? 0 : 1), seriaBezOpuszczenia:streakOf(s.date), nowosci:newsOf(s).map(x => x.k + ": " + x.t)});
+// Facts for the review to celebrate: workout count and what is new.
+const cheerOf = s => ({treningNr:trainedSessions().filter(x => x.date <= s.date).length + (s.status === "done" ? 0 : 1), nowosci:newsOf(s).map(x => x.k + ": " + x.t)});
 
 // J3: a new animal group. The bar fills its last step, the level rolls over, the old badge winds up and flips into the new one, confetti flies.
 const levelUpOf = news => { const g = news.find(x => x.k === "Nowa grupa"), o = news.find(x => x.k === "Ogólnie"); return g && o ? {g0:groupOf(o.from), g1:g.group, from:o.from, to:o.to} : null; };

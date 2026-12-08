@@ -73,7 +73,7 @@ function streakWeeks(n){
 }
 function streakMini(){
   const cells = streakWeeks(4).flat().map(x => `<i class="${x.c}"></i>`).join("");
-  return `<button class="icon-btn streak-mini" data-act="go" data-v="coverage" aria-label="Seria ${streakOf(today())} treningów z rzędu, ostatnie 4 tygodnie. Pokrycie"><span class="sm-grid" aria-hidden="true">${cells}</span></button>`;
+  return `<button class="icon-btn streak-mini" data-act="go" data-v="coverage" aria-label="${trainedSessions().length} treningów od początku, ostatnie 4 tygodnie. Pokrycie"><span class="sm-grid" aria-hidden="true">${cells}</span></button>`;
 }
 function renderHome(){
   if (S.cheerCard) setTimeout(() => { S.cheerCard = null; }, 0);
@@ -158,8 +158,8 @@ function gistOf(s){
 function doneScreen(s){
   const tr = s.kind === "strength" || s.kind === "cond", isToday = s.date === today(), r = reviewFor(s.id);
   const head = `<div class="topbar" style="justify-content:space-between"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button><button class="icon-btn" data-act="done-menu" data-id="${esc(s.id)}" aria-label="Więcej">${MORE}</button></div><header class="head"><div><p class="kicker">${kickerOf(s.kind, s.date, s.block)}</p><h1 class="title">${kindLabel(s.kind)}</h1><div class="head-chips"><span class="status done">✓ Zrobione</span>${tr ? `<span class="status">${sessionMod(s) ? "Modified" : "Rx"}</span>` : ""}</div></div></header>`;
-  const n = trainedSessions().filter(x => x.date <= s.date).length, streak = streakOf(s.date);
-  const stats = tr ? `<section class="sec"><div class="fin-stats" data-k="stats"><div><b>${n}</b><small>${n === 1 ? "trening" : "treningów"} w sumie</small></div>${streak >= 2 ? `<div><span class="fin-sn">${IC_BOLTS}<b>${streak}</b></span><small>z rzędu, bez opuszczenia</small></div>` : ""}</div></section>` : "";
+  const n = trainedSessions().filter(x => x.date <= s.date).length;
+  const stats = tr ? `<section class="sec"><div class="fin-stats" data-k="stats"><div><b>${n}</b><small>${n === 1 ? "trening" : "treningów"} w sumie</small></div></div></section>` : "";
   const review = tr ? (isToday || S.reviewing === s.id || (Sync.pendingReview() || {}).id === s.id ? reviewBlock(s, r) : r ? reviewHtml(r, false) : "") : "";
   const news = tr ? newsOf(s) : [];
   const newsSec = news.length ? `<section class="sec"><h2 class="sec-h">Co nowego</h2><div class="card fin-news">${news.map(x => `<div class="fin-row"><span class="fin-ic">${x.group ? badge(x.group, 36) : x.icon === "bar" ? IC_BARS : IC_UPS}</span><span class="fin-t"><b>${esc(x.big || x.t)}</b><small>${esc(x.lab || x.k)}</small></span></div>`).join("")}</div></section>` : "";
