@@ -145,7 +145,7 @@ const unlockN = c => c.bench ? 1 : 2;
 // Unlocked after that many sessions with a result, even when the level stayed the same.
 const unlocked = (c, a) => (a.length ? a[a.length - 1].n || a.length : 0) >= unlockN(c);
 const FRESH_DAYS = 42;
-// Category level = best of the latest results of each exercise from the last 6 weeks.
+// Category level = the best result from the last 6 weeks.
 function levelHistory(){
   const cnt = {}, out = Object.fromEntries(LEVEL_CATS.map(c => [c.id, []])), latest = Object.fromEntries(LEVEL_CATS.map(c => [c.id, {}]));
   const sess = Object.values(S.sessions).filter(x => x.v === 2 && x.status === "done" && (x.kind === "strength" || x.kind === "cond")).sort((a, b) => a.date.localeCompare(b.date));
@@ -157,8 +157,8 @@ function levelHistory(){
       for (const it0 of x.items || []){ const it = {...it0, ex:EX_ALIAS[it0.ex] || it0.ex}; const v = c.score(it); if (v == null) continue;
         const l = toLv(v); if (!mine[it.ex] || l > mine[it.ex].level) mine[it.ex] = {date:x.date, level:l, text:resText(it), it}; }
       if (!Object.keys(mine).length) continue;
-      Object.assign(latest[c.id], mine); cnt[c.id] = (cnt[c.id] || 0) + 1;   // sessions with a result in this category, for unlocking
-      // A light day on another exercise (e.g. first Deadlift after KB Swing) does not pull the level down.
+      for (const [ex, r] of Object.entries(mine)) latest[c.id][ex + "@" + x.date] = r; cnt[c.id] = (cnt[c.id] || 0) + 1;   // sessions with a result in this category, for unlocking
+      // Best result of the last 6 weeks: a lighter day does not pull the level down; it only drops when nothing that good is left in the window.
       const best = Object.values(latest[c.id]).filter(r => (parseYmd(x.date) - parseYmd(r.date)) / 86400000 <= FRESH_DAYS).sort((a, b) => b.level - a.level || b.date.localeCompare(a.date))[0];
       const prev = out[c.id][out[c.id].length - 1];
       if (!prev || best.date === x.date || best.level !== prev.level) out[c.id].push({...best, date:x.date, n:cnt[c.id]}); else prev.n = cnt[c.id];
@@ -230,10 +230,13 @@ function stepDiff(a, b){
 function areaHistory(c){
   if (c.bench) return levelHistory()[c.id].slice().reverse().map(r => ({date:r.date, text:r.text, level:r.level, counts:false}));
   const sess = Object.values(S.sessions).filter(x => x.v === 2 && x.status === "done" && (x.kind === "strength" || x.kind === "cond")).sort((a, b) => b.date.localeCompare(a.date));
-  const out = [], seen = new Set();
+  const out = [];
   for (const x of sess){ const best = {};
     for (const it0 of x.items || []){ const it = {...it0, ex:EX_ALIAS[it0.ex] || it0.ex}; const v = c.score(it); if (v == null) continue; const l = toLv(v); if (!best[it.ex] || l > best[it.ex].level) best[it.ex] = {date:x.date, text:resText(it), level:l}; }
-    for (const [ex, r] of Object.entries(best)){ const fresh = (parseYmd(today()) - parseYmd(r.date)) / 86400000 <= FRESH_DAYS; r.counts = fresh && !seen.has(ex); seen.add(ex); out.push(r); } }
+    for (const r of Object.values(best)) out.push(r); }
+  // The one result that sets the level now: the best within the last 6 weeks.
+  const top = out.filter(r => (parseYmd(today()) - parseYmd(r.date)) / 86400000 <= FRESH_DAYS).sort((a, b) => b.level - a.level || b.date.localeCompare(a.date))[0];
+  out.forEach(r => r.counts = r === top);
   return out;
 }
 function areaSheetHtml(id){
