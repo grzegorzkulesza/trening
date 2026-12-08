@@ -344,8 +344,10 @@ function renderCoverage(){
   return `<section class="screen">${backHead("Pokrycie")}
     ${streakBig(c)}
     <section class="sec"><h2 class="sec-h">Wzorce ruchu</h2><div class="card areas">${(() => { const mx = Math.max(1, ...c.P.map(p => p.c));
-      // Not a level: one small square per session in the pattern's modality colour, and the count as "4×".
-      return c.P.map((p, i) => `<button class="area pat-r${p.c ? "" : " low"}" data-act="pat" data-i="${i}"><span class="a-n">${p.n}</span><span class="p-dots" aria-hidden="true">${`<i style="background:${MOD_COLORS[p.m]}"></i>`.repeat(Math.min(p.c, 14))}</span><span class="p-cnt">${p.c}×</span></button>`).join(""); })()}</div></section>
+      // Linchpin: about twice a week per pattern, so 12 slots for 6 weeks. Filled = sessions with the pattern; fewer than 6 (once a week) is too little.
+      const goal = Math.round(c.days / 7 * 2) || 1;
+      return c.P.map((p, i) => `<button class="area pat-r${p.c < Math.floor(c.days / 7) ? " low" : ""}" data-act="pat" data-i="${i}"><span class="a-n">${p.n}</span><span class="p-dots" aria-hidden="true">${[...Array(Math.max(goal, p.c))].map((_, k) => `<i style="background:${k < p.c ? MOD_COLORS[p.m] : "var(--raised)"}"></i>`).join("")}</span><span class="p-cnt">${p.c}/${goal}</span></button>`).join(""); })()}</div>
+      <p class="note">Cel: około 2 razy w tygodniu na wzorzec. Na czerwono te, które były rzadziej niż raz w tygodniu.</p></section>
   </section>`;
 }
 function renderSettings(){
