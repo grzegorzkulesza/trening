@@ -64,7 +64,7 @@ const isDone = x => !!(x && x.status === "done");
 function doneSub(x){
   const p = Sync.pendingReview();
   if (x.kind === "mobility") return "Zrobione.";
-  return S.reviewing === x.id ? "Claude ocenia trening…" : reviewFor(x.id) ? "Ocena od Claude jest gotowa." : p && p.id === x.id ? "Ocena przyjdzie, gdy uda się połączyć z arkuszem." : x.note ? "Notatka zapisana." : "Zapisane.";
+  return S.reviewing === x.id ? "Claude ocenia trening…" : reviewFor(x.id) ? "Ocena treningu jest gotowa." : p && p.id === x.id ? "Ocena przyjdzie, gdy uda się połączyć z arkuszem." : x.note ? "Notatka zapisana." : "Zapisane.";
 }
 // The same cards for every day: today they open the plan, a done session opens its details, a future day its plan.
 function dayCardsHtml(date){

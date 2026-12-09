@@ -48,7 +48,7 @@ const reviewFor = id => (S.reviews || {})[id] || null;
 function latestReview(){ return Object.values(S.reviews || {}).sort((a, b) => String(b.date + b.id).localeCompare(String(a.date + a.id)))[0] || null; }
 function seenReview(){ try { return localStorage.getItem("trening:seen-review") || ""; } catch(e){ return ""; } }
 function reviewHtml(r, withOk){
-  return `<section class="verdict"><p class="kicker" style="margin:0">Ocena od Claude · ${esc(shortDate(String(r.date).slice(0, 10)))}</p><p class="t">${esc(r.title || "Ocena")}</p>
+  return `<section class="verdict"><p class="kicker" style="margin:0">Ocena treningu · ${esc(shortDate(String(r.date).slice(0, 10)))}</p><p class="t">${esc(r.title || "Ocena")}</p>
     ${r.changes && !/^bez zmian/.test(r.changes) ? `<p style="margin:10px 0 0;color:var(--ink)"><strong>Zmiany w planie</strong><br>${esc(r.changes).split("; ").join("<br>")}</p>` : ""}${r.text ? `<p>${esc(r.text)}</p>` : ""}
     ${withOk ? `<button class="btn outline" style="height:52px;font-size:16px" data-act="seen" data-id="${esc(r.id)}">OK</button>` : ""}</section>`;
 }
@@ -182,7 +182,7 @@ function doneScreen(s){
   const stats = tr ? finStrip(s) : "";
   const review = tr ? (isToday || S.reviewing === s.id || (Sync.pendingReview() || {}).id === s.id ? reviewBlock(s, r) : r ? reviewHtml(r, false) : "") : "";
   const news = tr ? newsOf(s) : [];
-  const newsSec = news.length ? `<section class="sec"><h2 class="sec-h">Co nowego</h2><div class="card fin-news">${news.map(x => `<div class="fin-row"><span class="fin-ic">${x.group ? badge(x.group, 36) : x.icon === "bar" ? IC_BARS : IC_UPS}</span><span class="fin-t"><b>${esc(x.big || x.t)}</b><small>${esc(x.lab || x.k)}</small></span></div>`).join("")}</div></section>` : "";
+  const newsSec = news.length ? `<section class="sec"><h2 class="sec-h">Zmiany</h2><div class="card fin-news">${news.map(x => `<div class="fin-row"><span class="fin-ic">${x.group ? badge(x.group, 36) : x.icon === "bar" ? IC_BARS : IC_UPS}</span><span class="fin-t"><b>${esc(x.big || x.t)}</b><small>${esc(x.lab || x.k)}</small></span></div>`).join("")}</div></section>` : "";
   const g = gistOf(s);
   const gist = `<section class="sec"><h2 class="sec-h">Trening</h2><button class="card fin-gist" data-act="done-det" data-id="${esc(s.id)}"><span class="fin-t"><b>${esc(g.main)}</b>${g.sub.map(x => `<span>${esc(x)}</span>`).join("")}${g.tail ? `<span>${esc(g.tail)}</span>` : ""}</span>${CHEV}</button></section>`;
   const ev = tr && S.justDone === s.id && levelUpOf(news) ? levelUpHtml(news, true) : "";
