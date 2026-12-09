@@ -324,6 +324,7 @@ document.addEventListener("click", e => {
       if (el && !calm()){ el.animate([{opacity:1, transform:"none"}, {opacity:0, transform:"translateY(40px) scale(.96)"}], {duration:200, easing:"cubic-bezier(.5,0,.9,.6)", fill:"forwards"}); if (sc) sc.animate([{opacity:1}, {opacity:0}], {duration:220, fill:"forwards"}); setTimeout(render, 210); } else render(); break; }
     case "done-menu": S.sheet = {type:"done-menu", id:b.dataset.id}; renderSheet(); break;
     case "day-menu": S.sheet = {type:"day-menu", date:b.dataset.date}; renderSheet(); break;
+    case "noeq": setNoEq(b.dataset.date, !noEqOn(b.dataset.date)); break;
     case "done-det": S.detId = b.dataset.id; S.detBack = S.view; S.sheet = null; renderSheet(); go("donedet"); break;
     case "undo-ask": S.sheet = {type:"confirm", title:"Nie zrobiłem tego treningu", text:"Usuwa wynik, notatkę i ocenę. Trening wraca do planu. Tego nie da się cofnąć.", act:"undo-done", yes:"Usuń wynik", no:"Anuluj", id:S.sheet && S.sheet.id}; renderSheet(); break;
     case "undo-done": { const id = S.sheet && S.sheet.id; S.sheet = null; if (id) undoDone(id); break; }

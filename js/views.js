@@ -44,7 +44,10 @@ const kickerOf = (kind, date, b, extra) => [dayLabel(parseYmd(date)), b && BLOCK
 const dayMore = date => `<button class="icon-btn" data-act="day-menu" data-date="${esc(date)}" aria-label="Więcej">${MORE}</button>`;
 // What the no-equipment day replaces: the exercises of the planned day, by name.
 const noEqWas = date => { const r = blockDayRaw(date); return r ? [...new Set(r.parts.flatMap(p => p.items.map(([id]) => id[0] === "@" ? exOf((slotByKey(id.slice(1)) || {}).ex || SLOT_EX[id.slice(1)]).name : exOf(id).name)))].join(" · ") : ""; };
-const blockHeader = (kind, date, b) => `<header class="head"><div><p class="kicker">${kickerOf(kind, date, b)}</p><h1 class="title">${kindLabel(kind)}</h1>${b && b.noeq ? `<p class="noeq"><span>No equipment</span><small>zamiast: ${esc(noEqWas(date))}</small></p>` : ""}<p class="lead">${esc(blockHead(b))}</p></div></header>`;
+// No equipment: a quiet chip under the title on days still to do; on, it is filled and says what it replaces.
+const noEqChip = (date, b) => !b || !date || date < today() ? (b && b.noeq ? `<p class="noeq"><span class="on">No equipment</span></p>` : "")
+  : `<p class="noeq"><button class="noeq-btn${b.noeq ? " on" : ""}" data-act="noeq" data-date="${esc(date)}" aria-pressed="${b.noeq ? "true" : "false"}">${b.noeq ? "✓ " : ""}No equipment</button>${b.noeq ? `<small>zamiast: ${esc(noEqWas(date))}</small>` : ""}</p>`;
+const blockHeader = (kind, date, b, open) => `<header class="head"><div><p class="kicker">${kickerOf(kind, date, b)}</p><h1 class="title">${kindLabel(kind)}</h1>${noEqChip(open === false ? null : date, b)}<p class="lead">${esc(blockHead(b))}</p></div></header>`;
 const planItems = group => (group === "circuit" ? circuitFor(tomorrow()) : slotsOf(group)).map(sl => ({key:sl.key, ex:sl.ex, load:sl.load, reps:sl.reps, planEx:sl.ex, planLoad:sl.load, planReps:sl.reps}));
 function sessionFor(kind){ const x = S.sessions[sessionId(kind)]; return x && x.v === 2 ? x : null; }
 const reviewFor = id => (S.reviews || {})[id] || null;
@@ -111,7 +114,7 @@ function renderPrep(){
   const head = title => `<div class="topbar"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button></div><header class="head"><div><p class="kicker">${kickerOf(s.kind, today(), null)}</p><h1 class="title">${kindLabel(s.kind)}</h1></div></header>`;
   if (s.status === "done") return doneScreen(s);
   if (s.block){
-    return `<section class="screen"><div class="topbar" style="justify-content:space-between"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button>${dayMore(s.date)}</div>${blockHeader(s.kind, s.date, s.block)}
+    return `<section class="screen"><div class="topbar" style="justify-content:space-between"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button></div>${blockHeader(s.kind, s.date, s.block)}
       ${warmCard(s.items)}
       ${blockSections(s.block, s.items, (it, i) => itemRow(it, i, true))}
       <div class="push"><button class="btn" data-act="note">Po treningu: notatka</button></div></section>`;
@@ -226,7 +229,7 @@ const warmCard = items => !warmupFor(items).length ? "" : `<section class="sec">
 function planScreen(date, kind){
   const b = blockFor(date, kind);
   if (b){ const its = blockItems(date);
-    return `<section class="screen"><div class="topbar" style="justify-content:space-between"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button>${date >= today() ? dayMore(date) : ""}</div>${blockHeader(kind, date, b)}
+    return `<section class="screen"><div class="topbar" style="justify-content:space-between"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button></div>${blockHeader(kind, date, b)}
       ${warmCard(its)}${blockSections(blockInfo(b), its, (it, i) => itemRow(it, i, date >= today() && blockDay(date) ? "future" : false, date))}</section>`; }
   const day = dayFor(date) || {date, kind}, strength = kind === "strength";
   const its = strength ? dayPlanItems(day.kind === "strength" ? day : {date, kind:"strength", plan:null})
