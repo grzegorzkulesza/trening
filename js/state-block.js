@@ -73,7 +73,7 @@ function noEqDay(b){
     : heavy ? [{fmt:"5 rounds · 3 s w dół", items:[["lunge","bw",10],["glute-bridge","bw",15]]}]
     : b.type === "cond" ? [{fmt:"4 rounds, not for time", items:[["air-squat","bw",20],["@push","bw",10],["situp","bw",15],["plank","bw",30]]}]
     : [{fmt:"AMRAP 15 min", items:[["air-squat","bw",10],["@push","bw",8],["lunge","bw",10],["situp","bw",10]]}];
-  return {...b, parts, noeq:true, min:b.type === "engine" ? null : b.type === "workout" ? 15 : b.min};
+  return {...b, parts, noeq:true, min:b.type === "engine" ? null : b.type === "cond" || upper ? 20 : 15};
 }
 const blockDay = date => { const b = blockDayRaw(date); return b && noEqOn(date) ? noEqDay(b) : b; };
 const blockKind = b => b.type === "engine" || b.type === "cond" ? "cond" : "strength";

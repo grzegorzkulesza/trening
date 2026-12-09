@@ -84,7 +84,7 @@ function sheetHtml(){
   if (sh.type === "day-menu"){
     const on = noEqOn(sh.date);
     return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(shortDate(sh.date))}">${SHEET_X}
-      <div class="menu"><label class="lab-row"><span>No equipment<small>Tylko podłoga. Ten sam bodziec, inne ćwiczenia.</small></span><input type="checkbox" class="sw" data-noeq="${esc(sh.date)}" ${on ? "checked" : ""} aria-label="No equipment"></label></div></div>`;
+      <div class="menu"><label class="lab-row noeq-row"><span>No equipment<small>Tylko podłoga. Ten sam bodziec, inne ćwiczenia.</small></span><input type="checkbox" class="sw" data-noeq="${esc(sh.date)}" ${on ? "checked" : ""} aria-label="No equipment"></label></div></div>`;
   }
   if (sh.type === "confirm"){
     return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(sh.title)}">${SHEET_X}
@@ -408,7 +408,7 @@ document.addEventListener("change", e => {
     else { const n = parseInt(t.value, 10), show = () => ex.side ? it.reps : shownReps(ex, it.reps); if (!(n > 0)){ t.value = show(); return; } it.reps = ex.side ? n : storedReps(ex, n); t.value = show(); }
     s.rx = false; commitSession(s, true);
     const row = t.closest("[data-pfrow]"); if (row) row.classList.toggle("chg", itemMod(it)); return; }
-  if (t.classList.contains("sw")) S.swFlip = t.dataset.eq ? `.sw[data-eq="${t.dataset.eq}"]` : t.dataset.timed ? ".sw[data-timed]" : t.dataset.scft ? ".sw[data-scft]" : t.dataset.noeq ? ".sw[data-noeq]" : null;
+  if (t.classList.contains("sw")) S.swFlip = t.dataset.eq ? `.sw[data-eq="${t.dataset.eq}"]` : t.dataset.timed ? ".sw[data-timed]" : t.dataset.scft ? ".sw[data-scft]" : null;
   if (t.dataset.noeq){ setNoEq(t.dataset.noeq, t.checked); return; }
   if (t.dataset.labsw){ S.labSw = t.checked; S.swFlip = ".sw[data-labsw]"; render(); return; }
   if (t.dataset.motion){ if (t.checked) localStorage.setItem(KEY_MOTION, "on"); else localStorage.removeItem(KEY_MOTION); document.documentElement.classList.toggle("motion-on", t.checked); render(); return; }
@@ -577,7 +577,7 @@ function setNoEq(date, on){
   commitProfile();
   const s = Object.values(S.sessions).find(x => x.v === 2 && x.date === date && x.status !== "done" && x.block);
   if (s && date === today()){ const fresh = buildSession(s.kind); if (fresh) { Object.assign(s, {items:fresh.items, block:fresh.block}); commitSession(s); } }
-  render(); renderSheet();
+  render();
 }
 function undoDone(id){
   const s = S.sessions[id]; if (!s) return;
