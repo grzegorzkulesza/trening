@@ -95,7 +95,7 @@ function stdFor(a, lv){
 const upTo = (v, step) => Math.ceil(v / step - 1e-9) * step;
 // Shown as a set like the ones in the plan: max reps minus the reps in reserve, a 1RM as its set of 5.
 const repsSet = (name, max) => name + " × " + Math.max(1, Math.ceil(max - RIR - 1e-9));
-const set5 = (name, oneRm, step, per) => name + " " + (per || "") + plKg(upTo(oneRm / (1 + (5 + RIR) / 30), step)) + " kg × 5";
+const set5 = (name, oneRm, step, per) => { const kg = oneRm / (1 + (5 + RIR) / 30); return name + " " + (per || "") + plKg(step === "bb" ? bbUp(kg) : upTo(kg, step)) + " kg × 5"; };
 const KGS0 = {bw:0, kb4:4, kb8:8, kb16:16, kb20:20, db15x2:30, db225x2:45};
 const KGS = new Proxy(KGS0, {get:(t, k) => k in t ? t[k] : LOADS[k] && LOADS[k].bb ? LOADS[k].bb : undefined});
 const clamp01 = x => Math.max(0, Math.min(1, x));
@@ -120,21 +120,21 @@ const LEVEL_CATS = [
       case "ring-dip": return Math.max(pctFrom(30, [1, 18, 41, 68, 99]), pctFrom(r + RIR, [1, 6, 13, 24, 34])); } return null; }},
   {id:"press", name:"Press", pattern:"vpush",
     src:() => bbOn() ? "Strength Level, Push Press (1RM); KB Clean & Press przeliczony z Dumbbell Shoulder Press" : "Strength Level, Dumbbell Shoulder Press (1RM jedną ręką)",
-    ref:() => bbOn() ? {a:[37, 57, 83, 114, 147], f:v => set5("Push Press", v, 2.5)} : {a:[13, 21, 32, 45, 60], f:v => set5("Dumbbell Shoulder Press", v, 1)},
+    ref:() => bbOn() ? {a:[37, 57, 83, 114, 147], f:v => set5("Push Press", v, "bb")} : {a:[13, 21, 32, 45, 60], f:v => set5("Dumbbell Shoulder Press", v, 1)},
     score(it){ const kg = KGS[it.load]; if (!kg) return null;
       if (it.ex === "bb-push-press") return pctFrom(e1rm(kg, it.reps), [37, 57, 83, 114, 147]);
       if (it.ex === "kb-clean-press") return pctFrom(e1rm(kg, it.reps) * 0.9, [13, 21, 32, 45, 60]);
       if (it.ex === "kb-strict-press") return pctFrom(e1rm(kg, it.reps), [13, 21, 32, 45, 60]); return null; }},
   {id:"hinge", name:"Hinge", pattern:"hinge",
     src:() => bbOn() ? "Strength Level, Deadlift (1RM); KB Swing to szacunek wg StrongFirst" : "szacunek wg standardów StrongFirst (brak danych społeczności dla KB Swing)",
-    ref:() => bbOn() ? {a:[80, 113, 154, 202, 253], f:v => set5("Deadlift", v, 2.5)} : {a:[16, 24, 32, 40, 48], f:v => "KB Swing " + upTo(v, 1) + " kg × 15"},
+    ref:() => bbOn() ? {a:[80, 113, 154, 202, 253], f:v => set5("Deadlift", v, "bb")} : {a:[16, 24, 32, 40, 48], f:v => "KB Swing " + upTo(v, 1) + " kg × 15"},
     score(it){ const kg = KGS[it.load]; if (!kg) return null;
       if (it.ex === "bb-dl") return pctFrom(e1rm(kg, it.reps), [80, 113, 154, 202, 253]);
       const eq = it.ex === "kb-swing-1a" ? kg * 1.3 : it.ex === "kb-swing" ? kg : 0; if (!eq) return null;
       return Math.max(0, pctFrom(eq, [16, 24, 32, 40, 48]) + (Math.max(10, Math.min(30, it.reps)) - 15) * 0.4); }},
   {id:"legs", name:"Legs", pattern:"lunge",
     src:() => bbOn() ? "Strength Level, Front Squat (1RM); Bulgarian Split Squat z Dumbbell Bulgarian Split Squat" : "Strength Level, Dumbbell Bulgarian Split Squat (1RM, ciężar na rękę)",
-    ref:() => bbOn() ? {a:[55, 77, 105, 137, 172], f:v => set5("Front Squat", v, 2.5)} : {a:[10, 18, 30, 44, 60], f:v => set5("Bulgarian Split Squat", v, 1, "2 × ").replace(/× 5$/, "× 10")},
+    ref:() => bbOn() ? {a:[55, 77, 105, 137, 172], f:v => set5("Front Squat", v, "bb")} : {a:[10, 18, 30, 44, 60], f:v => set5("Bulgarian Split Squat", v, 1, "2 × ").replace(/× 5$/, "× 10")},
     score(it){ const kg = KGS[it.load];
       if (it.ex === "bb-front-squat" && kg) return pctFrom(e1rm(kg, it.reps), [55, 77, 105, 137, 172]);
       if (it.ex === "bb-back-squat" && kg) return pctFrom(e1rm(kg, it.reps), [64, 93, 130, 173, 219]);

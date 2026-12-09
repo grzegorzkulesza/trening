@@ -38,13 +38,17 @@ const EQUIP = [
   {id:"db15", label:"Hantle 2 × 15 kg"}, {id:"db225", label:"Hantle 2 × 22,5 kg"}, {id:"mb9", label:"Piłka lekarska 9 kg"},
   {id:"rings", label:"Kółka gimnastyczne"}, {id:"pullbar", label:"Drążek"}, {id:"bands", label:"Gumy oporowe"},
   {id:"box", label:"Skrzynia 50 / 60 / 75 cm"}, {id:"rower", label:"Wioślarz"}, {id:"rope", label:"Skakanka"}, {id:"broom", label:"PVC pipe"}, {id:"abmat", label:"AbMat"},
-  {id:"barbell", label:"Sztanga i stojaki", note:"Gryf 20 kg, bumpery 2 × 20 / 15 / 10 / 5 / 2,5 / 1,25 kg."}
+  {id:"barbell", label:"Sztanga i stojaki", note:"Gryf 20 kg, bumpery 2 × 20 / 15 / 10 / 5 / 2,5 / 1,5 kg."}
 ];
 const DEFAULT_EQUIP = Object.fromEntries(EQUIP.map(e => [e.id, true]));
-// Barbell: 20 kg bar + one pair of each plate → 20–127.5 kg in 2.5 kg steps. Load codes: bb20, bb22.5 … bb127.5.
-const BAR = 20, PLATES = [20, 15, 10, 5, 2.5, 1.25];
-const BB_LOADS = [];
-for (let kg = BAR; kg <= BAR + 2 * PLATES.reduce((a, b) => a + b, 0) + 1e-9; kg += 2.5) BB_LOADS.push("bb" + kg);
+// Barbell: 20 kg bar + one pair of each plate. Only loads the plates can make: 20, 23, 25, 28, 30, 33 … 128 kg
+// (5 kg steps, each also +3 kg with the 1,5 kg pair). Load codes: bb20, bb23 … bb128.
+const BAR = 20, PLATES = [20, 15, 10, 5, 2.5, 1.5];
+const BB_KG = [...PLATES.reduce((acc, p) => new Set([...acc, ...[...acc].map(x => x + p)]), new Set([0]))].map(x => Math.round((BAR + 2 * x) * 10) / 10).sort((a, b) => a - b).filter((x, i, a) => a.indexOf(x) === i);
+const BB_LOADS = BB_KG.map(kg => "bb" + kg);
+// The nearest load the plates make (ties go lighter); up = the lightest one at least this heavy.
+const bbNear = kg => BB_KG.reduce((a, b) => Math.abs(b - kg) < Math.abs(a - kg) - 1e-9 ? b : a);
+const bbUp = kg => BB_KG.find(x => x >= kg - 1e-9) || BB_KG[BB_KG.length - 1];
 const plKg = n => String(n).replace(".", ",");
 const LOADS = {
   bw:{label:"Bodyweight"},
@@ -55,6 +59,8 @@ const LOADS = {
   mb9:{label:"9 kg ball", color:"#7B5639", eq:"mb9"},
   band:{label:"Band", eq:"bands"}, barbell:{label:"Barbell", eq:"barbell"}
 };
+// Old results may hold loads from the earlier plate list (every 2,5 kg): they keep a label for history, but are not offered.
+for (let kg = BAR; kg <= 127.5; kg += 2.5) if (!LOADS["bb" + kg]) LOADS["bb" + kg] = {label:plKg(kg) + " kg", eq:"barbell", bb:kg};
 BB_LOADS.forEach(l => { LOADS[l] = {label:plKg(+l.slice(2)) + " kg", eq:"barbell", bb:+l.slice(2)}; });
 
 /* ---------- exercises ---------- */

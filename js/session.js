@@ -134,7 +134,10 @@ function nextStrengthLabel(fromToday = false){
   for (let i = fromToday ? 0 : 1; i <= 7; i++){ const n = new Date(d); n.setDate(d.getDate()+i); if (S.profile.schedule.includes(n.getDay())) return DAYS[n.getDay()] + ", " + n.getDate() + " " + MONTHS[n.getMonth()]; }
   return "brak w planie";
 }
-function fitLoad(ex, load){ const ls = loadsOf(ex); return ls.includes(load) ? load : (ls.includes(ex.def[0]) ? ex.def[0] : ls[0] || "bw"); }
+function fitLoad(ex, load){ const ls = loadsOf(ex); if (ls.includes(load)) return load;
+  // A barbell load the plates can't make (e.g. 42,5 kg from before the 1,5 kg pair): the nearest one they can.
+  if (LOADS[load] && LOADS[load].bb && ls.includes("bb" + bbNear(LOADS[load].bb))) return "bb" + bbNear(LOADS[load].bb);
+  return ls.includes(ex.def[0]) ? ex.def[0] : ls[0] || "bw"; }
 function buildSession(kind){
   const b = blockFor(today(), kind);
   if (b) return {v:2, id:sessionId(kind), date:today(), kind, status:"prep", touched:false, rounds:1, plan:null, fin:null, block:blockInfo(b), finishedAt:null, note:"",

@@ -196,7 +196,7 @@ function nextPlanHtml(){
 // Warm-up sets for the barbell lift of the day, before the first round.
 function bbWarmNote(items, word = "rundą"){
   const b = (items || []).find(it => LOADS[it.load] && LOADS[it.load].bb && LOADS[it.load].bb > BAR); if (!b) return "";
-  const half = Math.round(LOADS[b.load].bb / 2 / 2.5) * 2.5;
+  const half = bbNear(LOADS[b.load].bb / 2);
   return `<p class="note">${esc(exOf(b.ex).name)} przed pierwszą ${word}: 5 × pusty gryf${half > BAR ? ", 3 × " + plKg(half) + " kg" : ""}.</p>`;
 }
 const warmCard = items => !warmupFor(items).length ? "" : `<section class="sec"><h2 class="sec-h">Warm-up</h2><div class="card">${warmupFor(items).map(w => { const b = boardText(w.dose); return `<div class="row">${boardRow(b.r, w.name, b.rest)}</div>`; }).join("")}</div></section>`;
