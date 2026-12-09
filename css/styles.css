@@ -483,11 +483,16 @@ html.skin2.dark .eff-bar span.on{background:var(--ink)}
 .lu-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .cheer.lu .ch-push{position:relative;z-index:3}
 /* After a workout: one light summary */
-.fin-stats{display:grid;grid-template-columns:1fr 1fr;background:var(--surface)}
-.fin-stats>div{padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.fin-stats{display:grid;grid-template-columns:1fr 1.5fr 1fr;background:var(--surface)}
+.fin-stats>div{padding:16px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
 .fin-stats>div+div{border-left:1px solid var(--line)}
-.fin-stats b{font:700 40px/1 "Barlow Condensed",Inter,sans-serif}
-.fin-stats small,.fin-t small{text-transform:uppercase;letter-spacing:.1em;font-size:11px;font-weight:700;color:var(--muted)}
+.fin-stats b{font:700 30px/1 "Barlow Condensed",Inter,sans-serif;text-transform:uppercase;white-space:nowrap}
+.fin-stats b.nil{color:var(--muted)}
+.fin-stats small{text-transform:uppercase;letter-spacing:.1em;font-size:12px;font-weight:700;color:var(--muted)}
+.fin-t small{text-transform:uppercase;letter-spacing:.1em;font-size:11px;font-weight:700;color:var(--muted)}
+.eff-mini{display:flex;align-items:flex-end;gap:4px;height:30px}
+.eff-mini i{width:8px;background:var(--line)}
+.eff-mini i.on{background:var(--ink)}
 .fin-sn{display:flex;align-items:center;gap:2px}
 .fin-row{display:flex;align-items:center;gap:14px;padding:12px 16px}
 .fin-row+.fin-row{border-top:1px solid var(--line)}
@@ -548,7 +553,8 @@ html .icon-btn.streak-mini,html.skin2 .icon-btn.streak-mini{background:transpare
 .p-t p b{font:700 44px/.9 "Barlow Condensed",Inter,sans-serif}
 .p-t p span{font-size:15px;color:var(--muted)}
 .p-track>div{display:flex;align-items:center;gap:10px}
-.p-track .bar{flex:1}
+.p-track .bar{flex:1;position:relative;overflow:visible;border-radius:0}
+.p-track .bar em{position:absolute;top:-4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;box-shadow:0 0 0 3px var(--bg)}
 .p-track p{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin:8px 0 0}
 .areas{padding:6px 16px 10px}
 .area{display:grid;grid-template-columns:104px minmax(0,1fr) 30px;align-items:center;gap:10px;padding:10px 0;width:100%;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}

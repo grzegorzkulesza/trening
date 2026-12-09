@@ -221,7 +221,7 @@ function renderProgress(){
   if (ov == null) hero = `<section class="lvl"><p class="lead">Poziom pojawi się, gdy pierwszy obszar będzie miał 2 treningi.</p></section>`;
   else { const g = groupOf(ov), ng = nextGroup(g);
     hero = `<section class="p-hero"><button class="p-top" data-act="scale" aria-label="${g.name}, poziom ${ov} na 100. Pokaż całą skalę">${badge(g, 88)}<div class="p-t"><h2>${g.name}</h2><p><b>${ov}</b><span>/ 100</span></p></div>${CHEV}</button>
-      ${ng ? `<div class="p-track" role="img" aria-label="${g.name} od ${g.min}, ${ng.name} od ${ng.min}, teraz ${ov}"><div>${badge(g, 24)}<span class="bar"><i style="width:${Math.max(0, Math.min(100, (ov - g.min) / (ng.min - g.min) * 100))}%"></i></span>${badge(ng, 24, true)}</div><p><span>${ov}</span><span>${ng.min}</span></p></div>` : ""}</section>`; }
+      ${ng ? `<div class="p-track" role="img" aria-label="${g.name} od ${g.min}, ${ng.name} od ${ng.min}, teraz ${ov}"><div>${badge(g, 24)}<span class="bar"><em style="left:${Math.max(0, Math.min(100, (ov - g.min) / (ng.min - g.min) * 100))}%;background:${g.color}"></em></span>${badge(ng, 24, true)}</div><p><span>${ov}</span><span>${ng.min}</span></p></div>` : ""}</section>`; }
   return `<section class="screen"><header class="head"><div style="flex-direction:row;align-items:center;gap:12px;flex:1"><button class="icon-btn" data-act="home" aria-label="Wróć">${BACK}</button><h1 class="title" style="font-size:28px;flex:1">Progres</h1><button class="icon-btn" data-act="go" data-v="settings" aria-label="Sprzęt i plan">${GEAR}</button></div></header>${hero}${areas}</section>`;
 }
 // What a next result changes against the current one, in plain words.

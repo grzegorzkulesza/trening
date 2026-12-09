@@ -77,9 +77,9 @@ function sheetHtml(){
     const it = (act, icon, t, sub, red) => `<button class="menu-it${red ? " red" : ""}" data-act="${act}" data-id="${esc(sh.id)}">${icon}<span><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</span></button>`;
     const ic = p => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
     const x = S.sessions[sh.id] || {};
-    return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Trening">${SHEET_X}<header><p class="kicker">${esc(kindLabel(x.kind) + " · " + shortDate(x.date || today()))}</p></header>
-      <div class="menu">${it("done-det", ic('<path d="M4 6h16M4 12h16M4 18h10"/>'), "Szczegóły treningu", "Ćwiczenia, wyniki i Twoja notatka")}${it("edit-done", ic('<path d="M4 20h4L19 9l-4-4L4 16z"/>'), "Popraw notatkę", "Claude przeliczy ocenę")}
-      <i class="menu-sep"></i>${it("undo-ask", ic('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>'), "Nie zrobiłem tego treningu", "Usuwa wynik, notatkę i ocenę. Trening wraca do planu.", true)}</div></div>`;
+    return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(kindLabel(x.kind) + ", " + shortDate(x.date || today()))}">${SHEET_X}
+      <div class="menu">${it("done-det", ic('<path d="M4 6h16M4 12h16M4 18h10"/>'), "Szczegóły treningu")}${it("edit-done", ic('<path d="M4 20h4L19 9l-4-4L4 16z"/>'), "Popraw notatkę")}
+      <i class="menu-sep"></i>${it("undo-ask", ic('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>'), "Nie zrobiłem tego treningu", "", true)}</div></div>`;
   }
   if (sh.type === "confirm"){
     return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(sh.title)}">${SHEET_X}
