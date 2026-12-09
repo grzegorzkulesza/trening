@@ -63,7 +63,19 @@ const BLOCK = {id:"b1", start:"2026-11-13", end:"2026-12-13", days:{
   "2026-12-11":{type:"workout", effort:3, min:20, parts:[{fmt:"AMRAP 12 min", items:[["run-m","bw",200],["kb-swing","kb20",10],["@push","bw",8]]}, {fmt:"2 rounds · druga runda do upadku (negatywy zawsze 3) · przerwa 2:00", items:[["bss","kb8",4],["pullup-negative","bw",3],["@push","bw",8]]}]}
 }};
 const SLOT_EX = {row:"ring-row", vpull:"band-pullup", push:"pushup", core:"abmat-situp"};
-const blockDay = date => BLOCK.days[date] || null;
+const blockDayRaw = date => BLOCK.days[date] || null;
+// No equipment for a day: same type, effort and time, the floor-only workout of that kind of day (Linchpin s. 49).
+const noEqOn = date => !!(S.profile.noeq || {})[date];
+function noEqDay(b){
+  const heavy = b.type === "heavy" || b.type === "hr", upper = heavy && (EX[b.parts[0].items[0][0]] || {}).pattern === "vpush";
+  const parts = b.type === "engine" ? [{fmt:"Death by Burpees", items:[["burpee","bw",1]]}]
+    : heavy && upper ? [{fmt:"5 rounds · 3 s w dół", items:[["@push","bw",6]]}, {fmt:"Potem EMOM 8 min", items:[["superman","bw",12]]}]
+    : heavy ? [{fmt:"5 rounds · 3 s w dół", items:[["lunge","bw",10],["glute-bridge","bw",15]]}]
+    : b.type === "cond" ? [{fmt:"4 rounds, not for time", items:[["air-squat","bw",20],["@push","bw",10],["situp","bw",15],["plank","bw",30]]}]
+    : [{fmt:"AMRAP 15 min", items:[["air-squat","bw",10],["@push","bw",8],["lunge","bw",10],["situp","bw",10]]}];
+  return {...b, parts, noeq:true, min:b.type === "engine" ? null : b.type === "workout" ? 15 : b.min};
+}
+const blockDay = date => { const b = blockDayRaw(date); return b && noEqOn(date) ? noEqDay(b) : b; };
 const blockKind = b => b.type === "engine" || b.type === "cond" ? "cond" : "strength";
 const blockFor = (date, kind) => { const b = blockDay(date); return b && blockKind(b) === kind ? b : null; };
 const blockInfo = b => ({id:BLOCK.id, type:b.type, effort:b.effort, min:b.min, parts:b.parts.map(p => ({fmt:p.fmt, note:p.note || ""}))});
@@ -158,7 +170,7 @@ function blockItems(date){
   const b = blockDay(date); if (!b) return [];
   const over = (S.profile.over || {})[date] || {};
   return b.parts.flatMap((p, pi) => p.items.map(([id, load, reps], i) => {
-    const key = "p" + pi + "-" + i, slot = id[0] === "@" ? id.slice(1) : null, o = over[key] || {};
+    const key = (b.noeq ? "n" : "p") + pi + "-" + i, slot = id[0] === "@" ? id.slice(1) : null, o = over[key] || {};
     const ex = o.ex || (slot ? (slotByKey(slot) || {}).ex || SLOT_EX[slot] : id), l = fitLoad(exOf(ex), o.load || load), r = o.reps || reps;
     const it = {key, ex, load:l, reps:r, planEx:ex, planLoad:l, planReps:r, part:pi};
     if (slot) it.slot = slot;

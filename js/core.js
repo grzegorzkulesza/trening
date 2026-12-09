@@ -96,6 +96,12 @@ X("farmer-carry", {name:"Farmer's Carry", pattern:"carry", loads:["db15x2","db22
 X("row-int", {name:"Row Intervals", pattern:"cond-int", req:["rower"], interval:"1 min mocno / 1 min spokojnie", def:["bw",8], cue:"Mocno: szybki oddech, nie da się mówić. Spokojnie: luźne wiosłowanie."});
 X("run-int", {name:"Run Intervals", pattern:"cond-int", interval:"1 min mocno / 1 min spokojnie", def:["bw",8], cue:"Mocno: szybki bieg, nie da się mówić. Spokojnie: trucht albo marsz."});
 X("rope-int", {name:"Jump Rope Intervals", pattern:"cond-int", req:["rope"], interval:"30 s skakania / 30 s przerwy", def:["bw",10], cue:"Nisko nad ziemią, na przodostopiu, nadgarstki kręcą skakanką."});
+// No equipment (Linchpin's "at-home no-equipment" version): only the floor, only basic moves.
+X("lunge", {name:"Lunge", pattern:"lunge", side:true, def:["bw",10], cue:"Krok w tył, kolano tuż nad podłogą, tułów prosto."});
+X("glute-bridge", {name:"Glute Bridge", pattern:"hinge", def:["bw",15], cue:"Pięty blisko pośladków, biodra w górę, sekunda na górze."});
+X("situp", {name:"Sit-up", pattern:"core", def:["bw",15], cue:"Stopy na podłodze, pełny zakres."});
+X("plank", {name:"Plank", pattern:"core", timed:true, def:["bw",30], cue:"Łokcie pod barkami, ciało w jednej linii."});
+X("burpee", {name:"Burpee", pattern:"burpee", def:["bw",10], cue:"Klatka do podłogi, na górze wyskok z klaśnięciem nad głową."});
 X("abmat-situp", {name:"AbMat Sit-up", pattern:"core", req:["abmat"], def:["bw",15], cue:"Stopy razem, kolana na boki, pełny zakres."});
 X("row-cal", {name:"Row", pattern:"cond-fin", req:["rower"], cal:true, def:["bw",10], cue:"Kalorie na wyświetlaczu PM5; reszta minuty to odpoczynek."});
 X("air-squat", {name:"Air Squat", pattern:"squat", def:["bw",15], cue:"Pełny zakres, pięty przy podłodze."});
@@ -278,6 +284,12 @@ function warmupFor(items){
     if (exs.some(x => /^run/.test(x.ex.id))) return [{name:"Easy Run", dose:"5 min"}, {name:"Leg Swing", dose:"× 20"}, {name:"Strides", dose:"3 × 20 s"}];
     return [{name:"Row", dose:"4 min"}, {name:"Row Sprint", dose:"3 × 10 s"}];
   }
+  // No equipment: only the floor, so Jumping Jacks and an easy half set of each move of the day.
+  if ((items || []).every(it => /^n\d/.test(it.key || ""))){
+    add({name:"Jumping Jacks", dose:"× 40"});
+    exs.forEach(x => add({name:x.ex.name, dose:x.ex.timed ? Math.max(10, Math.round(x.it.reps / 2)) + " s" : (x.ex.side ? repTxt(x.ex, Math.max(2, Math.ceil(x.it.reps / 4))) : "× " + Math.max(3, Math.ceil(x.it.reps / 2)))}));
+    return out;
+  }
   add(eqOk("rower") ? {name:"Row", dose:"2 min"} : {name:"Jumping Jacks", dose:"× 40"});
   const kbOf = it => LOADS[it.load] && /^kb/.test(it.load) ? it.load : eqOk("kb16") ? "kb16" : eqOk("kb8") ? "kb8" : null;
   const kbDl = it => { const k = kbOf(it); return k ? {name:"KB Deadlift", dose:LOADS[k].label + " × 5"} : {name:"Hip Hinge", dose:"× 8"}; };
@@ -316,7 +328,7 @@ function mergeProfile(p){
   const d = defaultProfile();
   if (!p || typeof p !== "object") return d;
   const out = {...d, schedule:Array.isArray(p.schedule) ? p.schedule : d.schedule, condSchedule:Array.isArray(p.condSchedule) ? p.condSchedule : d.condSchedule, mobSchedule:Array.isArray(p.mobSchedule) ? p.mobSchedule : d.mobSchedule, rounds:p.rounds || d.rounds, rest:p.rest || d.rest,
-    warmStart:p.warmStart || d.warmStart, equip:{...d.equip, ...(p.equip || {})}, custom:p.custom || {}, analysis:p.analysis || null, over:p.over && typeof p.over === "object" ? p.over : {}, finStart:p.finStart || null, finMax:p.finMax || 10, lastBackup:p.lastBackup || null, updatedAt:p.updatedAt || 0, v:2, mig:MIG};
+    warmStart:p.warmStart || d.warmStart, equip:{...d.equip, ...(p.equip || {})}, custom:p.custom || {}, analysis:p.analysis || null, over:p.over && typeof p.over === "object" ? p.over : {}, noeq:p.noeq && typeof p.noeq === "object" ? p.noeq : {}, finStart:p.finStart || null, finMax:p.finMax || 10, lastBackup:p.lastBackup || null, updatedAt:p.updatedAt || 0, v:2, mig:MIG};
   if ((p.mig || 0) < 1) out.equip.barbell = true;
   if (p.v === 2 && Array.isArray(p.slots)){
     const byKey = Object.fromEntries(p.slots.map(s => [s.key, s]));

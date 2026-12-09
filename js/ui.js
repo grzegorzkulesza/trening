@@ -81,6 +81,11 @@ function sheetHtml(){
       <div class="menu">${it("done-det", ic('<path d="M4 6h16M4 12h16M4 18h10"/>'), "Szczegóły treningu")}${it("edit-done", ic('<path d="M4 20h4L19 9l-4-4L4 16z"/>'), "Popraw notatkę")}
       <i class="menu-sep"></i>${it("undo-ask", ic('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>'), "Nie zrobiłem tego treningu", "", true)}</div></div>`;
   }
+  if (sh.type === "day-menu"){
+    const on = noEqOn(sh.date);
+    return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(shortDate(sh.date))}">${SHEET_X}
+      <div class="menu"><label class="lab-row"><span>No equipment<small>Tylko podłoga. Ten sam bodziec, inne ćwiczenia.</small></span><input type="checkbox" class="sw" data-noeq="${esc(sh.date)}" ${on ? "checked" : ""} aria-label="No equipment"></label></div></div>`;
+  }
   if (sh.type === "confirm"){
     return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(sh.title)}">${SHEET_X}
       <header><h2>${esc(sh.title)}</h2><p class="sub">${esc(sh.text)}</p></header>
@@ -318,6 +323,7 @@ document.addEventListener("click", e => {
     case "event-close": { const el = $(".cheer.lu.ev"), sc = $(".ev-scrim"); S.justDone = null;
       if (el && !calm()){ el.animate([{opacity:1, transform:"none"}, {opacity:0, transform:"translateY(40px) scale(.96)"}], {duration:200, easing:"cubic-bezier(.5,0,.9,.6)", fill:"forwards"}); if (sc) sc.animate([{opacity:1}, {opacity:0}], {duration:220, fill:"forwards"}); setTimeout(render, 210); } else render(); break; }
     case "done-menu": S.sheet = {type:"done-menu", id:b.dataset.id}; renderSheet(); break;
+    case "day-menu": S.sheet = {type:"day-menu", date:b.dataset.date}; renderSheet(); break;
     case "done-det": S.detId = b.dataset.id; S.detBack = S.view; S.sheet = null; renderSheet(); go("donedet"); break;
     case "undo-ask": S.sheet = {type:"confirm", title:"Nie zrobiłem tego treningu", text:"Usuwa wynik, notatkę i ocenę. Trening wraca do planu. Tego nie da się cofnąć.", act:"undo-done", yes:"Usuń wynik", no:"Anuluj", id:S.sheet && S.sheet.id}; renderSheet(); break;
     case "undo-done": { const id = S.sheet && S.sheet.id; S.sheet = null; if (id) undoDone(id); break; }
@@ -402,7 +408,8 @@ document.addEventListener("change", e => {
     else { const n = parseInt(t.value, 10), show = () => ex.side ? it.reps : shownReps(ex, it.reps); if (!(n > 0)){ t.value = show(); return; } it.reps = ex.side ? n : storedReps(ex, n); t.value = show(); }
     s.rx = false; commitSession(s, true);
     const row = t.closest("[data-pfrow]"); if (row) row.classList.toggle("chg", itemMod(it)); return; }
-  if (t.classList.contains("sw")) S.swFlip = t.dataset.eq ? `.sw[data-eq="${t.dataset.eq}"]` : t.dataset.timed ? ".sw[data-timed]" : t.dataset.scft ? ".sw[data-scft]" : null;
+  if (t.classList.contains("sw")) S.swFlip = t.dataset.eq ? `.sw[data-eq="${t.dataset.eq}"]` : t.dataset.timed ? ".sw[data-timed]" : t.dataset.scft ? ".sw[data-scft]" : t.dataset.noeq ? ".sw[data-noeq]" : null;
+  if (t.dataset.noeq){ setNoEq(t.dataset.noeq, t.checked); return; }
   if (t.dataset.labsw){ S.labSw = t.checked; S.swFlip = ".sw[data-labsw]"; render(); return; }
   if (t.dataset.motion){ if (t.checked) localStorage.setItem(KEY_MOTION, "on"); else localStorage.removeItem(KEY_MOTION); document.documentElement.classList.toggle("motion-on", t.checked); render(); return; }
   if (t.dataset.eq){ S.profile.equip[t.dataset.eq] = t.checked; commitProfile(); render(); }
@@ -563,6 +570,15 @@ function labRun(v, b){
 }
 
 // "I did not do this workout": the result, note and review go; the day goes back to its plan (a past day then shows as missed).
+// No equipment on or off for one day. Today's not-yet-done session takes the new items at once.
+function setNoEq(date, on){
+  const ne = S.profile.noeq || (S.profile.noeq = {});
+  if (on) ne[date] = 1; else delete ne[date];
+  commitProfile();
+  const s = Object.values(S.sessions).find(x => x.v === 2 && x.date === date && x.status !== "done" && x.block);
+  if (s && date === today()){ const fresh = buildSession(s.kind); if (fresh) { Object.assign(s, {items:fresh.items, block:fresh.block}); commitSession(s); } }
+  render(); renderSheet();
+}
 function undoDone(id){
   const s = S.sessions[id]; if (!s) return;
   const fresh = s.date === today() ? buildSession(s.kind) : null;
