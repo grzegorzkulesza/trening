@@ -44,10 +44,11 @@ const kickerOf = (kind, date, b, extra) => [dayLabel(parseYmd(date)), b && BLOCK
 const dayMore = date => `<button class="icon-btn" data-act="day-menu" data-date="${esc(date)}" aria-label="Więcej">${MORE}</button>`;
 // What the no-equipment day replaces: the exercises of the planned day, by name.
 const noEqWas = date => { const r = blockDayRaw(date); return r ? [...new Set(r.parts.flatMap(p => p.items.map(([id]) => id[0] === "@" ? exOf((slotByKey(id.slice(1)) || {}).ex || SLOT_EX[id.slice(1)]).name : exOf(id).name)))].join(" · ") : ""; };
-// No equipment: a quiet chip under the title on days still to do; on, it is filled and says what it replaces.
-const noEqChip = (date, b) => !b || !date || date < today() ? (b && b.noeq ? `<p class="noeq"><span class="on">No equipment</span></p>` : "")
-  : `<p class="noeq"><button class="noeq-btn${b.noeq ? " on" : ""}" data-act="noeq" data-date="${esc(date)}" aria-pressed="${b.noeq ? "true" : "false"}">${b.noeq ? "✓ " : ""}No equipment</button>${b.noeq ? `<small>zamiast: ${esc(noEqWas(date))}</small>` : ""}</p>`;
-const blockHeader = (kind, date, b, open) => `<header class="head"><div><p class="kicker">${kickerOf(kind, date, b)}</p><h1 class="title">${kindLabel(kind)}</h1>${noEqChip(open === false ? null : date, b)}<p class="lead">${esc(blockHead(b))}</p></div></header>`;
+// No equipment: a labelled button in the top bar on days still to do (N5); on, it is outlined and the dumbbell is crossed out.
+const IC_DB = x => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>${x ? '<path d="M3 3l18 18"/>' : ""}</svg>`;
+const noEqBtn = (date, b) => !b || !date || date < today() ? ""
+  : `<button class="noeq-btn${b.noeq ? " on" : ""}" data-act="noeq" data-date="${esc(date)}" aria-pressed="${b.noeq ? "true" : "false"}">${IC_DB(b.noeq)}${b.noeq ? "Bez sprzętu" : "Sprzęt"}</button>`;
+const blockHeader = (kind, date, b) => `<header class="head"><div><p class="kicker">${kickerOf(kind, date, b)}</p><h1 class="title">${kindLabel(kind)}</h1><p class="lead">${esc(blockHead(b))}</p></div></header>`;
 const planItems = group => (group === "circuit" ? circuitFor(tomorrow()) : slotsOf(group)).map(sl => ({key:sl.key, ex:sl.ex, load:sl.load, reps:sl.reps, planEx:sl.ex, planLoad:sl.load, planReps:sl.reps}));
 function sessionFor(kind){ const x = S.sessions[sessionId(kind)]; return x && x.v === 2 ? x : null; }
 const reviewFor = id => (S.reviews || {})[id] || null;
@@ -114,7 +115,7 @@ function renderPrep(){
   const head = title => `<div class="topbar"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button></div><header class="head"><div><p class="kicker">${kickerOf(s.kind, today(), null)}</p><h1 class="title">${kindLabel(s.kind)}</h1></div></header>`;
   if (s.status === "done") return doneScreen(s);
   if (s.block){
-    return `<section class="screen"><div class="topbar" style="justify-content:space-between"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button></div>${blockHeader(s.kind, s.date, s.block)}
+    return `<section class="screen"><div class="topbar" style="justify-content:space-between"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button>${noEqBtn(s.date, s.block)}</div>${blockHeader(s.kind, s.date, s.block)}
       ${warmCard(s.items)}
       ${blockSections(s.block, s.items, (it, i) => itemRow(it, i, true))}
       <div class="push"><button class="btn" data-act="note">Po treningu: notatka</button></div></section>`;
@@ -229,7 +230,7 @@ const warmCard = items => !warmupFor(items).length ? "" : `<section class="sec">
 function planScreen(date, kind){
   const b = blockFor(date, kind);
   if (b){ const its = blockItems(date);
-    return `<section class="screen"><div class="topbar" style="justify-content:space-between"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button></div>${blockHeader(kind, date, b)}
+    return `<section class="screen"><div class="topbar" style="justify-content:space-between"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button>${noEqBtn(date, b)}</div>${blockHeader(kind, date, b)}
       ${warmCard(its)}${blockSections(blockInfo(b), its, (it, i) => itemRow(it, i, date >= today() && blockDay(date) ? "future" : false, date))}</section>`; }
   const day = dayFor(date) || {date, kind}, strength = kind === "strength";
   const its = strength ? dayPlanItems(day.kind === "strength" ? day : {date, kind:"strength", plan:null})
