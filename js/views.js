@@ -236,8 +236,8 @@ function howSheetHtml(id, dose){
   return `<div class="sheet how-sheet" role="dialog" aria-modal="true" aria-label="${esc(ex.name)}">${SHEET_X}
     <header class="as-head"><h2>${esc(ex.name)}</h2></header>
     <p class="how-meta"><b>${esc(dose || "")}</b><span>${esc(h.feel)}</span></p>
-    <ol class="how-steps">${h.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>
-    <a class="btn outline" style="text-decoration:none" href="${esc(h.url)}" target="_blank" rel="noopener">Zdjęcie i opis ↗</a></div>`;
+    <img class="how-img" src="img/cool/${id}.jpg" alt="" width="800" height="503">
+    <ol class="how-steps">${h.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>`;
 }
 const warmCard = items => !warmupFor(items).length ? "" : `<section class="sec"><h2 class="sec-h">Warm-up</h2><div class="card">${warmupFor(items).map(w => { const b = boardText(w.dose); return `<div class="row">${boardRow(b.r, w.name, b.rest)}</div>`; }).join("")}</div></section>`;
 function planScreen(date, kind){

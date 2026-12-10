@@ -1,7 +1,7 @@
 // Offline cache. The page itself is always fetched fresh (bypassing the browser cache) when online,
 // so a new index.html shows up on the next app start without reinstalling the icon.
-const CACHE = "trening-v4";
-const SHELL = ["./", "index.html", "css/styles.css", "js/core.js", "js/state-block.js", "js/session.js", "js/storage.js", "js/sync-coach.js", "js/views.js", "js/progress.js", "js/ui.js", "js/boot.js", "manifest.webmanifest", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png"];
+const CACHE = "trening-v5";
+const SHELL = ["./", "index.html", "css/styles.css", "js/core.js", "js/state-block.js", "js/session.js", "js/storage.js", "js/sync-coach.js", "js/views.js", "js/progress.js", "js/ui.js", "js/boot.js", "manifest.webmanifest", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "img/cool/saddle.jpg", "img/cool/supine-twist.jpg", "img/cool/lizard.jpg", "img/cool/dragon.jpg", "img/cool/pigeon.jpg", "img/cool/crab-press.jpg", "img/cool/superman.jpg", "img/cool/down-dog-press.jpg", "img/cool/z-sit.jpg", "img/cool/deep-squat-hold.jpg"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, {cache:"reload"})))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
