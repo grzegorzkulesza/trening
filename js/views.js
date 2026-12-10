@@ -128,7 +128,7 @@ function renderPrep(){
         <div class="stepper" role="group" aria-label="Liczba rund"><button class="round-btn" data-act="rounds" data-d="-1" aria-label="Mniej rund" ${s.rounds <= 1 ? "disabled" : ""}>−</button><span class="val">${roundsText(s.rounds)}</span><button class="round-btn" data-act="rounds" data-d="1" aria-label="Więcej rund" ${s.rounds >= 5 ? "disabled" : ""}>+</button></div></div>
         <div class="card">${s.items.map((it, i) => itemRow(it, i, true)).join("")}</div>
         ${bbWarmNote(s.items)}</section>
-      ${finRow(s.fin)}
+      ${finRow(s.fin)}${coolCard(s.items, s.date)}
       <div class="push"><button class="btn" data-act="note">Po treningu: notatka</button></div></section>`;
   }
   if (cond){
@@ -136,6 +136,7 @@ function renderPrep(){
     return `<section class="screen">${head(test ? "Test" : intervals ? "Intervals" : "Steady")}
       <section class="sec"><h2 class="sec-h">${cap(estText("cond", s.items))}${intervals || test ? "" : " · tempo rozmowy"}</h2><div class="card">${s.items.map(x => itemRow(x, null, !test)).join("")}</div>
         <p class="note">${test ? "Najpierw 5 minut spokojnie." : intervals ? "Najpierw 5 minut spokojnie, na koniec 4 minuty spokojnie." : "Masz więcej czasu? Wydłuż do 45 minut."}</p></section>
+      ${test ? "" : coolCard(s.items, s.date)}
       <div class="push"><button class="btn" data-act="note">Po treningu: notatka</button></div></section>`;
   }
   return `<section class="screen">${head("Plan na dziś")}
@@ -242,7 +243,7 @@ function planScreen(date, kind){
   return `<section class="screen">${head}${strength ? warmCard(its) : ""}
     <section class="sec"><h2 class="sec-h">${strength ? "Circuit " + (day.plan || nextPlan(date)) + " · " + roundsText(S.profile.rounds) : kind === "cond" ? condLabel(condKey(date)) : "Mobility"} · ${estText(kind, its, S.profile.rounds, strength ? finFor(date) : null)}</h2>
       <div class="card">${its.map((it, i) => itemRow(it, strength ? i : null, false)).join("")}</div>
-      ${strength ? bbWarmNote(its) : ""}</section>${strength ? finRow(finFor(date)) : ""}</section>`;
+      ${strength ? bbWarmNote(its) : ""}</section>${strength ? finRow(finFor(date)) : ""}${kind !== "mobility" ? coolCard(its, date) : ""}</section>`;
 }
 const condLabel = k => k === "c-int" ? "Intervals" : k === "c-test" ? "Test" : "Steady";
 const kindLabel = k => k === "strength" ? "Strength" : k === "cond" ? "Conditioning" : "Mobility";
