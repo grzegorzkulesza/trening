@@ -229,7 +229,16 @@ function bbWarmNote(items, word = "rundą"){
   return `<p class="note">${esc(exOf(b.ex).name)} przed pierwszą ${word}: 5 × pusty gryf${half > BAR ? ", 3 × " + plKg(half) + " kg" : ""}.</p>`;
 }
 // Cool-down shown like the warm-up, after the workout.
-const coolCard = (items, date) => `<section class="sec"><h2 class="sec-h">Cool-down</h2><div class="card">${cooldownFor(items, date).map(w => { const b = boardText(w.dose); return `<div class="row">${boardRow(b.r, w.name, b.rest)}</div>`; }).join("")}</div></section>`;
+const coolCard = (items, date) => `<section class="sec"><h2 class="sec-h">Cool-down</h2><div class="card">${cooldownFor(items, date).map(w => { const b = boardText(w.dose); return `<button class="row cool-row" data-act="how" data-ex="${esc(w.id)}" data-dose="${esc(w.dose)}" aria-label="${esc(w.name)}: jak zrobić">${boardRow(b.r, w.name, b.rest)}${CHEV}</button>`; }).join("")}</div></section>`;
+// How to do a cool-down move: steps, where to feel it, and a page with a picture.
+function howSheetHtml(id, dose){
+  const ex = EX[id], h = COOL_HOW[id]; if (!ex || !h) return "";
+  return `<div class="sheet how-sheet" role="dialog" aria-modal="true" aria-label="${esc(ex.name)}">${SHEET_X}
+    <header class="as-head"><h2>${esc(ex.name)}</h2></header>
+    <p class="how-meta"><b>${esc(dose || "")}</b><span>${esc(h.feel)}</span></p>
+    <ol class="how-steps">${h.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>
+    <a class="btn outline" style="text-decoration:none" href="${esc(h.url)}" target="_blank" rel="noopener">Zdjęcie i opis ↗</a></div>`;
+}
 const warmCard = items => !warmupFor(items).length ? "" : `<section class="sec"><h2 class="sec-h">Warm-up</h2><div class="card">${warmupFor(items).map(w => { const b = boardText(w.dose); return `<div class="row">${boardRow(b.r, w.name, b.rest)}</div>`; }).join("")}</div></section>`;
 function planScreen(date, kind){
   const b = blockFor(date, kind);

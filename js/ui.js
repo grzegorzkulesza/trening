@@ -71,6 +71,7 @@ function sheetHtml(){
       <div class="card">${opts.map(optRow).join("") || `<div class="row"><span class="main"><span class="sub">Brak zamienników dla włączonego sprzętu.</span></span></div>`}</div></div>`;
   }
   if (sh.type === "area") return areaSheetHtml(sh.c);
+  if (sh.type === "how") return howSheetHtml(sh.ex, sh.dose);
   if (sh.type === "scale") return scaleSheetHtml();
   if (sh.type === "pat") return patSheetHtml(+sh.i);
   if (sh.type === "done-menu"){
@@ -300,6 +301,7 @@ document.addEventListener("click", e => {
     case "go": go(b.dataset.v); break;
     case "cat": S.cat = b.dataset.c; S.catGroup = null; go("cat"); break;
     case "area": S.sheet = {type:"area", c:b.dataset.c}; renderSheet(); break;
+    case "how": S.sheet = {type:"how", ex:b.dataset.ex, dose:b.dataset.dose}; renderSheet(); break;
     case "scale": S.sheet = {type:"scale"}; renderSheet(); break;
     case "pat": S.sheet = {type:"pat", i:b.dataset.i}; renderSheet(); break;
     case "home": go("home"); break;
