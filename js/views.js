@@ -118,6 +118,7 @@ function renderPrep(){
     return `<section class="screen"><div class="topbar" style="justify-content:space-between"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button>${noEqBtn(s.date, s.block)}</div>${blockHeader(s.kind, s.date, s.block)}
       ${warmCard(s.items)}
       ${blockSections(s.block, s.items, (it, i) => itemRow(it, i, true))}
+      ${coolCard(s.items, s.date)}
       <div class="push"><button class="btn" data-act="note">Po treningu: notatka</button></div></section>`;
   }
   if (strength){
@@ -226,12 +227,14 @@ function bbWarmNote(items, word = "rundą"){
   const half = bbNear(LOADS[b.load].bb / 2);
   return `<p class="note">${esc(exOf(b.ex).name)} przed pierwszą ${word}: 5 × pusty gryf${half > BAR ? ", 3 × " + plKg(half) + " kg" : ""}.</p>`;
 }
+// Cool-down shown like the warm-up, after the workout.
+const coolCard = (items, date) => `<section class="sec"><h2 class="sec-h">Cool-down</h2><div class="card">${cooldownFor(items, date).map(w => { const b = boardText(w.dose); return `<div class="row">${boardRow(b.r, w.name, b.rest)}</div>`; }).join("")}</div></section>`;
 const warmCard = items => !warmupFor(items).length ? "" : `<section class="sec"><h2 class="sec-h">Warm-up</h2><div class="card">${warmupFor(items).map(w => { const b = boardText(w.dose); return `<div class="row">${boardRow(b.r, w.name, b.rest)}</div>`; }).join("")}</div></section>`;
 function planScreen(date, kind){
   const b = blockFor(date, kind);
   if (b){ const its = blockItems(date);
     return `<section class="screen"><div class="topbar" style="justify-content:space-between"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button>${noEqBtn(date, b)}</div>${blockHeader(kind, date, b)}
-      ${warmCard(its)}${blockSections(blockInfo(b), its, (it, i) => itemRow(it, i, date >= today() && blockDay(date) ? "future" : false, date))}</section>`; }
+      ${warmCard(its)}${blockSections(blockInfo(b), its, (it, i) => itemRow(it, i, date >= today() && blockDay(date) ? "future" : false, date))}${coolCard(its, date)}</section>`; }
   const day = dayFor(date) || {date, kind}, strength = kind === "strength";
   const its = strength ? dayPlanItems(day.kind === "strength" ? day : {date, kind:"strength", plan:null})
     : (kind === "cond" ? [slotByKey(condKey(date))].filter(Boolean) : slotsOf("mobility")).map(sl => ({key:sl.key, ex:sl.ex, load:sl.load, reps:sl.reps, planEx:sl.ex, planLoad:sl.load, planReps:sl.reps}));

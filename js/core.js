@@ -274,6 +274,22 @@ const DEFAULT_SLOTS = [
 // Warm-up, about 5 minutes. General first (Row), then every movement of the day in its order:
 // the body area it loads gets primed and the movement itself is rehearsed light (barbell ~50%, KB 8 kg, bodyweight half the reps).
 // Engine days warm up in the same modality; a Steady session is its own warm-up.
+// Cool-down (from 10.12, in place of separate Mobility days): 3 easy mobility moves at the end of every workout.
+// Areas follow the day (legs → hips and ankles, upper body → thoracic spine and back, engine → ankles and hips);
+// within an area the move rotates by date, so days differ and nothing new appears. Only the floor, what the profile has, no load.
+const COOL_AREAS = {legs:["mob-hip","mob-ankle","mob-back"], upper:["mob-tspine","mob-back","mob-hip"], engine:["mob-ankle","mob-hip","mob-tspine"], mixed:["mob-hip","mob-tspine","mob-ankle"]};
+function cooldownFor(items, date){
+  const pats = (items || []).map(it => (EX[it.ex] || {}).pattern || "");
+  const n = k => pats.filter(p => k.includes(p)).length;
+  const legs = n(["squat","lunge","hinge"]), upper = n(["vpush","hpush","hpull","vpull"]), eng = n(["cond","cond-int","cond-steady","cond-fin","burpee"]) + (items || []).filter(it => /^(row|run|rope)/.test(it.ex)).length;
+  const kind = eng && !legs && !upper ? "engine" : legs > upper ? "legs" : upper > legs ? "upper" : "mixed";
+  const day = Math.floor(Date.parse((date || today()) + "T12:00:00Z") / 86400000);
+  return COOL_AREAS[kind].map((area, i) => {
+    const pool = Object.keys(EX).filter(id => EX[id].pattern === area && !(EX[id].loads || []).some(l => l !== "bw") && (EX[id].req || []).every(r => eqOk(r)));
+    const ex = EX[pool[(day + i) % pool.length]], r = ex.def[1];
+    return {name:ex.name, dose:(ex.timed ? (ex.side ? "2 × " : "") + r + " s" : (ex.side ? "2 × " : "× ") + (ex.side ? r / 2 : r)) + (ex.hold ? " · " + ex.hold : "")};
+  });
+}
 function warmupFor(items){
   const out = [], seen = new Set(), add = w => { if (w && !seen.has(w.name)){ seen.add(w.name); out.push(w); } };
   const exs = (items || []).map(it => ({it, ex:exOf(it.ex)})).filter(x => x.ex.id !== "?");
@@ -322,12 +338,12 @@ function warmupFor(items){
 
 const MIG = 5; // 1: barbell switched on; 2: Steady at least 40 min; 3: circuits A and B, 3 rounds, finisher (Nov 2026); 4: longer mobility
 function defaultProfile(){
-  return {v:2, mig:MIG, schedule:[1,3,5], condSchedule:[2,4], mobSchedule:[0,1,2,3,4,5,6], rounds:3, rest:120, warmStart:"rope", equip:{...DEFAULT_EQUIP}, slots:DEFAULT_SLOTS.map(s => ({...s})), custom:{}, analysis:null, over:{}};
+  return {v:2, mig:MIG, schedule:[1,3,5], condSchedule:[2,4], mobSchedule:[], rounds:3, rest:120, warmStart:"rope", equip:{...DEFAULT_EQUIP}, slots:DEFAULT_SLOTS.map(s => ({...s})), custom:{}, analysis:null, over:{}};
 }
 function mergeProfile(p){
   const d = defaultProfile();
   if (!p || typeof p !== "object") return d;
-  const out = {...d, schedule:Array.isArray(p.schedule) ? p.schedule : d.schedule, condSchedule:Array.isArray(p.condSchedule) ? p.condSchedule : d.condSchedule, mobSchedule:Array.isArray(p.mobSchedule) ? p.mobSchedule : d.mobSchedule, rounds:p.rounds || d.rounds, rest:p.rest || d.rest,
+  const out = {...d, schedule:Array.isArray(p.schedule) ? p.schedule : d.schedule, condSchedule:Array.isArray(p.condSchedule) ? p.condSchedule : d.condSchedule, mobSchedule:[], rounds:p.rounds || d.rounds, rest:p.rest || d.rest,
     warmStart:p.warmStart || d.warmStart, equip:{...d.equip, ...(p.equip || {})}, custom:p.custom || {}, analysis:p.analysis || null, over:p.over && typeof p.over === "object" ? p.over : {}, noeq:p.noeq && typeof p.noeq === "object" ? p.noeq : {}, finStart:p.finStart || null, finMax:p.finMax || 10, lastBackup:p.lastBackup || null, updatedAt:p.updatedAt || 0, v:2, mig:MIG};
   if ((p.mig || 0) < 1) out.equip.barbell = true;
   if (p.v === 2 && Array.isArray(p.slots)){
