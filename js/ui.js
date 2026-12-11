@@ -72,6 +72,7 @@ function sheetHtml(){
   }
   if (sh.type === "area") return areaSheetHtml(sh.c);
   if (sh.type === "how") return howSheetHtml(sh.ex, sh.dose);
+  if (sh.type === "move") return moveSheetHtml(sh.date);
   if (sh.type === "scale") return scaleSheetHtml();
   if (sh.type === "pat") return patSheetHtml(+sh.i);
   if (sh.type === "done-menu"){
@@ -320,6 +321,8 @@ document.addEventListener("click", e => {
     case "cat": S.cat = b.dataset.c; S.catGroup = null; go("cat"); break;
     case "area": S.sheet = {type:"area", c:b.dataset.c}; renderSheet(); break;
     case "how": S.sheet = {type:"how", ex:b.dataset.ex, dose:b.dataset.dose}; renderSheet(); break;
+    case "move": S.sheet = {type:"move", date:b.dataset.date}; renderSheet(); break;
+    case "move-to": S.sheet = null; renderSheet(); moveDay(b.dataset.from, b.dataset.to); break;
     case "scale": S.sheet = {type:"scale"}; renderSheet(); break;
     case "pat": S.sheet = {type:"pat", i:b.dataset.i}; renderSheet(); break;
     case "home": go("home"); break;
@@ -593,6 +596,20 @@ function labRun(v, b){
 
 // "I did not do this workout": the result, note and review go; the day goes back to its plan (a past day then shows as missed).
 // No equipment on or off for one day. Today's not-yet-done session takes the new items at once.
+// Move the training planned on `from` to `to`; a training already on `to` goes the other way. Changes and no-equipment travel with it.
+function moveDay(from, to){
+  const m = S.profile.moved || (S.profile.moved = {}), a = srcOf(from), z = srcOf(to); if (!a || from === to) return;
+  if (to === a) delete m[to]; else m[to] = a;
+  if (z){ if (from === z) delete m[from]; else m[from] = z; } else if (from !== a) delete m[from];
+  if (from === a && !m[from] && !z) { /* original day now empty: movedAway() marks it */ }
+  for (const key of ["over", "noeq"]){ const o = S.profile[key] || (S.profile[key] = {}); const x = o[from], y = o[to]; delete o[from]; delete o[to]; if (x) o[to] = x; if (y && z) o[from] = y; }
+  Object.keys(m).forEach(k => { if (m[k] === k) delete m[k]; });
+  commitProfile();
+  // Today's unfinished session follows the plan.
+  for (const d of [from, to]) if (d === today()){ const s = Object.values(S.sessions).find(x => x.v === 2 && x.date === d && x.status !== "done"); if (s && !s.touched){ delete S.sessions[s.id]; Store.deleteSession(s.id); } }
+  S.detail = {date:to, kind:blockKind(blockDayRaw(to))}; S.weekOff = Math.round((mondayOf(to) - mondayOf(today())) / (7 * 86400000)); S.sel = to === today() ? null : to;
+  go(to === today() ? "home" : "plan");
+}
 function setNoEq(date, on){
   const ne = S.profile.noeq || (S.profile.noeq = {});
   if (on) ne[date] = 1; else delete ne[date];

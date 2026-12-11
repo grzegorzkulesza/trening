@@ -625,3 +625,4 @@ html .icon-btn.streak-mini,html.skin2 .icon-btn.streak-mini{background:transpare
 .how-steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;font-size:17px;line-height:1.45}
 .how-meta{margin:-6px 0 0;display:flex;flex-direction:column;gap:4px}.how-meta b{font-size:17px}.how-meta span{text-transform:uppercase;letter-spacing:.1em;font-size:12px;font-weight:700;color:var(--muted)}
 .how-img{display:block;width:100%;height:auto;aspect-ratio:800/503;border-radius:12px;background:#0F0F10;margin:14px 0 12px}
+.tb-right{display:flex;gap:8px;align-items:center}.move-row{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:14px 16px}.move-row+.move-row{border-top:1px solid var(--line)}.move-d{flex:1}.move-d b{font-weight:600;margin-right:6px}.move-what{color:var(--muted);font-size:14px}.move-sheet .card{margin:8px 0 14px;max-height:52vh;overflow:auto}

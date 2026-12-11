@@ -48,6 +48,23 @@ const noEqWas = date => { const r = blockDayRaw(date); return r ? [...new Set(r.
 const IC_DB = x => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>${x ? '<path d="M3 3l18 18"/>' : ""}</svg>`;
 const noEqBtn = (date, b) => !b || !date || date < today() ? ""
   : `<button class="noeq-btn${b.noeq ? " on" : ""}" data-act="noeq" data-date="${esc(date)}" aria-pressed="${b.noeq ? "true" : "false"}">${IC_DB(b.noeq)}${b.noeq ? "Bez sprzętu" : "Sprzęt"}</button>`;
+// Move a day's training to another day (button in the top bar of days still to do).
+const IC_MOVE = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M10 15h6M13 12l3 3-3 3"/></svg>`;
+const moveBtn = (date, b) => !b || !date || date < today() ? "" : `<button class="noeq-btn" data-act="move" data-date="${esc(date)}">${IC_MOVE}Przenieś</button>`;
+function moveSheetHtml(from){
+  const b = blockDayRaw(from); if (!b) return "";
+  const src = srcOf(from), opts = [];
+  for (let i = -3; i <= 10; i++){ const d = addDays(from, i); if (d === from || d < today()) continue;
+    const there = blockDayRaw(d), done = Object.values(S.sessions).some(x => x.v === 2 && x.date === d && x.status === "done");
+    if (done) continue;
+    const pd = parseYmd(d), dn = ["Niedziela","Poniedziałek","Wtorek","Środa","Czwartek","Piątek","Sobota"][pd.getDay()];
+    opts.push(`<button class="row move-row" data-act="move-to" data-from="${esc(from)}" data-to="${esc(d)}"><span class="move-d"><b>${dn}</b> ${ddmm(d)}</span><span class="move-what">${there ? "zamiana: " + esc(BLOCK_TITLE[there.type]) : "wolne"}</span>${CHEV}</button>`); }
+  const back = src && src !== from ? `<button class="btn outline" data-act="move-to" data-from="${esc(from)}" data-to="${esc(src)}">Wróć na ${ddmm(src)}</button>` : "";
+  return `<div class="sheet move-sheet" role="dialog" aria-modal="true" aria-label="Przenieś trening">${SHEET_X}
+    <header class="as-head"><h2>Przenieś</h2></header>
+    <p class="how-meta"><span>${esc(BLOCK_TITLE[b.type])} · ${ddmm(from)}</span></p>
+    <div class="card">${opts.join("")}</div>${back}</div>`;
+}
 const blockHeader = (kind, date, b) => `<header class="head"><div><p class="kicker">${kickerOf(kind, date, b)}</p><h1 class="title">${kindLabel(kind)}</h1><p class="lead">${esc(blockHead(b))}</p></div></header>`;
 const planItems = group => (group === "circuit" ? circuitFor(tomorrow()) : slotsOf(group)).map(sl => ({key:sl.key, ex:sl.ex, load:sl.load, reps:sl.reps, planEx:sl.ex, planLoad:sl.load, planReps:sl.reps}));
 function sessionFor(kind){ const x = S.sessions[sessionId(kind)]; return x && x.v === 2 ? x : null; }
@@ -115,7 +132,7 @@ function renderPrep(){
   const head = title => `<div class="topbar"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button></div><header class="head"><div><p class="kicker">${kickerOf(s.kind, today(), null)}</p><h1 class="title">${kindLabel(s.kind)}</h1></div></header>`;
   if (s.status === "done") return doneScreen(s);
   if (s.block){
-    return `<section class="screen"><div class="topbar" style="justify-content:space-between"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button>${noEqBtn(s.date, s.block)}</div>${blockHeader(s.kind, s.date, s.block)}
+    return `<section class="screen"><div class="topbar" style="justify-content:space-between"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button><span class="tb-right">${s.status === "prep" ? moveBtn(s.date, s.block) : ""}${noEqBtn(s.date, s.block)}</span></div>${blockHeader(s.kind, s.date, s.block)}
       ${warmCard(s.items)}
       ${blockSections(s.block, s.items, (it, i) => itemRow(it, i, true))}
       ${coolCard(s.items, s.date)}
@@ -243,7 +260,7 @@ const warmCard = items => !warmupFor(items).length ? "" : `<section class="sec">
 function planScreen(date, kind){
   const b = blockFor(date, kind);
   if (b){ const its = blockItems(date);
-    return `<section class="screen"><div class="topbar" style="justify-content:space-between"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button>${noEqBtn(date, b)}</div>${blockHeader(kind, date, b)}
+    return `<section class="screen"><div class="topbar" style="justify-content:space-between"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button><span class="tb-right">${moveBtn(date, b)}${noEqBtn(date, b)}</span></div>${blockHeader(kind, date, b)}
       ${warmCard(its)}${blockSections(blockInfo(b), its, (it, i) => itemRow(it, i, date >= today() && blockDay(date) ? "future" : false, date))}${coolCard(its, date)}</section>`; }
   const day = dayFor(date) || {date, kind}, strength = kind === "strength";
   const its = strength ? dayPlanItems(day.kind === "strength" ? day : {date, kind:"strength", plan:null})

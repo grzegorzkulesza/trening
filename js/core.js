@@ -105,6 +105,7 @@ X("hang-power-clean", {name:"Hang Power Clean", pattern:"hinge", loads:BB_LOADS,
 X("power-clean", {name:"Power Clean", pattern:"hinge", loads:BB_LOADS, bb:true, def:["bb40",3], cue:"Z ziemi jak martwy ciąg do kolan, potem wybicie biodrami i szybkie łokcie. Plecy płasko przez cały ruch."});
 X("v-up", {name:"V-up", pattern:"core", def:["bw",12], cue:"Ręce i nogi proste, spotykają się nad biodrami."});
 X("single-under", {name:"Single Under", pattern:"rope", req:["rope"], def:["bw",50], cue:"Jeden obrót na jeden podskok, nisko nad ziemią."});
+X("double-under", {name:"Double Under", pattern:"rope", req:["rope"], def:["bw",30], cue:"Dwa obroty na jeden podskok. Wyżej z nadgarstków, nie z kolan; przy rozpadzie 2 single za 1 double."});
 X("box-jump", {name:"Box Jump", pattern:"plyo", req:["box"], def:["bw",10], cue:"Skrzynia 50 cm. Lądujesz miękko całą stopą, schodzisz krokiem."});
 X("burpee", {name:"Burpee", pattern:"burpee", def:["bw",10], cue:"Klatka do podłogi, na górze wyskok z klaśnięciem nad głową."});
 X("abmat-situp", {name:"AbMat Sit-up", pattern:"core", req:["abmat"], def:["bw",15], cue:"Stopy razem, kolana na boki, pełny zakres."});
@@ -367,7 +368,7 @@ function mergeProfile(p){
   const d = defaultProfile();
   if (!p || typeof p !== "object") return d;
   const out = {...d, schedule:Array.isArray(p.schedule) ? p.schedule : d.schedule, condSchedule:Array.isArray(p.condSchedule) ? p.condSchedule : d.condSchedule, mobSchedule:[], rounds:p.rounds || d.rounds, rest:p.rest || d.rest,
-    warmStart:p.warmStart || d.warmStart, equip:{...d.equip, ...(p.equip || {})}, custom:p.custom || {}, analysis:p.analysis || null, over:p.over && typeof p.over === "object" ? p.over : {}, noeq:p.noeq && typeof p.noeq === "object" ? p.noeq : {}, finStart:p.finStart || null, finMax:p.finMax || 10, lastBackup:p.lastBackup || null, updatedAt:p.updatedAt || 0, v:2, mig:MIG};
+    warmStart:p.warmStart || d.warmStart, equip:{...d.equip, ...(p.equip || {})}, custom:p.custom || {}, analysis:p.analysis || null, over:p.over && typeof p.over === "object" ? p.over : {}, noeq:p.noeq && typeof p.noeq === "object" ? p.noeq : {}, moved:p.moved && typeof p.moved === "object" ? p.moved : {}, finStart:p.finStart || null, finMax:p.finMax || 10, lastBackup:p.lastBackup || null, updatedAt:p.updatedAt || 0, v:2, mig:MIG};
   if ((p.mig || 0) < 1) out.equip.barbell = true;
   if (p.v === 2 && Array.isArray(p.slots)){
     const byKey = Object.fromEntries(p.slots.map(s => [s.key, s]));

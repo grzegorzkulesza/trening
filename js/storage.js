@@ -14,6 +14,7 @@ const Store = {
   },
   fail(){ S.syncErr = "Nie udało się zapisać danych w telefonie."; },
   saveProfile(){ if (!this.ok) return; try { localStorage.setItem(KEY_P, JSON.stringify(S.profile)); S.syncErr = null; } catch(e){ this.fail(); } },
+  deleteSession(id){ if (!this.ok) return; try { const all = JSON.parse(localStorage.getItem(KEY_S) || "{}"); delete all[id]; localStorage.setItem(KEY_S, JSON.stringify(all)); } catch(e){ this.fail(); } },
   saveSession(s){
     if (!this.ok) return;
     try { const all = JSON.parse(localStorage.getItem(KEY_S) || "{}"); all[s.id] = JSON.parse(JSON.stringify(s)); localStorage.setItem(KEY_S, JSON.stringify(all)); S.syncErr = null; }

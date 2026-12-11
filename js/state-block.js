@@ -39,7 +39,7 @@ const finRow = f => f ? `<section class="sec"><h2 class="sec-h">Finisher</h2><di
 const BLOCK_TITLE = {heavy:"Heavy", hr:"Heavy @ HR", engine:"Engine", cond:"Conditioning", workout:"Workout"};
 const BLOCK_SUB = {heavy:"Heavy", hr:"Heavy @ HR", engine:"Engine", cond:"Lekko", workout:"Workout"};
 // Block 1 13.11–13.12, block 2 14.12–10.01 (Pat's method: one main piece a day, mostly 8–20 min). Holidays in `off` are rest days.
-const BLOCK = {id:"b2", start:"2026-11-13", end:"2027-01-10", off:["2026-12-24","2026-12-25","2027-01-01","2027-01-06"], days:{
+const BLOCK = {id:"b2", start:"2026-11-13", end:"2027-01-10", off:["2027-01-01","2027-01-06"], days:{
   // Start the day after the Row 2000 m test: legs and heart rate rest, upper body and midline work.
   "2026-11-13":{type:"workout", effort:3, min:15, parts:[{fmt:"AMRAP 15 min", items:[["kb-clean-press","kb16",5],["ring-row-box","bw",8],["@core","bw",12]]}]},
   "2026-11-16":{type:"heavy", effort:4, min:20, parts:[{fmt:"5-5-5-5-5", items:[["bb-back-squat","bb40",5]]}]},
@@ -68,13 +68,15 @@ const BLOCK = {id:"b2", start:"2026-11-13", end:"2027-01-10", off:["2026-12-24",
   "2026-12-16":{type:"workout", effort:3, min:12, parts:[{fmt:"EMOM 12 min · technika, lekko", items:[["hang-power-clean","bb30",3],["pullup-negative","bw",2]]}]},
   "2026-12-17":{type:"cond", effort:2, min:20, parts:[{fmt:"4 rounds, not for time", items:[["row-m","bw",500],["air-squat","bw",20],["v-up","bw",12]]}]},
   "2026-12-18":{type:"workout", effort:3, min:12, parts:[{fmt:"AMRAP 12 min", items:[["bb-push-press","bb30",5],["@push","bw",5],["box-jump","bw",10]]}]},
-  // W2 (24–25 off): back squat 15-10-5, short sharp rows, Heavy @ HR for the press.
+  // W2: back squat 15-10-5, short sharp rows, Heavy @ HR for the press, light swings on 24.12, 25.12 to move to the weekend.
   "2026-12-21":{type:"heavy", effort:4, min:15, parts:[{fmt:"15-10-5 · każda seria ciężej, 5 na ok. 60 kg", items:[["bb-back-squat","bb40",15]]}]},
   "2026-12-22":{type:"engine", effort:4, min:18, parts:[{fmt:"10 × 250 m · przerwa 1:00", items:[["row-m","bw",250]]}]},
   "2026-12-23":{type:"hr", effort:4, min:18, parts:[{fmt:"7 rounds for time", items:[["row-m","bw",200],["bb-push-press","bb35",7],["v-up","bw",14],["ring-row","bw",7]]}]},
-  // W3: front squat doubles, rope + push couplet, first Hang Power Clean metcon, long row on 31.12.
+  "2026-12-24":{type:"workout", effort:3, min:12, parts:[{fmt:"3 rounds for time, or not", items:[["row-m","bw",500],["kb-swing","kb20",15],["hollow-rock","bw",15]]}]},
+  "2026-12-25":{type:"workout", effort:3, min:14, parts:[{fmt:"AMRAP 14 min", items:[["pullup-negative","bw",2],["lunge","bw",5],["burpee","bw",8]]}]},
+  // W3: front squat doubles, double unders + push couplet, first Hang Power Clean metcon, long row on 31.12.
   "2026-12-28":{type:"heavy", effort:4, min:18, parts:[{fmt:"2-2-2-2-2-2-2", items:[["bb-front-squat","bb45",2]]}]},
-  "2026-12-29":{type:"workout", effort:3, min:15, parts:[{fmt:"AMRAP 15 min", items:[["single-under","bw",50],["@push","bw",5],["situp","bw",10]]}]},
+  "2026-12-29":{type:"workout", effort:3, min:15, parts:[{fmt:"AMRAP 15 min", items:[["double-under","bw",30],["@push","bw",5],["situp","bw",10]]}]},
   "2026-12-30":{type:"workout", effort:4, min:9, parts:[{fmt:"21-15-9 for time, or not", items:[["hang-power-clean","bb30",21],["burpee","bw",21]]}]},
   "2026-12-31":{type:"engine", effort:3, min:30, parts:[{fmt:"Steady · na dystans", items:[["row-steady","bw",30]]}]},
   // W4 (1.01 and 6.01 off): Power Clean from the floor, legs + press + pull triplet, 5 × 500 m, deadlift Heavy @ HR.
@@ -84,8 +86,12 @@ const BLOCK = {id:"b2", start:"2026-11-13", end:"2027-01-10", off:["2026-12-24",
   "2027-01-08":{type:"hr", effort:4, min:17, parts:[{fmt:"3 intervals for time · przerwa 3:00", items:[["bb-dl","bb70",10],["row-m","bw",500]]}]}
 }};
 const SLOT_EX = {row:"ring-row", vpull:"band-pullup", push:"pushup", core:"abmat-situp"};
-const blockDayRaw = date => BLOCK.days[date] || null;
-const blockOff = date => (BLOCK.off || []).includes(date);
+// Moved days (profile.moved = {target date: original date}): the plan of the original day is done on the target day.
+const movedMap = () => (S.profile && S.profile.moved) || {};
+const movedAway = date => !movedMap()[date] && !!BLOCK.days[date] && Object.values(movedMap()).includes(date);
+const srcOf = date => movedMap()[date] || (movedAway(date) ? null : BLOCK.days[date] ? date : null);
+const blockDayRaw = date => { const s = srcOf(date); return s ? BLOCK.days[s] || null : null; };
+const blockOff = date => !movedMap()[date] && ((BLOCK.off || []).includes(date) || movedAway(date));
 // No equipment for a day: same type, effort and time, the floor-only workout of that kind of day (Linchpin s. 49).
 const noEqOn = date => !!(S.profile.noeq || {})[date];
 function noEqDay(b){
@@ -222,7 +228,8 @@ function weekDays(off = 0){
     if (out.length === 7) break;
     const get = id => { const x = S.sessions[id]; return x && x.v === 2 ? x : null; };
     const st = get(date), cs = get(date + "-cond"), mb = get(date + "-mob");
-    let kind = blockOff(date) && !st && !cs ? null : S.profile.schedule.includes(w) ? "strength" : (S.profile.condSchedule || []).includes(w) || (cs && cs.status === "done") ? "cond" : null;
+    const bd = !st && !cs ? blockDayRaw(date) : null;
+    let kind = blockOff(date) && !st && !cs ? null : bd ? blockKind(bd) : S.profile.schedule.includes(w) ? "strength" : (S.profile.condSchedule || []).includes(w) || (cs && cs.status === "done") ? "cond" : null;
     const x = kind === "strength" ? st : kind === "cond" ? cs : null, done = !!(x && x.status === "done");
     if (kind === "cond" && !done && date < t) kind = null; // Conditioning is optional: a past day without it is not "missed"
     const day = {date, w, kind, done, today:date === t, past:date < t, session:done ? x : null, mob:!!(mb && mb.status === "done"), plan:null, condKey:null};
