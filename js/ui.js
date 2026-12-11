@@ -85,8 +85,11 @@ function sheetHtml(){
   }
   if (sh.type === "day-menu"){
     const on = noEqOn(sh.date);
+    const it = (act, icon, t, sub) => `<button class="menu-it" data-act="${act}" data-date="${esc(sh.date)}">${icon}<span><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</span></button>`;
+    const ic = p => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
     return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(shortDate(sh.date))}">${SHEET_X}
-      <div class="menu"><label class="lab-row noeq-row"><span>No equipment<small>Tylko podłoga. Ten sam bodziec, inne ćwiczenia.</small></span><input type="checkbox" class="sw" data-noeq="${esc(sh.date)}" ${on ? "checked" : ""} aria-label="No equipment"></label></div></div>`;
+      <div class="menu">${it("move", ic('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M10 15h6M13 12l3 3-3 3"/>'), "Przenieś na inny dzień")}
+      ${it("noeq-menu", ic('<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>' + (on ? "" : '<path d="M3 3l18 18"/>')), on ? "Wróć do sprzętu" : "Bez sprzętu", on ? "Teraz: wersja tylko na podłogę" : "Tylko podłoga. Ten sam bodziec, inne ćwiczenia.")}</div></div>`;
   }
   if (sh.type === "confirm"){
     return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(sh.title)}">${SHEET_X}
@@ -322,6 +325,7 @@ document.addEventListener("click", e => {
     case "area": S.sheet = {type:"area", c:b.dataset.c}; renderSheet(); break;
     case "how": S.sheet = {type:"how", ex:b.dataset.ex, dose:b.dataset.dose}; renderSheet(); break;
     case "move": S.sheet = {type:"move", date:b.dataset.date}; renderSheet(); break;
+    case "noeq-menu": S.sheet = null; renderSheet(); setNoEq(b.dataset.date, !noEqOn(b.dataset.date)); break;
     case "move-to": S.sheet = null; renderSheet(); moveDay(b.dataset.from, b.dataset.to); break;
     case "scale": S.sheet = {type:"scale"}; renderSheet(); break;
     case "pat": S.sheet = {type:"pat", i:b.dataset.i}; renderSheet(); break;
