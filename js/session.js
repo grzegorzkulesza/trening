@@ -66,16 +66,39 @@ function doneSub(x){
   if (x.kind === "mobility") return "Zrobione.";
   return S.reviewing === x.id ? "Claude ocenia trening…" : reviewFor(x.id) ? "Ocena treningu jest gotowa." : p && p.id === x.id ? "Ocena przyjdzie, gdy uda się połączyć z arkuszem." : x.note ? "Notatka zapisana." : "Zapisane.";
 }
+// Mini whiteboard of a block day: format as the title, then reps, movement and load per line.
+const doneTime = x => { const t = sessTime(x); return t && t !== "—" ? t : ""; };
+function dayBoard(date, b, done){
+  const its = done ? done.items : blockItems(date), raw = String(b.parts[0].fmt).split(" · ")[0];
+  let m, f = raw;
+  if ((m = raw.match(/^(\d+)(?:-\1)+$/))) f = raw.split("-").length + " × " + m[1];
+  else if ((m = raw.match(/^(AMRAP|EMOM)\s*(\d+)/i))) f = m[1].toUpperCase() + " " + m[2];
+  else if ((m = raw.match(/^(\d+) rounds,? not for time/i))) f = m[1] + " rounds";
+  else if ((m = raw.match(/^(\d+) rounds for time/i))) f = m[1] + " RFT";
+  else if ((m = raw.match(/^([\d-]+) for time/i))) f = m[1];
+  else if ((m = raw.match(/^(\d+) intervals/i))) f = m[1] + " intervals";
+  else if (/^steady/i.test(raw)) f = "Steady " + its[0].reps + " min";
+  else if (/^for time/i.test(raw) && its.length === 1) f = exOf(its[0].ex).name;
+  if (/^część\s*\d/i.test(raw)) f = b.parts.length + " części";
+  const rows = its.map(it => { const ex = exOf(it.ex), d = boardText(doseText(it.ex, it.load, it.reps));
+    if (!d.r && /^\d+ (m|cal)$/.test(d.rest)){ d.r = d.rest; d.rest = ""; }
+    return `<span class="db-row"><b>${esc(d.r.replace(/ ×$/, ""))}</b><span>${esc(ex.name)}</span>${d.rest ? `<i>${esc(d.rest)}</i>` : ""}</span>`; }).join("");
+  return {kick:[BLOCK_SUB[b.type], done ? doneTime(done) : blockTime(b)].filter(Boolean).join(" · "), title:f + (b.parts.length > 1 && !/^część/i.test(raw) ? " +" + (b.parts.length - 1) : ""), rows};
+}
 // The same cards for every day: today they open the plan, a done session opens its details, a future day its plan.
 function dayCardsHtml(date){
   const t = today(), isToday = date === t, past = date < t, w = parseYmd(date).getDay(), day = dayFor(date);
   const st = sessOf(date), cs = sessOf(date + "-cond"), mb = sessOf(date + "-mob");
   const off = blockOff(date), bd = off ? null : blockDayRaw(date), strengthDay = bd ? blockKind(bd) === "strength" : !off && S.profile.schedule.includes(w), condDay = bd ? blockKind(bd) === "cond" : !off && (S.profile.condSchedule || []).includes(w);
-  const card = (kind, title, sub, x, missed, optional) => {
+  const card = (kind, title, sub, x, missed, optional, board) => {
     const done = isDone(x), off = past && !done;
     // Every card shows its state the same way, as a chip next to the title; a missed one only has nothing to open.
-    const chip = done ? `<span class="status done">✓ Zrobione</span>` : missed || off ? `<span class="status">Pominięte</span>` : `<span class="status">${optional ? "Opcjonalnie" : isToday ? "Do zrobienia" : "Zaplanowane"}</span>`;
-    const inner = `<span class="day-main"><span class="day-top"><span class="day-title">${title}</span>${chip}</span>${sub ? `<span class="day-sub">${esc(sub)}</span>` : ""}</span>`;
+    // Planned cards need no label; a done one gets a check in the corner, a missed or optional one keeps its chip.
+    const chip = done ? `<span class="done-ic" aria-label="Zrobione"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>` : missed || off ? `<span class="status">Pominięte</span>` : optional ? `<span class="status">Opcjonalnie</span>` : "";
+    // T4: a planned block day shows type · time above, the format as the title and the movements like a small whiteboard.
+    const inner = board && (done || !past)
+      ? `<span class="day-main"><span class="day-kick">${esc(board.kick)}</span><span class="day-top"><span class="day-title">${esc(board.title)}</span>${chip}</span><span class="day-board">${board.rows}</span></span>`
+      : `<span class="day-main"><span class="day-top"><span class="day-title">${title}</span>${chip}</span>${sub ? `<span class="day-sub">${esc(sub)}</span>` : ""}</span>`;
     const act = done ? `data-act="detail" data-id="${esc(x.id)}"` : isToday ? `data-act="open" data-kind="${kind}"` : !past ? `data-act="plan-detail" data-date="${date}" data-kind="${kind}"` : "";
     const just = done && S.cheerCard && x && x.id === S.cheerCard ? " just" : "";
     return act ? `<button class="day-card${just}" ${act}>${inner}${CHEV}</button>` : `<div class="day-card off">${inner}<span style="width:16px;flex:none" aria-hidden="true"></span></div>`;
@@ -88,12 +111,13 @@ function dayCardsHtml(date){
     else if (blockFor(date, "strength")){ const b = blockFor(date, "strength"); sub = [BLOCK_SUB[b.type], blockTime(b)].filter(Boolean).join(" · "); }
     else if (isToday && st && st.status === "prep") sub = estText("strength", st.items, st.rounds, st.fin);
     else sub = estText("strength", dayPlanItems(day && day.kind === "strength" ? day : {date, kind:"strength", plan:null}), S.profile.rounds, finFor(date));
-    out.push(card("strength", "Strength", sub, st, past && !isDone(st)));
+    const sb = isDone(st) ? (st.block && st.block.parts && st.block.parts.length ? st.block : null) : !past && blockFor(date, "strength");
+    out.push(card("strength", "Strength", sub, st, past && !isDone(st), false, sb ? dayBoard(date, sb, isDone(st) ? st : null) : null));
   }
   if (isDone(cs) || (!past && condDay && !strengthDay)){
     const ck = condKey(date), sl = slotByKey(ck);
     const cb = blockFor(date, "cond"), sub = isDone(cs) ? doneSub(cs) : cb ? [BLOCK_SUB[cb.type], blockTime(cb)].filter(Boolean).join(" · ") : sl ? estText("cond", [sl]) : "";
-    out.push(card("cond", "Conditioning", sub, cs, false, !condDay && !isDone(cs)));
+    out.push(card("cond", "Conditioning", sub, cs, false, !condDay && !isDone(cs), isDone(cs) ? (cs.block && cs.block.parts && cs.block.parts.length ? dayBoard(date, cs.block, cs) : null) : cb ? dayBoard(date, cb) : null));
   }
   // Mobility is the cool-down of each workout since 10.12; old Mobility sessions stay visible in history.
   if (isDone(mb)) out.push(card("mobility", "Mobility", "Zrobione.", mb, false, false));
