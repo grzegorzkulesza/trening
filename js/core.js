@@ -160,6 +160,7 @@ X("deep-squat-hold", {name:"Deep Squat Hold", pattern:"mob-squat", timed:true, d
 X("z-sit", {name:"Z-Sit", pattern:"mob-hip", timed:true, side:true, def:["bw",45], cue:"Ręce mogą podpierać."});
 X("down-dog-press", {name:"Downward Dog Press", pattern:"mob-ankle", hold:"3 s w psie", def:["bw",10], cue:"Pięty w stronę podłogi, bez wymuszania."});
 X("superman", {name:"Superman", pattern:"mob-back", hold:"3 s w górze", def:["bw",12], cue:"Ręce i nogi nisko nad podłogą, szyja długa."});
+X("crab-sit", {name:"Crab Sit", pattern:"mob-tspine", def:["bw",30], timed:true, cue:"Biodra w górę, klatka otwarta, barki z dala od uszu."});
 X("crab-press", {name:"Crab Press", pattern:"mob-tspine", side:true, hold:"3 s w górze", def:["bw",8], cue:"Biodra wysoko, sięgasz ręką za siebie."});
 A("goblet-hold", {name:"Goblet Squat Hold", pattern:"mob-squat", loads:["kb8","kb16"], timed:true, def:["kb8",90], rel:"podobnie", why:"Ciężar z przodu ułatwia zejście."});
 A("ankle-rocks", {name:"Ankle Rocks", pattern:"mob-ankle", side:true, hold:"2 s z przodu", def:["bw",10], rel:"łatwiej", why:"Kolano nad palcami, pięta przy podłodze."});
@@ -290,10 +291,11 @@ const COOL_HOW = {
   "down-dog-press": {steps:["Start w podporze na dłoniach.","Pchasz biodra w górę i do tyłu, do litery V.","Pięty w stronę podłogi, 3 s, wracasz."], feel:"Łydki i tył nóg", url:"https://spotebi.com/exercise-guide/downward-facing-dog-pose/"},
   "deep-squat-hold": {steps:["Stopy trochę szerzej niż biodra, palce lekko na zewnątrz.","Schodzisz w najgłębszy przysiad, pięty na podłodze.","Łokcie rozpychają kolana, tułów w górę."], feel:"Biodra, kostki, dół pleców", url:"https://spotebi.com/exercise-guide/garland-pose/"},
   "supine-twist": {steps:["Leżysz na plecach, ręce w bok jak litera T.","Jedno kolano zginasz.","Przenosisz je na drugą stronę, barki zostają na podłodze."], feel:"Dół pleców i pośladek", url:"https://spotebi.com/exercise-guide/supine-spinal-twist-pose/"},
+  "crab-sit": {steps:["Siad, dłonie za sobą palcami do stóp, stopy na podłodze.","Unosisz biodra, aż tułów i uda tworzą stół.","Trzymasz, klatka otwarta, oddychasz spokojnie."], feel:"Przód barków i klatka", url:"https://www.spotebi.com/exercise-guide/reverse-tabletop-pose/"},
   "crab-press": {steps:["Siad, dłonie za sobą, stopy na podłodze.","Unosisz biodra w górę.","Jedną ręką sięgasz nad głową na drugą stronę, 3 s."], feel:"Barki i odcinek piersiowy", url:"https://spotebi.com/exercise-guide/reverse-tabletop-pose/"},
   "superman": {steps:["Leżysz na brzuchu, ręce przed sobą.","Unosisz ręce i nogi nisko nad podłogę.","3 s na górze, szyja długa, wzrok w podłogę."], feel:"Plecy i pośladki", url:"https://spotebi.com/exercise-guide/locust-pose/"},
 };
-const COOL_POOL = {hip:["z-sit","pigeon","lizard"], front:["saddle","dragon"], ankle:["down-dog-press","deep-squat-hold"], rot:["supine-twist","crab-press"], back:["superman"]};
+const COOL_POOL = {hip:["z-sit","pigeon","lizard"], front:["saddle","dragon"], ankle:["down-dog-press","deep-squat-hold"], rot:["supine-twist","crab-sit"], back:["superman"]};
 const COOL_AREAS = {legs:["hip","front","ankle"], upper:["rot","back","hip"], engine:["ankle","front","rot"], mixed:["hip","rot","ankle"]};
 function cooldownFor(items, date){
   const pats = (items || []).map(it => (EX[it.ex] || {}).pattern || "");
