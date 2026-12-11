@@ -70,7 +70,7 @@ function doneSub(x){
 function dayCardsHtml(date){
   const t = today(), isToday = date === t, past = date < t, w = parseYmd(date).getDay(), day = dayFor(date);
   const st = sessOf(date), cs = sessOf(date + "-cond"), mb = sessOf(date + "-mob");
-  const strengthDay = S.profile.schedule.includes(w), condDay = (S.profile.condSchedule || []).includes(w);
+  const off = blockOff(date), strengthDay = !off && S.profile.schedule.includes(w), condDay = !off && (S.profile.condSchedule || []).includes(w);
   const card = (kind, title, sub, x, missed, optional) => {
     const done = isDone(x), off = past && !done;
     // Every card shows its state the same way, as a chip next to the title; a missed one only has nothing to open.

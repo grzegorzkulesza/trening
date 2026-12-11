@@ -101,6 +101,11 @@ X("lunge", {name:"Lunge", pattern:"lunge", side:true, def:["bw",10], cue:"Krok w
 X("glute-bridge", {name:"Glute Bridge", pattern:"hinge", def:["bw",15], cue:"Pięty blisko pośladków, biodra w górę, sekunda na górze."});
 X("situp", {name:"Sit-up", pattern:"core", def:["bw",15], cue:"Stopy na podłodze, pełny zakres."});
 X("plank", {name:"Plank", pattern:"core", timed:true, def:["bw",30], cue:"Łokcie pod barkami, ciało w jednej linii."});
+X("hang-power-clean", {name:"Hang Power Clean", pattern:"hinge", loads:BB_LOADS, bb:true, def:["bb30",3], cue:"Start nad kolanami, mocne wyprostowanie bioder, szybkie łokcie, łapiesz wysoko w półprzysiadzie."});
+X("power-clean", {name:"Power Clean", pattern:"hinge", loads:BB_LOADS, bb:true, def:["bb40",3], cue:"Z ziemi jak martwy ciąg do kolan, potem wybicie biodrami i szybkie łokcie. Plecy płasko przez cały ruch."});
+X("v-up", {name:"V-up", pattern:"core", def:["bw",12], cue:"Ręce i nogi proste, spotykają się nad biodrami."});
+X("single-under", {name:"Single Under", pattern:"rope", req:["rope"], def:["bw",50], cue:"Jeden obrót na jeden podskok, nisko nad ziemią."});
+X("box-jump", {name:"Box Jump", pattern:"plyo", req:["box"], def:["bw",10], cue:"Skrzynia 50 cm. Lądujesz miękko całą stopą, schodzisz krokiem."});
 X("burpee", {name:"Burpee", pattern:"burpee", def:["bw",10], cue:"Klatka do podłogi, na górze wyskok z klaśnięciem nad głową."});
 X("abmat-situp", {name:"AbMat Sit-up", pattern:"core", req:["abmat"], def:["bw",15], cue:"Stopy razem, kolana na boki, pełny zakres."});
 X("row-cal", {name:"Row", pattern:"cond-fin", req:["rower"], cal:true, def:["bw",10], cue:"Kalorie na wyświetlaczu PM5; reszta minuty to odpoczynek."});

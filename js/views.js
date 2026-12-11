@@ -74,7 +74,7 @@ function dayPageHtml(sel){
 // now = planned today and not done yet, off = nothing planned, fut = still ahead.
 function streakWeeks(n){
   const t = today(), done = new Set(trainedSessions().map(x => x.date)), mon = mondayOf(t, 1 - n);
-  const planned = d => d >= BLOCK.start && (S.profile.schedule.includes(parseYmd(d).getDay()) || (S.profile.condSchedule || []).includes(parseYmd(d).getDay()));
+  const planned = d => d >= BLOCK.start && !blockOff(d) && (S.profile.schedule.includes(parseYmd(d).getDay()) || (S.profile.condSchedule || []).includes(parseYmd(d).getDay()));
   return [...Array(n)].map((_, w) => [...Array(7)].map((_, i) => { const x = new Date(mon); x.setDate(x.getDate() + w * 7 + i); const d = ymd(x);
     return {d, c:done.has(d) ? "on" : d > t ? "fut" : d === t ? (planned(d) ? "now" : "off") : planned(d) ? "miss" : "off"}; }));
 }
