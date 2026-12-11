@@ -132,6 +132,7 @@ function afterRender(){
   const card = $(".day-card.just"); if (card) once("card" + S.cheerCard, () => playCardDone(card));
   if ((S.view === "progress" || S.view === "cat" || S.view === "anim") && S.lastView !== S.view) growBars();
   if (S.glideFrom){ glideDay(S.glideFrom); S.glideFrom = null; }
+  if (S.wrapFrom){ wrapDay(S.wrapFrom); S.wrapFrom = null; }
   if (pressed && performance.now() - pressed.t < 500){ const p = pressed; pressed = null;
     const el = [...document.querySelectorAll("#app button, #app .day-card, #sheet button")].find(x => pressId(x) === p.id); if (el) pressBounce(el, p.from); }
   // A switch redrawn by the render: show it in its old position for a moment, so the knob still travels.
@@ -158,6 +159,23 @@ function glideDay(from){
   const a = spring(g, p => { const m = Math.sin(Math.min(1, Math.max(0, p)) * Math.PI); return {transform:`translateX(${dx * (1 - p)}px) scale(${1 + st * m}, ${1 - st * .35 * m})`}; }, {k:240, c:19});
   const end = () => { g.remove(); to.setAttribute("style", keep); };
   if (a) a.finished.then(end, end); else end();
+}
+// Another week: the selection leaves the strip in the direction of travel and comes back in from the other edge onto the new day.
+function wrapDay({r:from, dir}){
+  const to = $(".wk-c.on .n"), strip = $(".wk-strip"); if (!to || !strip || calm() || !dir) return;
+  const r = to.getBoundingClientRect(), sr = strip.getBoundingClientRect(), cs = getComputedStyle(to), g = document.createElement("span");
+  strip.style.position = "relative"; strip.style.clipPath = "inset(-4px 0)"; strip.querySelectorAll(".wk-c").forEach(c => { c.style.position = "relative"; c.style.zIndex = "1"; });
+  Object.assign(g.style, {position:"absolute", boxSizing:"border-box", left:(r.left - sr.left) + "px", top:(r.top - sr.top) + "px", width:r.width + "px", height:r.height + "px",
+    background:cs.backgroundColor, borderRadius:cs.borderRadius, zIndex:"0", pointerEvents:"none"});
+  const keep = to.getAttribute("style") || ""; Object.assign(to.style, {background:"transparent", boxShadow:"none"});
+  strip.appendChild(g);
+  // Distances relative to the target cell: the old spot, just past the exit edge, just before the entry edge.
+  const start = from.left - r.left, out = dir > 0 ? sr.right - r.left + 4 : sr.left - r.right - 4, back = dir > 0 ? sr.left - r.right - 4 : sr.right - r.left + 4;
+  const d1 = Math.abs(out - start), d2 = Math.abs(back), k = d1 / (d1 + d2 || 1);
+  const a = g.animate([{transform:`translateX(${start}px)`, easing:"cubic-bezier(.4,0,1,1)"}, {transform:`translateX(${out}px)`, offset:k},
+    {transform:`translateX(${back}px)`, offset:k, easing:"cubic-bezier(0,0,.2,1)"}, {transform:"translateX(0)"}], {duration:420});
+  const end = () => { g.remove(); to.setAttribute("style", keep); strip.style.clipPath = ""; };
+  a.finished.then(end, end);
 }
 function fitDayTitle(){
   const h = $(".day-h"); if (!h) return;
@@ -312,7 +330,8 @@ document.addEventListener("click", e => {
     case "pick-day": { const o = $(".wk-c.on .n"); if (o) S.glideFrom = o.getBoundingClientRect(); } S.sel = b.dataset.date === today() ? null : b.dataset.date; render(); break;
     case "wk": { const off = Math.max(wkMin(), Math.min(WK_MAX, (S.weekOff || 0) + Number(b.dataset.d))); if (off === (S.weekOff || 0)) break; S.weekOff = off;
       // Another week always opens on its Monday.
-      const nd = ymd(mondayOf(today(), off)); S.sel = nd === today() ? null : nd; render(); break; }
+      const nd = ymd(mondayOf(today(), off)); S.sel = nd === today() ? null : nd;
+      { const o = $(".wk-c.on .n"); if (o) S.wrapFrom = {r:o.getBoundingClientRect(), dir:Math.sign(Number(b.dataset.d))}; } render(); break; }
     case "wk-today": S.weekOff = 0; S.sel = null; render(); break;
     case "theme": try { if (b.dataset.v === "auto") localStorage.removeItem(KEY_THEME); else localStorage.setItem(KEY_THEME, b.dataset.v); } catch(e2){} applyTheme(); render(); break;
     case "back-prep": if (S.editId){ S.detail = {id:S.editId}; S.editId = null; go("detail"); } else go("prep"); break;
