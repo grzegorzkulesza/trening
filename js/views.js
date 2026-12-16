@@ -248,11 +248,18 @@ function bbWarmNote(items, word = "rundą"){
 // Cool-down shown like the warm-up, after the workout.
 const coolCard = (items, date) => `<section class="sec"><h2 class="sec-h">Cool-down</h2><div class="card">${cooldownFor(items, date).map(w => { const b = boardText(w.dose); return `<button class="row cool-row" data-act="how" data-ex="${esc(w.id)}" data-dose="${esc(w.dose)}" aria-label="${esc(w.name)}: jak zrobić">${boardRow(b.r, w.name, b.rest)}${CHEV}</button>`; }).join("")}</div></section>`;
 // How to do a cool-down move: steps, where to feel it, and a page with a picture.
+// A plain countdown for holds of 20 s or more: one button, Start and Stop.
+function holdTimerHtml(dose){
+  const m = String(dose || "").match(/(\d+)\s*s\b/), sec = m ? +m[1] : 0;
+  if (sec < 20) return "";
+  return `<div class="hold-timer" data-sec="${sec}"><span class="ht-time" aria-live="off">${mmss(sec)}</span><button class="btn ht-btn" data-act="hold-timer">Start</button></div>`;
+}
 function howSheetHtml(id, dose){
   const ex = EX[id], h = COOL_HOW[id]; if (!ex || !h) return "";
   return `<div class="sheet how-sheet" role="dialog" aria-modal="true" aria-label="${esc(ex.name)}">${SHEET_X}
     <header class="as-head"><h2>${esc(ex.name)}</h2></header>
     <p class="how-meta"><b>${esc(dose || "")}</b><span>${esc(h.feel)}</span></p>
+    ${holdTimerHtml(dose)}
     <img class="how-img" src="img/cool/${id}.jpg" alt="" onerror="this.remove()" width="800" height="503">
     <ol class="how-steps">${h.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>`;
 }

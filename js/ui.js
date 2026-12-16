@@ -100,7 +100,22 @@ function sheetHtml(){
 }
 const SHEET_X = `<button class="icon-btn sheet-x" data-act="close" aria-label="Zamknij"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
 let sheetOut = 0;
+// Hold timer in the how-to sheet. Stops whenever the sheet changes or closes.
+let holdT = null;
+function holdStop(reset){ if (holdT){ clearInterval(holdT.id); holdT = null; } const box = $(".hold-timer"); if (box && reset !== false){ box.classList.remove("on", "end"); box.querySelector(".ht-time").textContent = mmss(+box.dataset.sec); box.querySelector(".ht-btn").textContent = "Start"; } }
+function holdBeep(){ try { const C = window.AudioContext || window.webkitAudioContext, c = holdT && holdT.ctx || new C(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.value = .25; o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .35); } catch(e){} try { navigator.vibrate && navigator.vibrate(300); } catch(e){} }
+function holdToggle(){
+  const box = $(".hold-timer"); if (!box) return;
+  if (holdT){ holdStop(); return; }
+  let ctx = null; try { const C = window.AudioContext || window.webkitAudioContext; ctx = new C(); ctx.resume && ctx.resume(); } catch(e){}
+  const end = Date.now() + +box.dataset.sec * 1000;
+  box.classList.add("on"); box.classList.remove("end"); box.querySelector(".ht-btn").textContent = "Stop";
+  const tick = () => { const left = Math.max(0, Math.ceil((end - Date.now()) / 1000)); const t = box.querySelector(".ht-time"); if (t) t.textContent = mmss(left);
+    if (left <= 0){ holdBeep(); clearInterval(holdT.id); holdT = null; box.classList.remove("on"); box.classList.add("end"); box.querySelector(".ht-btn").textContent = "Jeszcze raz"; } };
+  holdT = {id:setInterval(tick, 250), ctx}; tick();
+}
 function renderSheet(){
+  if (holdT && !(S.sheet && S.sheet.type === "how")) holdStop(false);
   const w = $("#sheet"), was = !w.hidden && !w.dataset.closing;
   if (!S.sheet){ if (!was || calm()){ w.hidden = true; w.innerHTML = ""; delete w.dataset.closing; return; }
     // Closing: the sheet drops and the backdrop fades, then it is cleared.
@@ -324,6 +339,7 @@ document.addEventListener("click", e => {
     case "cat": S.cat = b.dataset.c; S.catGroup = null; go("cat"); break;
     case "area": S.sheet = {type:"area", c:b.dataset.c}; renderSheet(); break;
     case "how": S.sheet = {type:"how", ex:b.dataset.ex, dose:b.dataset.dose}; renderSheet(); break;
+    case "hold-timer": holdToggle(); break;
     case "move": S.sheet = {type:"move", date:b.dataset.date}; renderSheet(); break;
     case "noeq-menu": S.sheet = null; renderSheet(); setNoEq(b.dataset.date, !noEqOn(b.dataset.date)); break;
     case "move-to": S.sheet = null; renderSheet(); moveDay(b.dataset.from, b.dataset.to); break;
