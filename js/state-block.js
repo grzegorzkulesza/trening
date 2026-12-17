@@ -66,7 +66,7 @@ const BLOCK = {id:"b2", start:"2026-11-13", end:"2027-01-10", off:[], days:{
   "2026-12-14":{type:"heavy", effort:4, min:20, parts:[{fmt:"3-3-3-3-3-3-3 · zapas 2 powtórzeń", items:[["bb-dl","bb70",3]]}]},
   "2026-12-15":{type:"engine", effort:5, min:10, parts:[{fmt:"For time · porównaj z 12.11 (9:20)", items:[["row-2k","bw",2000]]}]},
   "2026-12-16":{type:"workout", effort:3, min:12, parts:[{fmt:"EMOM 12 min · technika, lekko", items:[["hang-power-clean","bb30",3],["pullup-negative","bw",2]]}]},
-  "2026-12-17":{type:"workout", effort:3, min:17, parts:[{fmt:"4 rounds for time, or not", items:[["row-m","bw",500],["air-squat","bw",20],["v-up","bw",12]]}]},
+  "2026-12-17":{type:"cond", effort:3, min:17, parts:[{fmt:"4 rounds for time, or not", items:[["row-m","bw",500],["air-squat","bw",20],["v-up","bw",12]]}]},
   "2026-12-18":{type:"workout", effort:3, min:12, parts:[{fmt:"AMRAP 12 min", items:[["bb-push-press","bb30",5],["@push","bw",5],["box-jump","bw",10]]}]},
   // W2: back squat 15-10-5, short sharp rows, Heavy @ HR for the press, light swings on 24.12, 25.12 to move to the weekend.
   "2026-12-21":{type:"heavy", effort:4, min:15, parts:[{fmt:"15-10-5 · każda seria ciężej, 5 na ok. 60 kg", items:[["bb-back-squat","bb40",15]]}]},
