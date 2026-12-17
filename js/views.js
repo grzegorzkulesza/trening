@@ -186,7 +186,7 @@ function sessTime(s){
   if (s.dur) return mmss(s.dur);
   const t = scoreType(s), sc = s.score || {};
   if (t){
-    if ((t.k === "fortime" || t.k === "ftornot") && sc.time) return mmss(sc.time);
+    if ((t.k === "fortime" || t.k === "ftornot" || t.k === "nft") && sc.time) return mmss(sc.time);
     if (t.k === "intervals" && scoreMode(s) === "total" && sc.total) return mmss(sc.total);
     if (t.k === "amrap") return t.min + " min";
     if (t.k === "deathby" && sc.rounds != null) return (sc.rounds + (sc.reps ? 1 : 0)) + " min";
@@ -315,7 +315,7 @@ function scoreCard(s){
   if (t.k === "amrap") body = head("Wynik", "AMRAP " + t.min + " min") + `<div class="lab-ms">${num("rounds", "rounds", 2)}<b>+</b>${num("reps", "reps", 3)}</div>`;
   else if (t.k === "deathby") body = head("Wynik", esc(s.block.parts[0].fmt)) + `<div class="lab-ms">${num("rounds", "rounds", 2)}<b>+</b>${num("reps", /calor/i.test(s.block.parts[0].fmt) ? "cal" : "reps", 2)}</div>`;
   else if (t.k === "fortime") body = head("Czas", "Bez Warm-up") + tim("time");
-  else if (t.k === "ftornot") body = `<label class="lab-row"><span>Na czas<small>Bez Warm-up</small></span><input type="checkbox" class="sw" data-scft="1" ${sc.ft ? "checked" : ""} aria-label="Na czas"></label>` + (sc.ft ? tim("time") : "");
+  else if (t.k === "ftornot" || t.k === "nft") body = `<label class="lab-row"><span>Na czas<small>Bez Warm-up</small></span><input type="checkbox" class="sw" data-scft="1" ${sc.ft ? "checked" : ""} aria-label="Na czas"></label>` + (sc.ft ? tim("time") : "");
   else if (t.k === "intervals"){
     const tot = scoreMode(s) === "total";
     const mode = `<div class="choices sc-mode" style="grid-template-columns:1fr 1fr"><button class="choice ${tot ? "on" : ""}" data-act="sc-mode" data-v="total"><b>Łączny czas</b></button><button class="choice ${tot ? "" : "on"}" data-act="sc-mode" data-v="split"><b>Każda część</b></button></div>`;

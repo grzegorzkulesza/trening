@@ -39,7 +39,7 @@ const finRow = f => f ? `<section class="sec"><h2 class="sec-h">Finisher</h2><di
 const BLOCK_TITLE = {heavy:"Heavy", hr:"Heavy @ HR", engine:"Engine", cond:"Conditioning", workout:"Workout"};
 const BLOCK_SUB = {heavy:"Heavy", hr:"Heavy @ HR", engine:"Engine", cond:"Lekko", workout:"Workout"};
 // Block 1 13.11–13.12, block 2 14.12–10.01 (Pat's method: one main piece a day, mostly 8–20 min). Holidays in `off` are rest days.
-const BLOCK = {id:"b2", start:"2026-11-13", end:"2027-01-10", off:["2027-01-01","2027-01-06"], days:{
+const BLOCK = {id:"b2", start:"2026-11-13", end:"2027-01-10", off:[], days:{
   // Start the day after the Row 2000 m test: legs and heart rate rest, upper body and midline work.
   "2026-11-13":{type:"workout", effort:3, min:15, parts:[{fmt:"AMRAP 15 min", items:[["kb-clean-press","kb16",5],["ring-row-box","bw",8],["@core","bw",12]]}]},
   "2026-11-16":{type:"heavy", effort:4, min:20, parts:[{fmt:"5-5-5-5-5", items:[["bb-back-squat","bb40",5]]}]},
@@ -79,9 +79,11 @@ const BLOCK = {id:"b2", start:"2026-11-13", end:"2027-01-10", off:["2027-01-01",
   "2026-12-29":{type:"workout", effort:3, min:15, parts:[{fmt:"AMRAP 15 min", items:[["double-under","bw",30],["@push","bw",5],["situp","bw",10]]}]},
   "2026-12-30":{type:"workout", effort:4, min:9, parts:[{fmt:"21-15-9 for time, or not", items:[["hang-power-clean","bb30",21],["burpee","bw",21]]}]},
   "2026-12-31":{type:"engine", effort:3, min:30, parts:[{fmt:"Steady · na dystans", items:[["row-steady","bw",30]]}]},
-  // W4 (1.01 and 6.01 off): Power Clean from the floor, legs + press + pull triplet, 5 × 500 m, deadlift Heavy @ HR.
+  "2027-01-01":{type:"workout", effort:3, min:12, parts:[{fmt:"EMOM 12 min", items:[["bb-strict-press","bb30",5],["ring-row","bw",6]]}]},
+  // W4: Power Clean from the floor, legs + press + pull triplet, 5 × 500 m, deadlift Heavy @ HR.
   "2027-01-04":{type:"heavy", effort:3, min:18, parts:[{fmt:"3-3-3-3-3-3-3 · technika przed ciężarem", items:[["power-clean","bb40",3]]}]},
   "2027-01-05":{type:"workout", effort:3, min:15, parts:[{fmt:"5 rounds for time", items:[["bss","kb8",5],["bb-push-press","bb30",7],["pullup-negative","bw",3]]}]},
+  "2027-01-06":{type:"workout", effort:3, min:15, parts:[{fmt:"AMRAP 15 min", items:[["double-under","bw",30],["box-jump","bw",10],["v-up","bw",10]]}]},
   "2027-01-07":{type:"engine", effort:4, min:18, parts:[{fmt:"5 × 500 m · przerwa 2:00", items:[["row-m","bw",500]]}]},
   "2027-01-08":{type:"hr", effort:4, min:17, parts:[{fmt:"3 intervals for time · przerwa 3:00", items:[["bb-dl","bb70",10],["row-m","bw",500]]}]}
 }};
@@ -135,7 +137,7 @@ function scoreType(s){
   if (!s || !s.block) return null;
   const ks = s.block.parts.map(p => fmtKind(p.fmt)), k = ks[0];
   if (ks.length > 1 && ks.every(x => x.k === "part")) return {k:"intervals", n:ks.length};
-  return ["amrap", "deathby", "fortime", "ftornot", "intervals", "steady"].includes(k.k) ? k : null;
+  return ["amrap", "deathby", "fortime", "ftornot", "nft", "intervals", "steady"].includes(k.k) ? k : null;
 }
 // Multi-part and interval days: one total time (start to finish) by default for "Część" days, piece by piece for intervals.
 const scoreMode = s => { const sc = s.score || {}; if (sc.mode) return sc.mode; return s.block && s.block.parts.every(p => fmtKind(p.fmt).k === "part") ? "total" : "split"; };
@@ -145,7 +147,7 @@ function scoreOk(s){
   if (t.k === "amrap") return sc.rounds != null;
   if (t.k === "deathby") return sc.rounds != null;
   if (t.k === "fortime") return sc.time != null;
-  if (t.k === "ftornot") return !sc.ft || sc.time != null;
+  if (t.k === "ftornot" || t.k === "nft") return !sc.ft || sc.time != null;
   return true;
 }
 function scoreText(s){
@@ -153,7 +155,7 @@ function scoreText(s){
   if (!t) return "";
   if (t.k === "amrap") return sc.rounds != null ? roundsText(sc.rounds) + (sc.reps ? " + " + sc.reps : "") : "";
   if (t.k === "deathby") return sc.rounds != null ? roundsText(sc.rounds) + (sc.reps ? " + " + sc.reps + (/calor/i.test(s.block.parts[0].fmt) ? " cal" : "") : "") : "";
-  if (t.k === "fortime" || t.k === "ftornot") return sc.time ? mmss(sc.time) : "";
+  if (t.k === "fortime" || t.k === "ftornot" || t.k === "nft") return sc.time ? mmss(sc.time) : "";
   if (t.k === "intervals" && scoreMode(s) === "total") return sc.total ? mmss(sc.total) + " łącznie" : "";
   if (t.k === "intervals") return [...Array(t.n)].map((_, i) => sc["t" + i]).filter(Boolean).map(mmss).join(" · ");
   if (t.k === "steady") return sc.dist ? sc.dist + " m" : "";
@@ -167,7 +169,7 @@ function scoreBrief(s){
   if (t.k === "amrap") return sc.rounds != null ? sc.rounds + " pełnych rund + " + (sc.reps || 0) + " powtórzeń w " + t.min + " min" + partialText(s, sc.reps) : none;
   if (t.k === "deathby"){ if (sc.rounds == null) return none; const n = sc.rounds, x = sc.reps || 0;
     return n + " pełnych rund (runda = minuta, runda n to n powtórzeń)" + (x ? ", w rundzie " + (n + 1) + " zrobił " + x : "") + "; łącznie " + (n * (n + 1) / 2 + x); }
-  if (t.k === "fortime" || t.k === "ftornot") return sc.time ? "czas " + mmss(sc.time) + " (bez Warm-up)" : "bez mierzenia czasu";
+  if (t.k === "fortime" || t.k === "ftornot" || t.k === "nft") return sc.time ? "czas " + mmss(sc.time) + " (bez Warm-up)" : "bez mierzenia czasu";
   if (t.k === "intervals" && scoreMode(s) === "total") return sc.total ? "łączny czas wszystkich części " + mmss(sc.total) + " od startu do końca, razem z tym, co robił między częściami (przerwy z planu są orientacyjne, mógł ich nie robić)" : none;
   if (t.k === "intervals"){ const ts = [...Array(t.n)].map((_, i) => sc["t" + i] ? mmss(sc["t" + i]) : "—"); return ts.some(x => x !== "—") ? "czasy odcinków: " + ts.join(", ") : none; }
   if (t.k === "steady") return sc.dist ? "dystans " + sc.dist + " m" : none;

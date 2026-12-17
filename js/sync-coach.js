@@ -59,7 +59,7 @@ function fillScore(s, w, pm){
   let ch = false; const set = (k, v) => { if (v != null && sc[k] == null){ sc[k] = v; ch = true; } };
   w = w && typeof w === "object" ? w : {};
   if (t.k === "amrap" || t.k === "deathby"){ set("rounds", int(w.rounds, 99)); if (w.rounds != null) set("reps", int(w.reps, 999) || 0); }
-  if (t.k === "fortime" || t.k === "ftornot"){ const v = sec(w.time); if (v){ set("time", v); if (t.k === "ftornot" && sc.time === v) sc.ft = true; } }
+  if (t.k === "fortime" || t.k === "ftornot" || t.k === "nft"){ const v = sec(w.time); if (v){ set("time", v); if ((t.k === "ftornot" || t.k === "nft") && sc.time === v) sc.ft = true; } }
   if (t.k === "intervals"){ const ts = Array.isArray(w.times) ? w.times.map(sec) : [], cardio = (s.items || []).every(it => /^cond-/.test(exOf(it.ex).pattern));
     const parts = cardio && pm && pm.parts && pm.parts.length === t.n ? pm.parts.map(p => p.time) : [];
     for (let i = 0; i < t.n; i++) set("t" + i, ts[i] || parts[i] || null); }
