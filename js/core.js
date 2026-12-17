@@ -333,7 +333,7 @@ function warmupFor(items){
   add(eqOk("rower") ? {name:"Row", dose:"2 min"} : {name:"Jumping Jacks", dose:"× 40"});
   const kbOf = it => LOADS[it.load] && /^kb/.test(it.load) ? it.load : eqOk("kb16") ? "kb16" : eqOk("kb8") ? "kb8" : null;
   const kbDl = it => { const k = kbOf(it); return k ? {name:"KB Deadlift", dose:LOADS[k].label + " × 5"} : {name:"Hip Hinge", dose:"× 8"}; };
-  const squatPrep = () => eqOk("kb8") ? {name:"Goblet Squat", dose:"8 kg × 5 · 2 s na dole"} : {name:"Air Squat", dose:"× 8 · 2 s na dole"};
+  const squatPrep = () => eqOk("kb8") ? {name:"Goblet Squat", dose:"8 kg × 5 · tempo 0-2-0"} : {name:"Air Squat", dose:"× 8 · tempo 0-2-0"};
   const half = it => Math.max(3, Math.ceil(it.reps / 2));
   const same = x => ({name:x.ex.name, dose:x.ex.side ? (x.ex.tag ? x.ex.tag + " · " : "") + repTxt(x.ex, half(x.it)) : (x.ex.tag ? x.ex.tag + " " : "") + "× " + shownReps(x.ex, half(x.it))});
   for (const x of exs){
@@ -351,7 +351,7 @@ function warmupFor(items){
       if (/^kb-/.test(ex.id)){ add(kbDl(it)); add({name:ex.name, dose:ex.side ? (eqOk("kb8") ? "8 kg · " : "") + repTxt(ex, 3) : (eqOk("kb8") ? "8 kg " : "") + "× " + shownReps(ex, 3)}); }
       else { if (eqOk("broom")) add({name:"PVC Pass-through", dose:"× 10"}); add(same(x)); }
     }
-    else if (p === "squat") add(it.load === "bw" ? {name:ex.name, dose:"× " + half(it) + " · 2 s na dole"} : squatPrep());
+    else if (p === "squat") add(it.load === "bw" ? {name:ex.name, dose:"× " + half(it) + " · tempo 0-2-0"} : squatPrep());
     else if (p === "lunge") add(it.load === "bw" ? same(x) : squatPrep());
     else if (p === "hpull") add(/ring/.test(ex.id) ? same(x) : eqOk("pullbar") ? {name:"Scapular Pull-up", dose:"× 5"} : same(x));
     else if (p === "hpush") add(same(x));

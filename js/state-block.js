@@ -99,8 +99,8 @@ const noEqOn = date => !!(S.profile.noeq || {})[date];
 function noEqDay(b){
   const heavy = b.type === "heavy" || b.type === "hr", upper = heavy && (EX[b.parts[0].items[0][0]] || {}).pattern === "vpush";
   const parts = b.type === "engine" ? [{fmt:"Death by Burpees", items:[["burpee","bw",1]]}]
-    : heavy && upper ? [{fmt:"5 rounds · 3 s w dół", items:[["@push","bw",5]]}, {fmt:"Potem EMOM 8 min", items:[["superman","bw",12]]}]
-    : heavy ? [{fmt:"5 rounds · 3 s w dół", items:[["lunge","bw",10],["glute-bridge","bw",15]]}]
+    : heavy && upper ? [{fmt:"5 rounds · tempo 3-0-1", items:[["@push","bw",5]]}, {fmt:"Potem EMOM 8 min", items:[["superman","bw",12]]}]
+    : heavy ? [{fmt:"5 rounds · tempo 3-0-1", items:[["lunge","bw",10],["glute-bridge","bw",15]]}]
     : b.type === "cond" ? [{fmt:"4 rounds for time, or not", items:[["air-squat","bw",20],["@push","bw",6],["situp","bw",15],["plank","bw",30]]}]
     : [{fmt:"AMRAP 15 min", items:[["air-squat","bw",10],["@push","bw",5],["lunge","bw",10],["situp","bw",10]]}];
   return {...b, parts, noeq:true, min:b.type === "engine" ? null : b.type === "cond" || upper ? 20 : 15};
