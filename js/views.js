@@ -263,7 +263,7 @@ function howSheetHtml(id, dose){
     <img class="how-img" src="img/cool/${id}.jpg" alt="" onerror="this.remove()" width="800" height="503">
     <ol class="how-steps">${h.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>`;
 }
-const warmCard = items => !warmupFor(items).length ? "" : `<section class="sec"><h2 class="sec-h">Warm-up</h2><div class="card">${warmupFor(items).map(w => { const b = boardText(w.dose); return `<div class="row">${boardRow(b.r, w.name, b.rest)}</div>`; }).join("")}</div></section>`;
+const warmCard = items => { const W = warmupFor(items); return !W.length ? "" : `<section class="sec"><h2 class="sec-h">Warm-up${W.rounds ? ` · ${W.rounds} rundy, bez czasu` : W.note ? " · " + esc(W.note) : ""}</h2><div class="card">${W.map(w => { const b = boardText(w.dose); return `<div class="row">${boardRow(b.r, w.name, b.rest)}</div>`; }).join("")}</div>${W.after ? `<p class="hint">${esc(W.after)}</p>` : ""}</section>`; };
 function planScreen(date, kind){
   const b = blockFor(date, kind);
   if (b){ const its = blockItems(date);

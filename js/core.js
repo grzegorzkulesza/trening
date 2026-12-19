@@ -314,6 +314,9 @@ function cooldownFor(items, date){
     return {id:ex.id, name:ex.name, dose:(ex.timed ? (ex.side ? "2 × " : "") + r + " s" : (ex.side ? "2 × " + r : "× " + r)) + (ex.hold ? " · " + ex.hold : "")};
   });
 }
+// Warm-up after Pat Sherwood (Linchpin, BTWB 09–12.2026): 2 rounds, not for time, about 5 min. Each round: a minute of
+// engine with rising pace, activation of the areas the day loads, then every movement of the day light (empty bar).
+// Engine days build the pace in steps (60 → 70 → 80 %) with a couple of drills. After a barbell warm-up: build-up sets to the working load.
 function warmupFor(items){
   const out = [], seen = new Set(), add = w => { if (w && !seen.has(w.name)){ seen.add(w.name); out.push(w); } };
   const exs = (items || []).map(it => ({it, ex:exOf(it.ex)})).filter(x => x.ex.id !== "?");
@@ -321,42 +324,43 @@ function warmupFor(items){
   if (!exs.length) return out;
   if (exs.every(cardio)){
     if (exs.some(x => x.ex.minutes || x.ex.test)) return out;
-    if (exs.some(x => /^run/.test(x.ex.id))) return [{name:"Easy Run", dose:"5 min"}, {name:"Leg Swing", dose:"× 20"}, {name:"Strides", dose:"3 × 20 s"}];
-    return [{name:"Row", dose:"4 min"}, {name:"Row Sprint", dose:"3 × 10 s"}];
+    if (exs.some(x => /^run/.test(x.ex.id))) { const r = [{name:"Easy Run", dose:"3 min"}, {name:"High Knees", dose:"20 m"}, {name:"Butt Kicks", dose:"20 m"}, {name:"Walking Lunge", dose:"× 10"}, {name:"Strides", dose:"3 × 100 m, coraz szybciej"}]; r.note = "Bez czasu, ok. 6 min"; return r; }
+    const r = [{name:"Row", dose:"2 min, łatwo"}, {name:"Air Squat", dose:"× 10"}, {name:"Row", dose:"1 min, mocniej"}, {name:"Hip Hinge", dose:"× 8"}, {name:"Row Sprint", dose:"3 × 10 s"}];
+    r.note = "Bez czasu, ok. 5 min"; return r;
   }
-  // No equipment: only the floor, so Jumping Jacks and an easy half set of each move of the day.
+  const half = it => Math.max(3, Math.min(6, Math.ceil(it.reps / 2)));
+  // No equipment: only the floor.
   if ((items || []).every(it => /^n\d/.test(it.key || ""))){
-    add({name:"Jumping Jacks", dose:"× 40"});
-    exs.forEach(x => add({name:x.ex.name, dose:x.ex.timed ? Math.max(10, Math.round(x.it.reps / 2)) + " s" : (x.ex.side ? repTxt(x.ex, Math.max(2, Math.ceil(x.it.reps / 4))) : "× " + Math.max(3, Math.ceil(x.it.reps / 2)))}));
-    return out;
+    add({name:"Jumping Jacks", dose:"× 30"}); add({name:"Inchworm Push-up", dose:"× 3"});
+    exs.forEach(x => add({name:x.ex.name, dose:x.ex.timed ? Math.max(10, Math.round(x.it.reps / 3)) + " s" : (x.ex.side ? repTxt(x.ex, Math.max(2, Math.ceil(x.it.reps / 4))) : "× " + half(x.it))}));
+    out.rounds = 2; return out;
   }
-  add(eqOk("rower") ? {name:"Row", dose:"2 min"} : {name:"Jumping Jacks", dose:"× 40"});
-  const kbOf = it => LOADS[it.load] && /^kb/.test(it.load) ? it.load : eqOk("kb16") ? "kb16" : eqOk("kb8") ? "kb8" : null;
-  const kbDl = it => { const k = kbOf(it); return k ? {name:"KB Deadlift", dose:LOADS[k].label + " × 5"} : {name:"Hip Hinge", dose:"× 8"}; };
-  const squatPrep = () => eqOk("kb8") ? {name:"Goblet Squat", dose:"8 kg × 5 · tempo 0-2-0"} : {name:"Air Squat", dose:"× 8 · tempo 0-2-0"};
-  const half = it => Math.max(3, Math.ceil(it.reps / 2));
-  const same = x => ({name:x.ex.name, dose:x.ex.side ? (x.ex.tag ? x.ex.tag + " · " : "") + repTxt(x.ex, half(x.it)) : (x.ex.tag ? x.ex.tag + " " : "") + "× " + shownReps(x.ex, half(x.it))});
+  const P = new Set(exs.map(x => x.ex.pattern)), has = (...ps) => ps.some(p => P.has(p));
+  add(eqOk("rower") ? {name:"Row", dose:"1 min, coraz szybciej"} : {name:"Jumping Jacks", dose:"30 s"});
+  // Activation, one or two moves per area the day loads.
+  if (has("squat", "lunge", "hinge", "plyo")) add(eqOk("bands") ? {name:"Banded Lateral Walk", dose:"20 s"} : {name:"Glute Bridge", dose:"× 10"});
+  if (has("hinge")) add(eqOk("broom") ? {name:"PVC Good Morning", dose:"× 8"} : {name:"Hip Hinge", dose:"× 8"});
+  if (has("squat", "hinge") && exs.some(x => x.ex.bb)) add({name:"Glute Bridge", dose:"× 10"});
+  if (has("squat", "lunge")) add({name:"Air Squat", dose:"× 8 · tempo 0-2-0"});
+  if (has("vpush", "hpull") && eqOk("broom")) add({name:"PVC Pass-through", dose:"× 5"});
+  if (has("hpull", "vpush") && eqOk("bands")) add({name:"Band Pull-apart", dose:"× 5"});
+  if (has("hpull") && eqOk("pullbar")) add({name:"Scapular Pull-up", dose:"× 5"});
+  if (has("hpush")) add({name:"Inchworm Push-up", dose:"× 3"});
+  if (has("core")) add({name:"Hollow Rock", dose:"× 10"});
+  if (has("plyo")) add({name:"Box Step-up", dose:"× 8"});
+  if (has("rope") && eqOk("rope")) add({name:"Single Under", dose:"30 s"});
+  // Then every movement of the day, light.
+  let bar = false;
   for (const x of exs){
     const {it, ex} = x, p = ex.pattern;
-    if (cardio(x) || p === "carry" || p === "shoulder") continue;
-    if (ex.bb){
-      if (p === "squat") add(squatPrep());
-      if (p === "hinge") add(eqOk("broom") ? {name:"PVC Hip Hinge", dose:"× 8"} : kbDl(it));
-      if (p === "vpush" && eqOk("broom")) add({name:"PVC Pass-through", dose:"× 10"});
-      const kg = LOADS[it.load] && LOADS[it.load].bb || BAR;
-      // Classic heavy day (Pat Sherwood): general warm-up only with the empty bar; the build-up sets to the working load come after it and are not written out.
-      add({name:ex.name, dose:plKg(it.heavy ? BAR : Math.max(BAR, Math.round(kg / 2 / 2.5) * 2.5)) + " kg × 5"});
-    } else if (p === "hinge"){ add(kbDl(it)); if (it.load !== "bw" && !/dl$/.test(ex.id)) add({name:ex.name, dose:ex.side ? LOADS[it.load].label + " · " + repTxt(ex, 3) : LOADS[it.load].label + " × " + shownReps(ex, 5)}); }
-    else if (p === "vpush"){
-      if (/^kb-/.test(ex.id)){ add(kbDl(it)); add({name:ex.name, dose:ex.side ? (eqOk("kb8") ? "8 kg · " : "") + repTxt(ex, 3) : (eqOk("kb8") ? "8 kg " : "") + "× " + shownReps(ex, 3)}); }
-      else { if (eqOk("broom")) add({name:"PVC Pass-through", dose:"× 10"}); add(same(x)); }
-    }
-    else if (p === "squat") add(it.load === "bw" ? {name:ex.name, dose:"× " + half(it) + " · tempo 0-2-0"} : squatPrep());
-    else if (p === "lunge") add(it.load === "bw" ? same(x) : squatPrep());
-    else if (p === "hpull") add(/ring/.test(ex.id) ? same(x) : eqOk("pullbar") ? {name:"Scapular Pull-up", dose:"× 5"} : same(x));
-    else if (p === "hpush") add(same(x));
-    else if (p === "core") add({name:"Hollow Hold", dose:"4 × 5 s"});
+    if (cardio(x) || p === "carry" || p === "shoulder" || p === "rope") continue;
+    if (ex.bb){ bar = true; if (/clean/.test(ex.id)) add({name:"Hang Muscle Clean", dose:"20 kg × 3"}); add({name:ex.name, dose:"20 kg × 5"}); }
+    else if (it.load !== "bw" && LOADS[it.load]){ const k = /^kb/.test(it.load) && eqOk("kb8") ? "8 kg" : LOADS[it.load].label; add({name:ex.name, dose:ex.side ? k + " · " + repTxt(ex, 3) : k + " × " + shownReps(ex, 5)}); }
+    else if (p === "hpull" && !/ring/.test(ex.id)) add({name:"Ring Row", dose:"× 5"});
+    else add({name:ex.name, dose:ex.side ? repTxt(ex, Math.max(2, Math.ceil(it.reps / 4))) : ex.timed ? Math.max(10, Math.round(it.reps / 3)) + " s" : "× " + half(it)});
   }
+  out.rounds = 2;
+  if (bar && exs.some(x => x.it.heavy || x.ex.bb)) out.after = "Potem serie dochodzące do ciężaru roboczego.";
   return out;
 }
 
