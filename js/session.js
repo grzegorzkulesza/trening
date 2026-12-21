@@ -37,7 +37,14 @@ function rxHtml(s){
   if (s.kind === "mobility") return "";
   const mod = s.rx === false;
   return `<section class="sec"><h2 class="sec-h">Jak wykonałeś?</h2><div class="choices" style="grid-template-columns:1fr 1fr"><button class="choice ${s.rx === true ? "on" : ""}" data-act="rx" data-v="1" aria-pressed="${s.rx === true}"><b>Rx</b><small>Jak w planie</small></button><button class="choice ${mod ? "on" : ""}" data-act="rx" data-v="0" aria-pressed="${mod}"><b>Modified</b><small>Coś zmieniłem</small></button></div></section>`
-    + (mod ? (s.block ? blockSections(s.block, s.items || [], perfRow, "Wykonane", (pi, p) => partRow(s, pi, p)) : `<section class="sec"><h2 class="sec-h">Wykonane</h2><div class="card">${(s.items || []).map((it, i) => perfRow(it, s.kind === "strength" ? i : null)).join("")}</div></section>`) : "");
+    + (mod ? (s.block ? blockSections(s.block, s.items || [], perfRow, "Wykonane", (pi, p) => partRow(s, pi, p)) : `<section class="sec"><h2 class="sec-h">Wykonane</h2><div class="card">${(s.items || []).map((it, i) => perfRow(it, s.kind === "strength" ? i : null)).join("")}</div></section>`) : rxPlan(s));
+}
+// Rx (or nothing picked yet): the planned workout, read-only, to check against what he did.
+function rxPlan(s){
+  const plan = (s.items || []).map(it => Object.assign({}, it, {ex:it.planEx, load:it.planLoad, reps:it.planReps, sets:it.planSets || it.sets, swap:null, claudeAt:null}));
+  plan.forEach(it => { const cur = (s.items || []).find(i => i.key === it.key); if (cur && !cur.planSets && cur.part != null && ensureSets(Object.assign({}, s), it)) it.load = it.planLoad; });
+  const row = (it, i) => itemRow(it, i, false, s.date);
+  return s.block ? blockSections(s.block, plan, row, "W planie") : `<section class="sec"><h2 class="sec-h">W planie</h2><div class="card">${plan.map((it, i) => row(it, s.kind === "strength" ? i : null)).join("")}</div></section>`;
 }
 const doneRow = (it, i) => `<div class="row">${i != null ? `<span class="num">${i + 1}</span>` : ""}<span class="main"><span class="name">${esc(exOf(it.ex).name)}</span><span class="sub">${dotHtml(it.load)}${esc(it.sets && it.scheme ? it.scheme.map((n, k) => n + " × " + plKg(LOADS[it.sets[k]] ? LOADS[it.sets[k]].bb : BAR) + " kg").join(" · ") : doseText(it.ex, it.load, it.reps))}</span></span>${itemMod(it) ? `<span class="struck">${esc((it.planEx === it.ex ? "" : exOf(it.planEx).name + " ") + doseText(it.planEx, it.planLoad, it.planReps))}</span>` : ""}</div>`;
 // Estimated duration in minutes. Rough seconds per rep, carries ~1.2 s per metre, a short change between exercises,
