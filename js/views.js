@@ -8,7 +8,7 @@ function itemRow(it, i, tappable, date){
   const changed = it.ex !== it.planEx || it.load !== it.planLoad || it.reps !== it.planReps;
   const byClaude = it.claudeAt ? Date.now() - it.claudeAt < CLAUDE_TAG_DAYS * 86400000 && !changed : sl && sl.claudeAt && Date.now() - sl.claudeAt < CLAUDE_TAG_DAYS * 86400000 && sl.ex === it.ex && sl.load === it.load && sl.reps === it.reps;
   const tag = it.swap ? `<span class="tag">zamiana na dziś</span>` : changed || it.userEdit ? `<span class="tag">zmienione</span>` : byClaude ? `<span class="tag up">od Claude</span>` : "";
-  const b = it.sets && it.scheme ? {r:it.scheme.join("-"), rest:it.sets.map(l => plKg(LOADS[l] ? LOADS[l].bb : BAR)).join(" · ") + " kg"} : boardDose(it.ex, it.load, it.reps), last = lastPerf(it.ex, date || today());
+  const b = it.sets && it.scheme ? {r:setReps(it).join("-"), rest:it.sets.map(l => plKg(LOADS[l] ? LOADS[l].bb : BAR)).join(" · ") + " kg"} : boardDose(it.ex, it.load, it.reps), last = lastPerf(it.ex, date || today());
   // Like Strong's "Previous" column: what he did last time with this exercise.
   const prev = last ? `<span class="prev">ostatnio ${esc(doseText(last.it.ex, last.it.load, last.it.reps))} · ${ddmm(last.date)}</span>` : "";
   const inner = `${boardRow(b.r, ex.name, b.rest, dotHtml(it.load), prev)}${tag}${tappable ? CHEV : ""}`;

@@ -17,16 +17,15 @@ function partRow(s, pi, p){
 }
 // Everything the review is based on; when any of it changes on save, the session is reviewed again.
 const reviewKey = s => JSON.stringify([s.note || "", s.dur || 0, s.score || {}, s.eff ?? null, modsKey(s)]);
-const modsKey = s => JSON.stringify([s.rx, s.pfmt || {}, (s.items || []).map(i => [i.ex, i.load, i.reps, i.sets])]);
-const itemMod = it => it.ex !== it.planEx || it.load !== it.planLoad || it.reps !== it.planReps || !!(it.sets && it.planSets && it.sets.join() !== it.planSets.join());
+const modsKey = s => JSON.stringify([s.rx, s.pfmt || {}, (s.items || []).map(i => [i.ex, i.load, i.reps, i.sets, i.setReps])]);
+const itemMod = it => it.ex !== it.planEx || it.load !== it.planLoad || it.reps !== it.planReps || !!(it.sets && it.planSets && it.sets.join() !== it.planSets.join()) || !!(it.setReps && it.scheme && it.setReps.join() !== it.scheme.join());
 const sessionMod = s => s.rx === false || (s.items || []).some(itemMod) || partsMod(s);
 const partLines = s => !s.block ? [] : s.block.parts.map((p, pi) => { const c = partCount(p.fmt); return c && partMod(s, pi) ? c.label + ": " + partDone(s, pi) + (c.unit ? " " + c.unit : "") + " (plan: " + c.n + (c.unit ? " " + c.unit : "") + "; " + fmtParts(p.fmt).main + ")" : null; }).filter(Boolean);
 const itemLine = it => exOf(it.ex).name + " " + doseText(it.ex, it.load, it.reps) + " (plan: " + exOf(it.planEx).name + " " + doseText(it.planEx, it.planLoad, it.planReps) + ")";
 const modLines = s => partLines(s).concat((s.items || []).filter(itemMod).map(itemLine));
 function perfRow(it, i){
   const cur = typeof current === "function" ? current() : null; if (cur && cur.items && cur.items.includes(it)) ensureSets(cur, it);
-  if (it.sets && it.scheme) return `<div class="row pf-row ${itemMod(it) ? "chg" : ""}" data-pfrow="${it.key}"><span class="main"><span class="name">${esc(exOf(it.ex).name)}</span><span class="plan">${esc(it.scheme.join("-") + ", każda seria ciężej")}</span></span>
-    <span class="pf-in pf-sets">${it.sets.map((l, k) => `<span class="pf-set"><span class="pf-n">${it.scheme[k]} ×</span><label class="pf"><input data-pf="set" data-i="${k}" data-key="${it.key}" inputmode="decimal" autocomplete="off" aria-label="Seria ${k + 1}, ciężar w kg" value="${plKg(LOADS[l] ? LOADS[l].bb : BAR)}" style="width:4ch"><span>kg</span></label></span>`).join("")}</span></div>`;
+  if (it.sets && it.scheme) return `<div class="row pf-row pf-col ${itemMod(it) ? "chg" : ""}" data-pfrow="${it.key}"><span class="main"><span class="name">${esc(exOf(it.ex).name)}</span><span class="plan">${esc(it.scheme.join("-") + ", każda seria ciężej")}</span></span>${setsHtml(it)}</div>`;
   const ex = exOf(it.ex), ls = loadsOf(ex), unit = ex.timed ? "s" : ex.dist || ex.m ? "m" : ex.minutes ? "min" : ex.cal ? "cal" : "";
   const ld = ex.bb ? `<label class="pf"><input data-pf="load" data-key="${it.key}" inputmode="decimal" autocomplete="off" aria-label="Ciężar w kg" value="${LOADS[it.load] && LOADS[it.load].bb != null ? plKg(LOADS[it.load].bb) : ""}" style="width:4ch"><span>kg</span></label>`
     : ls.length > 1 ? `<select class="pf" data-pf="load" data-key="${it.key}" aria-label="Ciężar">${ls.map(l => `<option value="${l}" ${l === it.load ? "selected" : ""}>${esc(LOADS[l].label)}</option>`).join("")}</select>` : "";
@@ -46,7 +45,7 @@ function rxPlan(s){
   const row = (it, i) => itemRow(it, i, false, s.date);
   return s.block ? blockSections(s.block, plan, row, "W planie") : `<section class="sec"><h2 class="sec-h">W planie</h2><div class="card">${plan.map((it, i) => row(it, s.kind === "strength" ? i : null)).join("")}</div></section>`;
 }
-const doneRow = (it, i) => `<div class="row">${i != null ? `<span class="num">${i + 1}</span>` : ""}<span class="main"><span class="name">${esc(exOf(it.ex).name)}</span><span class="sub">${dotHtml(it.load)}${esc(it.sets && it.scheme ? it.scheme.map((n, k) => n + " × " + plKg(LOADS[it.sets[k]] ? LOADS[it.sets[k]].bb : BAR) + " kg").join(" · ") : doseText(it.ex, it.load, it.reps))}</span></span>${itemMod(it) ? `<span class="struck">${esc((it.planEx === it.ex ? "" : exOf(it.planEx).name + " ") + doseText(it.planEx, it.planLoad, it.planReps))}</span>` : ""}</div>`;
+const doneRow = (it, i) => `<div class="row">${i != null ? `<span class="num">${i + 1}</span>` : ""}<span class="main"><span class="name">${esc(exOf(it.ex).name)}</span><span class="sub">${dotHtml(it.load)}${esc(it.sets && it.scheme ? setsText(it) : doseText(it.ex, it.load, it.reps))}</span></span>${itemMod(it) ? `<span class="struck">${esc((it.planEx === it.ex ? "" : exOf(it.planEx).name + " ") + doseText(it.planEx, it.planLoad, it.planReps))}</span>` : ""}</div>`;
 // Estimated duration in minutes. Rough seconds per rep, carries ~1.2 s per metre, a short change between exercises,
 // at most 20 s between rounds, 5 min Warm-up, 2 min barbell warm-up sets. Intervals: 5 min easy before, 4 min after.
 function estSec(it){

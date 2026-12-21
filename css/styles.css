@@ -632,3 +632,15 @@ html .icon-btn.streak-mini,html.skin2 .icon-btn.streak-mini{background:transpare
 .set-row{display:flex;align-items:center;gap:12px;margin:8px 0}.set-n{min-width:52px;font-weight:600;font-size:18px;text-align:right}.set-row .big-step{flex:1}
 .set-row .big-step .v b{font-size:32px;white-space:nowrap}
 .pf-sets{display:flex;flex-direction:column;gap:8px;align-items:flex-end}.pf-set{display:flex;align-items:center;gap:10px}.pf-n{font-weight:600;font-variant-numeric:tabular-nums;min-width:3.2ch;text-align:right}
+.sets{display:flex;flex-direction:column;gap:8px;width:100%}
+.sets .set-row{display:flex;align-items:center;gap:8px;margin:0}
+.set-k{width:16px;color:var(--muted,#888);font-size:13px;font-variant-numeric:tabular-nums}
+.set-x{color:var(--muted,#888)}
+.sm-step{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border-radius:14px;padding:6px;flex:1}
+.sm-step:first-of-type{flex:0 0 auto}
+.sm-step button{width:40px;height:40px;border:0;border-radius:20px;background:var(--chip);font-size:22px;line-height:1}
+.sm-step button:disabled{opacity:.35}
+.sm-step b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;min-width:2ch;text-align:center;padding:0 6px;white-space:nowrap}
+.sm-step b small{font-size:13px;font-weight:500}
+.pf-col{flex-wrap:wrap}.pf-col .sets{margin-top:10px}
+.sm-step:first-of-type b{width:2.6ch;padding:0}

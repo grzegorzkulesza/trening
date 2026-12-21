@@ -99,6 +99,14 @@ function ensureSets(s, it){
   const nums = String(p.fmt).split(" · ")[0].split("-").map(Number); if (nums.length < 2 || new Set(nums).size < 2) return false;
   it.scheme = nums; it.sets = schemeLoads(nums, it.load); it.planSets = it.sets.slice(); it.load = it.planLoad = it.sets.at(-1); return true;
 }
+// Reps actually done in each set (he may do 16 or only 4); the scheme until he changes them.
+const setReps = it => it.setReps || it.scheme;
+const setsText = it => setReps(it).map((n, k) => n + " × " + plKg(LOADS[it.sets[k]] ? LOADS[it.sets[k]].bb : BAR) + " kg").join(" · ");
+// Per-set steppers: reps and the barbell loads he owns, shared by the edit sheet and the result screen.
+function setsHtml(it){
+  return `<div class="sets">${it.sets.map((l, k) => { const i = BB_LOADS.indexOf(l), kg = LOADS[l] ? LOADS[l].bb : BAR, r = setReps(it)[k];
+    return `<div class="set-row"><span class="set-k">${k + 1}</span><div class="sm-step"><button data-act="setrp" data-key="${it.key}" data-i="${k}" data-d="-1" aria-label="Seria ${k + 1}: mniej powtórzeń" ${r <= 1 ? "disabled" : ""}>−</button><b>${r}</b><button data-act="setrp" data-key="${it.key}" data-i="${k}" data-d="1" aria-label="Seria ${k + 1}: więcej powtórzeń">+</button></div><span class="set-x">×</span><div class="sm-step"><button data-act="setbb" data-key="${it.key}" data-i="${k}" data-d="-1" aria-label="Seria ${k + 1}: lżej" ${i <= 0 ? "disabled" : ""}>−</button><b>${plKg(kg)}<small> kg</small></b><button data-act="setbb" data-key="${it.key}" data-i="${k}" data-d="1" aria-label="Seria ${k + 1}: ciężej" ${i >= BB_LOADS.length - 1 ? "disabled" : ""}>+</button></div></div>`; }).join("")}</div>`;
+}
 // Default loads for a changing scheme: the plan's load on the first set, the others scaled by reps (5 after 15 ≈ ×1.5), each a loadable barbell weight.
 function schemeLoads(nums, first){ const kg0 = (LOADS[first] && LOADS[first].bb) || BAR; return nums.map(n => "bb" + bbNear(kg0 * Math.pow(nums[0] / n, 0.37))); }
 const blockDayRaw = date => { const s = srcOf(date); return s ? BLOCK.days[s] || null : null; };
@@ -216,7 +224,7 @@ function blockItems(date){
     if (fmtKind(p.fmt).k === "load") it.heavy = true;   // classic heavy day: warm-up with the empty bar, build-up sets are his own
     // A scheme with changing reps (15-10-5, 2-3-5-10): one load per set, heavier as the reps drop.
     if (it.heavy && exOf(ex).bb){ const nums = String(p.fmt).split(" · ")[0].split("-").map(Number);
-      if (nums.length > 1 && new Set(nums).size > 1){ it.scheme = nums; it.planSets = schemeLoads(nums, l); it.sets = o.sets || it.planSets.slice(); it.load = it.planLoad = it.sets.at(-1); } }
+      if (nums.length > 1 && new Set(nums).size > 1){ it.scheme = nums; it.planSets = schemeLoads(nums, l); it.sets = o.sets || it.planSets.slice(); if (o.setReps) it.setReps = o.setReps; it.load = it.planLoad = it.sets.at(-1); } }
     if (o.at){ it.claudeAt = o.at; it.claudeNote = o.note || ""; }
     if (o.user) it.userEdit = true;   // changed by Grzegorz ahead of the day
     return it;
