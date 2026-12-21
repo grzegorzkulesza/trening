@@ -382,7 +382,7 @@ document.addEventListener("click", e => {
     case "set-variant": { const it = editIt(); if (!it) return; const ex = EX[b.dataset.ex]; if (!ex || ex.id === it.ex) return;
       setItem(s, it, {ex:ex.id, load:fitLoad(ex, loadsOf(ex).includes(it.load) ? it.load : ex.def[0]), reps:ex.def[1]}, true); renderSheet(); render(); break; }
     case "setbb": { const it = editIt(); if (!it || !it.sets) return; const k = +b.dataset.i, sets = it.sets.slice(), i = BB_LOADS.indexOf(sets[k]) + Number(b.dataset.d); if (i < 0 || i >= BB_LOADS.length) return;
-      sets[k] = BB_LOADS[i]; setItem(s, it, {sets, load:sets.at(-1)}); renderSheet(); render(); break; }
+      sets[k] = BB_LOADS[i]; setItem(s, it, {sets, load:sets.reduce((a, l) => LOADS[l].bb > LOADS[a].bb ? l : a)}); renderSheet(); render(); break; }
     case "bbload": { const it = editIt(); if (!it) return; const i = BB_LOADS.indexOf(it.load) + Number(b.dataset.d); if (i < 0 || i >= BB_LOADS.length) return; setItem(s, it, {load:BB_LOADS[i]}); renderSheet(); render(); break; }
     case "set-load": { const it = editIt(); if (!it) return; setItem(s, it, {load:b.dataset.l}); renderSheet(); render(); break; }
     case "reps": { const it = editIt(); if (!it) return; const r = it.reps + Number(b.dataset.d); if (r < 1) return; setItem(s, it, {reps:r}); renderSheet(); render(); break; }
@@ -391,7 +391,7 @@ document.addEventListener("click", e => {
     case "f-reset": { const o = (S.profile.over || {})[S.sheet.date]; if (o){ delete o[S.sheet.key]; if (!Object.keys(o).length) delete S.profile.over[S.sheet.date]; commitProfile(); } renderSheet(); render(); break; }
     case "ex-hist": S.exView = b.dataset.ex; S.exFrom = S.view; S.sheet = null; renderSheet(); go("ex"); break;
     case "sc-mode": { const sc = s.score || (s.score = {}); sc.mode = b.dataset.v; commitSession(s, true); render(); setTimeout(() => tapPop("sc-mode", b.dataset.v), 0); break; }
-    case "rx": { setTimeout(() => tapPop("rx", b.dataset.v), 0); s.rx = b.dataset.v === "1"; if (s.rx){ s.items.forEach(it => Object.assign(it, {ex:it.planEx, load:it.planLoad, reps:it.planReps, swap:null})); s.pfmt = {}; } commitSession(s, true); render(); break; }
+    case "rx": { setTimeout(() => tapPop("rx", b.dataset.v), 0); s.rx = b.dataset.v === "1"; if (s.rx){ s.items.forEach(it => { Object.assign(it, {ex:it.planEx, load:it.planLoad, reps:it.planReps, swap:null}); if (it.planSets) it.sets = it.planSets.slice(); }); s.pfmt = {}; } commitSession(s, true); render(); break; }
     case "pf-swap": S.sheet = {type:"swap", key:b.dataset.key, perf:true}; renderSheet(); break;
     case "pick": {
       const it = editIt(); if (!it) return;
@@ -451,7 +451,11 @@ document.addEventListener("change", e => {
     (s.pfmt || (s.pfmt = {}))[pi] = n; t.value = n; s.rx = false; commitSession(s, true);
     const row = t.closest("[data-pfrowp]"); if (row) row.classList.toggle("chg", partMod(s, pi)); return; }
   if (t.dataset.pf){ const s = current(), it = s.items.find(i => i.key === t.dataset.key); if (!it) return; const ex = exOf(it.ex);
-    if (t.dataset.pf === "load"){
+    if (t.dataset.pf === "set" && it.sets){ const k = +t.dataset.i, kg = parseFloat(String(t.value).replace(",", "."));
+      if (!(kg > 0)){ t.value = plKg(LOADS[it.sets[k]].bb); return; }
+      const sets = it.sets.slice(); sets[k] = BB_LOADS.reduce((a, l) => Math.abs(LOADS[l].bb - kg) < Math.abs(LOADS[a].bb - kg) ? l : a); t.value = plKg(LOADS[sets[k]].bb);
+      it.sets = sets; it.load = sets.reduce((a, l) => LOADS[l].bb > LOADS[a].bb ? l : a); }
+    else if (t.dataset.pf === "load"){
       if (ex.bb){ const kg = parseFloat(String(t.value).replace(",", ".")); if (!(kg > 0)){ t.value = plKg(LOADS[it.load].bb); return; }
         it.load = BB_LOADS.reduce((a, l) => Math.abs(LOADS[l].bb - kg) < Math.abs(LOADS[a].bb - kg) ? l : a); t.value = plKg(LOADS[it.load].bb); }
       else it.load = t.value; }

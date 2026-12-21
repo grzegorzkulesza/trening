@@ -97,7 +97,7 @@ function ensureSets(s, it){
   if (it.sets || !s || !s.block || !exOf(it.ex).bb) return false;
   const p = s.block.parts[it.part || 0]; if (!p || fmtKind(p.fmt).k !== "load") return false;
   const nums = String(p.fmt).split(" · ")[0].split("-").map(Number); if (nums.length < 2 || new Set(nums).size < 2) return false;
-  it.scheme = nums; it.sets = schemeLoads(nums, it.load); it.load = it.sets.at(-1); return true;
+  it.scheme = nums; it.sets = schemeLoads(nums, it.load); it.planSets = it.sets.slice(); it.load = it.planLoad = it.sets.at(-1); return true;
 }
 // Default loads for a changing scheme: the plan's load on the first set, the others scaled by reps (5 after 15 ≈ ×1.5), each a loadable barbell weight.
 function schemeLoads(nums, first){ const kg0 = (LOADS[first] && LOADS[first].bb) || BAR; return nums.map(n => "bb" + bbNear(kg0 * Math.pow(nums[0] / n, 0.37))); }
@@ -216,7 +216,7 @@ function blockItems(date){
     if (fmtKind(p.fmt).k === "load") it.heavy = true;   // classic heavy day: warm-up with the empty bar, build-up sets are his own
     // A scheme with changing reps (15-10-5, 2-3-5-10): one load per set, heavier as the reps drop.
     if (it.heavy && exOf(ex).bb){ const nums = String(p.fmt).split(" · ")[0].split("-").map(Number);
-      if (nums.length > 1 && new Set(nums).size > 1){ it.scheme = nums; it.sets = o.sets || schemeLoads(nums, l); it.load = it.planLoad = it.sets.at(-1); } }
+      if (nums.length > 1 && new Set(nums).size > 1){ it.scheme = nums; it.planSets = schemeLoads(nums, l); it.sets = o.sets || it.planSets.slice(); it.load = it.planLoad = it.sets.at(-1); } }
     if (o.at){ it.claudeAt = o.at; it.claudeNote = o.note || ""; }
     if (o.user) it.userEdit = true;   // changed by Grzegorz ahead of the day
     return it;

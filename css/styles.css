@@ -631,3 +631,4 @@ html .icon-btn.streak-mini,html.skin2 .icon-btn.streak-mini{background:transpare
 .hold-timer{display:flex;align-items:center;gap:16px;margin:14px 0 4px}.ht-time{font-family:var(--cond,"Barlow Condensed"),sans-serif;font-weight:700;font-size:56px;line-height:1;font-variant-numeric:tabular-nums;min-width:120px}.hold-timer .ht-btn{flex:1;margin:0}.hold-timer.on .ht-time{color:var(--accent,#E8572A)}.hold-timer.end .ht-time{color:#2F8A57}
 .set-row{display:flex;align-items:center;gap:12px;margin:8px 0}.set-n{min-width:52px;font-weight:600;font-size:18px;text-align:right}.set-row .big-step{flex:1}
 .set-row .big-step .v b{font-size:32px;white-space:nowrap}
+.pf-sets{display:flex;flex-direction:column;gap:8px;align-items:flex-end}.pf-set{display:flex;align-items:center;gap:10px}.pf-n{font-weight:600;font-variant-numeric:tabular-nums;min-width:3.2ch;text-align:right}
