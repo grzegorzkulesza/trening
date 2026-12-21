@@ -4,6 +4,8 @@ Store.init();
 Sync.init();
 { const data = Store.load(); S.profile = mergeProfile(data.profile); S.sessions = data.sessions || {};
   if (data.profile && Array.isArray(data.profile.slots) && (DEFAULT_SLOTS.some(d => !data.profile.slots.some(x => x.key === d.key)) || (data.profile.mig || 0) < MIG)) commitProfile();
+  // Changing schemes (15-10-5): keep each session's planned set loads in line with the target written in the plan.
+  Object.values(S.sessions).forEach(x => { if (x && x.block && (x.items || []).some(it => it.sets && ensureSets(x, it))) try { Store.saveSession(x); } catch(e){} });
   try { S.reviews = JSON.parse(localStorage.getItem("trening:reviews") || "{}"); } catch(e){ S.reviews = {}; }
   // 11.11: the note says the second round was full Push-ups × 6; the record still had the planned Knee Push-up.
   // 16.11: the review took an invented 60 kg for the logged Back Squat (planned and done: 40 kg) and raised the Deadlift from it.

@@ -18,7 +18,7 @@ function partRow(s, pi, p){
 // Everything the review is based on; when any of it changes on save, the session is reviewed again.
 const reviewKey = s => JSON.stringify([s.note || "", s.dur || 0, s.score || {}, s.eff ?? null, modsKey(s)]);
 const modsKey = s => JSON.stringify([s.rx, s.pfmt || {}, (s.items || []).map(i => [i.ex, i.load, i.reps, i.sets, i.setReps])]);
-const itemMod = it => it.ex !== it.planEx || it.load !== it.planLoad || it.reps !== it.planReps || !!(it.sets && it.planSets && it.sets.join() !== it.planSets.join()) || !!(it.setReps && it.scheme && it.setReps.join() !== it.scheme.join());
+const itemMod = it => it.ex !== it.planEx || it.load !== it.planLoad || it.reps !== it.planReps || !!(it.sets && it.planSets && it.sets.at(-1) !== it.planSets.at(-1)) || !!(it.setReps && it.scheme && it.setReps.join() !== it.scheme.join());
 const sessionMod = s => s.rx === false || (s.items || []).some(itemMod) || partsMod(s);
 const partLines = s => !s.block ? [] : s.block.parts.map((p, pi) => { const c = partCount(p.fmt); return c && partMod(s, pi) ? c.label + ": " + partDone(s, pi) + (c.unit ? " " + c.unit : "") + " (plan: " + c.n + (c.unit ? " " + c.unit : "") + "; " + fmtParts(p.fmt).main + ")" : null; }).filter(Boolean);
 const itemLine = it => exOf(it.ex).name + " " + doseText(it.ex, it.load, it.reps) + " (plan: " + exOf(it.planEx).name + " " + doseText(it.planEx, it.planLoad, it.planReps) + ")";
