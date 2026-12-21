@@ -45,13 +45,15 @@ function sheetHtml(){
         ${(slot && slot.claudeNote || it.claudeNote) && !it.swap ? `<p class="sub">Od Claude: ${esc(slot && slot.claudeNote || it.claudeNote)}</p>` : ""}</header>
       ${variants.length > 1 ? `<section class="sec"><h3 class="sec-h">Variant</h3><div class="chips">${variants.map(id => { const v = EX[id];
         return `<button class="pill ${it.ex === id ? "on" : ""}" data-act="set-variant" data-ex="${id}" aria-pressed="${it.ex === id}">${esc(v.name + (v.tag ? " (" + v.tag + ")" : ""))}</button>`; }).join("")}</div></section>` : ""}
-      ${ex.bb ? (() => { const kg = LOADS[it.load] ? LOADS[it.load].bb : BAR, i = BB_LOADS.indexOf(it.load);
+      ${it.sets && it.scheme ? `<section class="sec"><h3 class="sec-h">Serie</h3>${it.sets.map((l, k) => { const i = BB_LOADS.indexOf(l), kg = LOADS[l] ? LOADS[l].bb : BAR;
+        return `<div class="set-row"><span class="set-n">${it.scheme[k]} ×</span><div class="big-step"><button data-act="setbb" data-i="${k}" data-d="-1" aria-label="Seria ${k + 1} lżej" ${i <= 0 ? "disabled" : ""}>−</button><span class="v"><b>${plKg(kg)} kg</b></span><button data-act="setbb" data-i="${k}" data-d="1" aria-label="Seria ${k + 1} ciężej" ${i >= BB_LOADS.length - 1 ? "disabled" : ""}>+</button></div></div>`; }).join("")}</section>` : ""}
+      ${it.sets && it.scheme ? "" : ex.bb ? (() => { const kg = LOADS[it.load] ? LOADS[it.load].bb : BAR, i = BB_LOADS.indexOf(it.load);
         return `<section class="sec"><h3 class="sec-h">Load</h3><div class="big-step"><button data-act="bbload" data-d="-1" aria-label="Lżej" ${i <= 0 ? "disabled" : ""}>−</button><span class="v"><b>${plKg(kg)} kg</b></span><button data-act="bbload" data-d="1" aria-label="Ciężej" ${i >= BB_LOADS.length - 1 ? "disabled" : ""}>+</button></div></section>`; })()
       : loads.length > 1 ? `<section class="sec"><h3 class="sec-h">Load</h3><div class="choices" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${loads.map(l =>
         `<button class="choice ${it.load === l ? "on" : ""}" style="flex-direction:row;gap:8px" data-act="set-load" data-l="${l}" aria-pressed="${it.load === l}">${dotHtml(l)}${esc(LOADS[l].label)}</button>`).join("")}</div></section>` : ""}
-      <section class="sec"><h3 class="sec-h">${ex.timed || ex.minutes ? "Time" : ex.dist || ex.m ? "Distance" : ex.interval ? "Rounds" : "Reps"}${s.kind === "strength" && !s.block ? " per round" : ""}</h3>
+      ${it.sets && it.scheme ? "" : `<section class="sec"><h3 class="sec-h">${ex.timed || ex.minutes ? "Time" : ex.dist || ex.m ? "Distance" : ex.interval ? "Rounds" : "Reps"}${s.kind === "strength" && !s.block ? " per round" : ""}</h3>
         <label class="big-in">${ex.side ? `<span class="u">2 ×</span>` : ""}<input data-sh="reps" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${ex.dist || ex.m ? "Dystans" : "Powtórzenia"}" value="${ex.side ? it.reps : shownReps(ex, it.reps)}"><span class="u">${ex.timed ? "s" : ex.dist || ex.m ? "m" : ex.minutes ? "min" : ex.cal ? "cal" : ""}</span></label>
-        <p class="big-in-d">${esc(diff)}</p></section>
+        <p class="big-in-d">${esc(diff)}</p></section>`}
       <p class="note">${s.future ? "Zmiana tylko w planie na " + ddmm(s.date) + "." : it.swap || s.block ? "Zmiana tylko na dziś. Plan się nie zmienia." : "Zmiana zostaje w planie na następne treningi."}</p>
       ${s.future && it.userEdit ? `<button class="linkbtn" data-act="f-reset">Przywróć plan</button>` : ""}
       ${lastPerf(it.ex, s.date) ? `<button class="linkbtn" data-act="ex-hist" data-ex="${it.ex}">Historia ćwiczenia</button>` : ""}
@@ -267,7 +269,7 @@ setInterval(() => { if (S.loaded && !document.hidden && S.shownDay && S.shownDay
 /* ---------- actions ---------- */
 function setItem(s, it, patch, variant = false){
   Object.assign(it, patch);
-  if (s.future){ const o = ((S.profile.over ||= {})[s.date] ||= {}); o[it.key] = {ex:it.ex, load:it.load, reps:it.reps, user:true}; commitProfile(); return; }
+  if (s.future){ const o = ((S.profile.over ||= {})[s.date] ||= {}); o[it.key] = {ex:it.ex, load:it.load, reps:it.reps, user:true}; if (it.sets) o[it.key].sets = it.sets; commitProfile(); return; }
   const sl = it.part != null ? null : slotByKey(it.key);
   if (sl && !it.swap){
     if (variant) sl.ex = it.ex;
@@ -375,9 +377,12 @@ document.addEventListener("click", e => {
     case "review": Sync.retryReview(); break;
     case "preview-all": Sync.previewAll(); break;
     case "seen": try { localStorage.setItem("trening:seen-review", b.dataset.id); } catch(e2){} render(); break;
-    case "edit": if (s.status !== "prep") return; S.sheet = {type:"edit", key:b.dataset.key || S.sheet?.key}; renderSheet(); break;
+    case "edit": { if (s.status !== "prep") return; const key = b.dataset.key || S.sheet?.key, it = s.items.find(i => i.key === key); if (it && ensureSets(s, it)) commitSession(s);
+      S.sheet = {type:"edit", key}; renderSheet(); render(); break; }
     case "set-variant": { const it = editIt(); if (!it) return; const ex = EX[b.dataset.ex]; if (!ex || ex.id === it.ex) return;
       setItem(s, it, {ex:ex.id, load:fitLoad(ex, loadsOf(ex).includes(it.load) ? it.load : ex.def[0]), reps:ex.def[1]}, true); renderSheet(); render(); break; }
+    case "setbb": { const it = editIt(); if (!it || !it.sets) return; const k = +b.dataset.i, sets = it.sets.slice(), i = BB_LOADS.indexOf(sets[k]) + Number(b.dataset.d); if (i < 0 || i >= BB_LOADS.length) return;
+      sets[k] = BB_LOADS[i]; setItem(s, it, {sets, load:sets.at(-1)}); renderSheet(); render(); break; }
     case "bbload": { const it = editIt(); if (!it) return; const i = BB_LOADS.indexOf(it.load) + Number(b.dataset.d); if (i < 0 || i >= BB_LOADS.length) return; setItem(s, it, {load:BB_LOADS[i]}); renderSheet(); render(); break; }
     case "set-load": { const it = editIt(); if (!it) return; setItem(s, it, {load:b.dataset.l}); renderSheet(); render(); break; }
     case "reps": { const it = editIt(); if (!it) return; const r = it.reps + Number(b.dataset.d); if (r < 1) return; setItem(s, it, {reps:r}); renderSheet(); render(); break; }

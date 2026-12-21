@@ -92,6 +92,15 @@ const SLOT_EX = {row:"ring-row", vpull:"band-pullup", push:"pushup", core:"abmat
 const movedMap = () => (S.profile && S.profile.moved) || {};
 const movedAway = date => !movedMap()[date] && !!BLOCK.days[date] && Object.values(movedMap()).includes(date);
 const srcOf = date => movedMap()[date] || (movedAway(date) ? null : BLOCK.days[date] ? date : null);
+// A session built before the scheme got its own sets (e.g. today's) gets them when the item is opened.
+function ensureSets(s, it){
+  if (it.sets || !s || !s.block || !exOf(it.ex).bb) return false;
+  const p = s.block.parts[it.part || 0]; if (!p || fmtKind(p.fmt).k !== "load") return false;
+  const nums = String(p.fmt).split(" · ")[0].split("-").map(Number); if (nums.length < 2 || new Set(nums).size < 2) return false;
+  it.scheme = nums; it.sets = schemeLoads(nums, it.load); it.load = it.sets.at(-1); return true;
+}
+// Default loads for a changing scheme: the plan's load on the first set, the others scaled by reps (5 after 15 ≈ ×1.5), each a loadable barbell weight.
+function schemeLoads(nums, first){ const kg0 = (LOADS[first] && LOADS[first].bb) || BAR; return nums.map(n => "bb" + bbNear(kg0 * Math.pow(nums[0] / n, 0.37))); }
 const blockDayRaw = date => { const s = srcOf(date); return s ? BLOCK.days[s] || null : null; };
 const blockOff = date => !movedMap()[date] && ((BLOCK.off || []).includes(date) || movedAway(date));
 // No equipment for a day: same type, effort and time, the floor-only workout of that kind of day (Linchpin s. 49).
@@ -205,6 +214,9 @@ function blockItems(date){
     const it = {key, ex, load:l, reps:r, planEx:ex, planLoad:l, planReps:r, part:pi};
     if (slot) it.slot = slot;
     if (fmtKind(p.fmt).k === "load") it.heavy = true;   // classic heavy day: warm-up with the empty bar, build-up sets are his own
+    // A scheme with changing reps (15-10-5, 2-3-5-10): one load per set, heavier as the reps drop.
+    if (it.heavy && exOf(ex).bb){ const nums = String(p.fmt).split(" · ")[0].split("-").map(Number);
+      if (nums.length > 1 && new Set(nums).size > 1){ it.scheme = nums; it.sets = o.sets || schemeLoads(nums, l); it.load = it.planLoad = it.sets.at(-1); } }
     if (o.at){ it.claudeAt = o.at; it.claudeNote = o.note || ""; }
     if (o.user) it.userEdit = true;   // changed by Grzegorz ahead of the day
     return it;

@@ -8,7 +8,7 @@ function itemRow(it, i, tappable, date){
   const changed = it.ex !== it.planEx || it.load !== it.planLoad || it.reps !== it.planReps;
   const byClaude = it.claudeAt ? Date.now() - it.claudeAt < CLAUDE_TAG_DAYS * 86400000 && !changed : sl && sl.claudeAt && Date.now() - sl.claudeAt < CLAUDE_TAG_DAYS * 86400000 && sl.ex === it.ex && sl.load === it.load && sl.reps === it.reps;
   const tag = it.swap ? `<span class="tag">zamiana na dziś</span>` : changed || it.userEdit ? `<span class="tag">zmienione</span>` : byClaude ? `<span class="tag up">od Claude</span>` : "";
-  const b = boardDose(it.ex, it.load, it.reps), last = lastPerf(it.ex, date || today());
+  const b = it.sets && it.scheme ? {r:it.scheme.join("-"), rest:it.sets.map(l => plKg(LOADS[l] ? LOADS[l].bb : BAR)).join(" · ") + " kg"} : boardDose(it.ex, it.load, it.reps), last = lastPerf(it.ex, date || today());
   // Like Strong's "Previous" column: what he did last time with this exercise.
   const prev = last ? `<span class="prev">ostatnio ${esc(doseText(last.it.ex, last.it.load, last.it.reps))} · ${ddmm(last.date)}</span>` : "";
   const inner = `${boardRow(b.r, ex.name, b.rest, dotHtml(it.load), prev)}${tag}${tappable ? CHEV : ""}`;
@@ -226,7 +226,7 @@ function doneDetails(s){
     : `<section class="sec"><h2 class="sec-h">${(strength ? "Circuit" + (planOfSession(s) ? " " + planOfSession(s) : "") + " · " + roundsText(s.rounds) : cond ? "Conditioning" : "Mobility") + eff}</h2><div class="card">${(s.items || []).map((it, i) => doneRow(it, strength ? i : null)).join("")}${pm5}</div></section>${strength && s.fin ? finRow(s.fin) : ""}`;
   return `<section class="screen"><header class="head"><div style="flex-direction:row;align-items:center;gap:12px"><button class="icon-btn" data-act="go" data-v="${esc(S.detBack || "home")}" aria-label="Wróć">${BACK}</button><h1 class="title" style="font-size:28px">Szczegóły</h1></div></header>
     <p class="kicker" style="margin-top:-8px">${kickerOf(s.kind, s.date, s.block)}</p>
-    ${tr ? finStrip(s) : ""}${done}
+    ${tr ? finStrip(s) : ""}${tr ? warmCard(s.items || []) : ""}${done}${tr ? coolCard(s.items || [], s.date) : ""}
     ${s.note ? `<section class="sec"><h2 class="sec-h">Twoja notatka</h2><div class="verdict"><p>${esc(s.note)}</p></div></section>` : ""}
     <div class="push"><button class="btn plain" data-act="edit-done" data-id="${esc(s.id)}">Popraw notatkę</button></div></section>`;
 }
