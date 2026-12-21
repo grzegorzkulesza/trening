@@ -98,19 +98,28 @@ function ensureSets(s, it){
   const p = s.block.parts[it.part || 0]; if (!p || fmtKind(p.fmt).k !== "load") return false;
   const nums = String(p.fmt).split(" · ")[0].split("-").map(Number); if (nums.length < 2 || new Set(nums).size < 2) return false;
   const tgt = schemeTarget(p.fmt);
-  if (it.sets){   // already has sets: only bring the plan in line with the target written in the description
-    if (!tgt || !it.planSets) return false;
-    const fixed = schemeLoads(nums, it.planSets[0], tgt); if (fixed.join() === it.planSets.join()) return false;
-    if (it.sets.join() === it.planSets.join()) it.sets = fixed.slice();
-    it.planSets = fixed; it.planLoad = fixed.at(-1); if (!it.setReps && it.sets.join() === fixed.join()) it.load = it.planLoad; return true;
+  let changed = false;
+  if (!it.sets){ it.scheme = nums; it.sets = schemeLoads(nums, it.load, tgt); it.planSets = it.sets.slice(); changed = true; }
+  else if (tgt && it.planSets){   // already has sets: bring the plan in line with the target written in the description
+    const fixed = schemeLoads(nums, it.planSets[0], tgt);
+    if (fixed.join() !== it.planSets.join()){ if (it.sets.join() === it.planSets.join()) it.sets = fixed.slice(); it.planSets = fixed; changed = true; }
   }
-  it.scheme = nums; it.sets = schemeLoads(nums, it.load, tgt); it.planSets = it.sets.slice(); it.load = it.planLoad = it.sets.at(-1); return true;
+  if (!it.planSets || !it.scheme) return changed;
+  const now = topSet(it), plan = topSet(it, it.planSets, it.scheme);
+  if (it.load !== now.load || it.reps !== now.reps || it.planLoad !== plan.load || it.planReps !== plan.reps){
+    Object.assign(it, {load:now.load, reps:now.reps, planLoad:plan.load, planReps:plan.reps}); changed = true; }
+  return changed;
 }
 // "15-10-5 · każda seria ciężej, 5 na ok. 60 kg" → 60: the load promised for the last set.
 const schemeTarget = fmt => { const m = String(fmt).match(/na ok\. (\d+(?:[.,]\d+)?) kg/); return m ? parseFloat(m[1].replace(",", ".")) : null; };
 // Reps actually done in each set (he may do 16 or only 4); the scheme until he changes them.
 const setReps = it => it.setReps || it.scheme;
 const setsText = it => setReps(it).map((n, k) => n + " × " + plKg(LOADS[it.sets[k]] ? LOADS[it.sets[k]].bb : BAR) + " kg").join(" · ");
+const setLoadsText = it => it.sets.map(l => plKg(LOADS[l] ? LOADS[l].bb : BAR)).join(" · ") + " kg";
+// load and reps of a scheme item always describe the same set: the heaviest one (the last of equals).
+function topSet(it, sets = it.sets, reps = setReps(it)){ let k = 0; sets.forEach((l, i) => { if (LOADS[l].bb >= LOADS[sets[k]].bb) k = i; }); return {load:sets[k], reps:reps[k]}; }
+const itemDose = it => it.sets && it.scheme ? setsText(it) : doseText(it.ex, it.load, it.reps);
+const planDose = it => it.planSets && it.scheme ? setsText({...it, sets:it.planSets, setReps:null}) : doseText(it.planEx, it.planLoad, it.planReps);
 // Per-set steppers: reps and the barbell loads he owns, shared by the edit sheet and the result screen.
 function setsHtml(it){
   return `<div class="sets">${it.sets.map((l, k) => { const i = BB_LOADS.indexOf(l), kg = LOADS[l] ? LOADS[l].bb : BAR, r = setReps(it)[k];
@@ -234,7 +243,8 @@ function blockItems(date){
     if (fmtKind(p.fmt).k === "load") it.heavy = true;   // classic heavy day: warm-up with the empty bar, build-up sets are his own
     // A scheme with changing reps (15-10-5, 2-3-5-10): one load per set, heavier as the reps drop.
     if (it.heavy && exOf(ex).bb){ const nums = String(p.fmt).split(" · ")[0].split("-").map(Number);
-      if (nums.length > 1 && new Set(nums).size > 1){ it.scheme = nums; it.planSets = schemeLoads(nums, l, schemeTarget(p.fmt)); it.sets = o.sets || it.planSets.slice(); if (o.setReps) it.setReps = o.setReps; it.load = it.planLoad = it.sets.at(-1); } }
+      if (nums.length > 1 && new Set(nums).size > 1){ it.scheme = nums; it.planSets = schemeLoads(nums, l, schemeTarget(p.fmt)); it.sets = o.sets || it.planSets.slice(); if (o.setReps) it.setReps = o.setReps;
+        const now = topSet(it), plan = topSet(it, it.planSets, nums); Object.assign(it, {load:now.load, reps:now.reps, planLoad:plan.load, planReps:plan.reps}); } }
     if (o.at){ it.claudeAt = o.at; it.claudeNote = o.note || ""; }
     if (o.user) it.userEdit = true;   // changed by Grzegorz ahead of the day
     return it;

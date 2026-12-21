@@ -4,7 +4,8 @@
 function partCount(fmt){
   let m;
   if ((m = fmt.match(/^(\d+) rounds?/))) return {n:+m[1], label:"Rundy", unit:""};
-  if ((m = fmt.match(/^(\d+(?:-\d+)+)(?: · .*)?$/))) return {n:m[1].split("-").length, label:"Rundy", unit:""};
+  // A fixed scheme with changing reps (15-10-5) has no round count to edit: each set has its own row instead.
+  if ((m = fmt.match(/^(\d+(?:-\d+)+)(?: · .*)?$/))){ const a = m[1].split("-"); return a.every(x => x === a[0]) ? {n:a.length, label:"Rundy", unit:""} : null; }
   if ((m = fmt.match(/EMOM (\d+) min/))) return {n:+m[1], label:"Rundy", unit:"", emom:true};
   return null;
 }
@@ -18,10 +19,10 @@ function partRow(s, pi, p){
 // Everything the review is based on; when any of it changes on save, the session is reviewed again.
 const reviewKey = s => JSON.stringify([s.note || "", s.dur || 0, s.score || {}, s.eff ?? null, modsKey(s)]);
 const modsKey = s => JSON.stringify([s.rx, s.pfmt || {}, (s.items || []).map(i => [i.ex, i.load, i.reps, i.sets, i.setReps])]);
-const itemMod = it => it.ex !== it.planEx || it.load !== it.planLoad || it.reps !== it.planReps || !!(it.sets && it.planSets && it.sets.at(-1) !== it.planSets.at(-1)) || !!(it.setReps && it.scheme && it.setReps.join() !== it.scheme.join());
+const itemMod = it => it.ex !== it.planEx || it.load !== it.planLoad || it.reps !== it.planReps || !!(it.sets && it.planSets && it.sets.join() !== it.planSets.join()) || !!(it.setReps && it.scheme && it.setReps.join() !== it.scheme.join());
 const sessionMod = s => s.rx === false || (s.items || []).some(itemMod) || partsMod(s);
 const partLines = s => !s.block ? [] : s.block.parts.map((p, pi) => { const c = partCount(p.fmt); return c && partMod(s, pi) ? c.label + ": " + partDone(s, pi) + (c.unit ? " " + c.unit : "") + " (plan: " + c.n + (c.unit ? " " + c.unit : "") + "; " + fmtParts(p.fmt).main + ")" : null; }).filter(Boolean);
-const itemLine = it => exOf(it.ex).name + " " + doseText(it.ex, it.load, it.reps) + " (plan: " + exOf(it.planEx).name + " " + doseText(it.planEx, it.planLoad, it.planReps) + ")";
+const itemLine = it => exOf(it.ex).name + " " + itemDose(it) + " (plan: " + exOf(it.planEx).name + " " + planDose(it) + ")";
 const modLines = s => partLines(s).concat((s.items || []).filter(itemMod).map(itemLine));
 function perfRow(it, i){
   const cur = typeof current === "function" ? current() : null; if (cur && cur.items && cur.items.includes(it)) ensureSets(cur, it);
@@ -40,12 +41,12 @@ function rxHtml(s){
 }
 // Rx (or nothing picked yet): the planned workout, read-only, to check against what he did.
 function rxPlan(s){
-  const plan = (s.items || []).map(it => Object.assign({}, it, {ex:it.planEx, load:it.planLoad, reps:it.planReps, sets:it.planSets || it.sets, swap:null, claudeAt:null}));
+  const plan = (s.items || []).map(it => Object.assign({}, it, {ex:it.planEx, load:it.planLoad, reps:it.planReps, sets:it.planSets || it.sets, setReps:null, swap:null, claudeAt:null}));
   plan.forEach(it => { const cur = (s.items || []).find(i => i.key === it.key); if (cur && !cur.planSets && cur.part != null && ensureSets(Object.assign({}, s), it)) it.load = it.planLoad; });
   const row = (it, i) => itemRow(it, i, false, s.date);
   return s.block ? blockSections(s.block, plan, row, "W planie") : `<section class="sec"><h2 class="sec-h">W planie</h2><div class="card">${plan.map((it, i) => row(it, s.kind === "strength" ? i : null)).join("")}</div></section>`;
 }
-const doneRow = (it, i) => `<div class="row">${i != null ? `<span class="num">${i + 1}</span>` : ""}<span class="main"><span class="name">${esc(exOf(it.ex).name)}</span><span class="sub">${dotHtml(it.load)}${esc(it.sets && it.scheme ? setsText(it) : doseText(it.ex, it.load, it.reps))}</span></span>${itemMod(it) ? `<span class="struck">${esc((it.planEx === it.ex ? "" : exOf(it.planEx).name + " ") + doseText(it.planEx, it.planLoad, it.planReps))}</span>` : ""}</div>`;
+const doneRow = (it, i) => `<div class="row">${i != null ? `<span class="num">${i + 1}</span>` : ""}<span class="main"><span class="name">${esc(exOf(it.ex).name)}</span><span class="sub">${dotHtml(it.load)}${esc(itemDose(it))}</span></span>${itemMod(it) ? `<span class="struck">${esc((it.planEx === it.ex ? "" : exOf(it.planEx).name + " ") + planDose(it))}</span>` : ""}</div>`;
 // Estimated duration in minutes. Rough seconds per rep, carries ~1.2 s per metre, a short change between exercises,
 // at most 20 s between rounds, 5 min Warm-up, 2 min barbell warm-up sets. Intervals: 5 min easy before, 4 min after.
 function estSec(it){
@@ -89,9 +90,9 @@ function dayBoard(date, b, done){
   else if (/^steady/i.test(raw)) f = "Steady " + its[0].reps + " min";
   else if (/^for time/i.test(raw) && its.length === 1) f = exOf(its[0].ex).name;
   if (/^część\s*\d/i.test(raw)) f = b.parts.length + " części";
-  const rows = its.map(it => { const ex = exOf(it.ex), d = boardText(doseText(it.ex, it.load, it.reps));
+  const rows = its.map(it => { const ex = exOf(it.ex), d = it.sets && it.scheme ? {r:it.setReps ? it.setReps.join("-") : "", rest:setLoadsText(it)} : boardText(doseText(it.ex, it.load, it.reps));
     if (!d.r && /^\d+ (m|cal)$/.test(d.rest)){ d.r = d.rest; d.rest = ""; }
-    return `<span class="db-row"><b>${esc(d.r.replace(/ ×$/, ""))}</b><span>${esc(ex.name)}</span>${d.rest ? `<i>${esc(d.rest)}</i>` : ""}</span>`; }).join("");
+    return `<span class="db-row">${it.sets && it.scheme && !d.r ? "" : `<b>${esc(d.r.replace(/ ×$/, ""))}</b>`}<span>${esc(ex.name)}</span>${d.rest ? `<i>${esc(d.rest)}</i>` : ""}</span>`; }).join("");
   return {kick:[BLOCK_SUB[b.type], done ? doneTime(done) : blockTime(b)].filter(Boolean).join(" · "), title:f + (b.parts.length > 1 && !/^część/i.test(raw) ? " +" + (b.parts.length - 1) : ""), rows};
 }
 // The same cards for every day: today they open the plan, a done session opens its details, a future day its plan.

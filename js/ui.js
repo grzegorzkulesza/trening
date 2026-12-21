@@ -385,7 +385,7 @@ document.addEventListener("click", e => {
       if (act === "setbb"){ const i = BB_LOADS.indexOf(sets[k]) + d; if (i < 0 || i >= BB_LOADS.length) return; sets[k] = BB_LOADS[i]; }
       else { if (reps[k] + d < 1) return; reps[k] += d; }
       if (!s.future && s.status !== "prep") s.rx = false;
-      setItem(s, it, {sets, setReps:reps, load:sets.reduce((a, l) => LOADS[l].bb > LOADS[a].bb ? l : a)});
+      setItem(s, it, {sets, setReps:reps, ...topSet(it, sets, reps)});
       if (S.sheet) renderSheet();
       const row = !S.sheet && document.querySelector(`[data-pfrow="${it.key}"]`);
       if (row) row.outerHTML = perfRow(it); else render();
@@ -461,7 +461,7 @@ document.addEventListener("change", e => {
     if (t.dataset.pf === "set" && it.sets){ const k = +t.dataset.i, kg = parseFloat(String(t.value).replace(",", "."));
       if (!(kg > 0)){ t.value = plKg(LOADS[it.sets[k]].bb); return; }
       const sets = it.sets.slice(); sets[k] = BB_LOADS.reduce((a, l) => Math.abs(LOADS[l].bb - kg) < Math.abs(LOADS[a].bb - kg) ? l : a); t.value = plKg(LOADS[sets[k]].bb);
-      it.sets = sets; it.load = sets.reduce((a, l) => LOADS[l].bb > LOADS[a].bb ? l : a); }
+      it.sets = sets; Object.assign(it, topSet(it)); }
     else if (t.dataset.pf === "load"){
       if (ex.bb){ const kg = parseFloat(String(t.value).replace(",", ".")); if (!(kg > 0)){ t.value = plKg(LOADS[it.load].bb); return; }
         it.load = BB_LOADS.reduce((a, l) => Math.abs(LOADS[l].bb - kg) < Math.abs(LOADS[a].bb - kg) ? l : a); t.value = plKg(LOADS[it.load].bb); }

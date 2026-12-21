@@ -98,12 +98,12 @@ const Coach = {
   allowedText(group){ return JSON.stringify(this.allowed(group), (k, v) => Array.isArray(v) && v.length > 8 && v.every(x => LOADS[x] && LOADS[x].bb) ? v.slice(0, 6).join(", ") + " … " + v[v.length - 1] + " (co 5 kg i każdy +3 kg)" : v); },
   brief: x => ({data:x.date, rodzaj:kindLabel(x.kind), typ:x.block ? BLOCK_TITLE[x.block.type] : undefined, format:x.block ? x.block.parts.map(p => p.fmt).join(" | ") : undefined, planowanyWysilek:x.block ? x.block.effort + " (" + EFF_TXT[x.block.effort] + ")" : undefined,
     plan:x.kind === "strength" && !x.block ? planOfSession(x) || undefined : undefined, rundy:x.block ? undefined : x.rounds, finisher:x.fin ? "EMOM " + x.fin.min + " rund: " + exOf(x.fin.ex).name + " " + finDose(x.fin) : undefined, wykonanie:x.kind !== "mobility" ? (sessionMod(x) ? "Modified" : "Rx") : undefined, zmianyWzgledemPlanu:x.kind !== "mobility" && modLines(x).length ? modLines(x) : undefined, notatka:x.note || "", wynik:x.block ? scoreBrief(x) : undefined, czas:!x.block && x.dur ? mmss(x.dur) : !x.block && x.timed === false && x.kind === "strength" ? "nie mierzony" : undefined, wysilek:effOf(x) ? effOf(x) + " (" + EFF_TXT[effOf(x)] + ")" : undefined, czasTrwania:x.block ? blockTime(x.block) || "do pierwszej niezrobionej minuty" : undefined, szacunek:!x.block && x.kind === "strength" ? estMin("strength", x.items || [], x.rounds, x.fin) + " min" : undefined,
-    pm5:x.pm5 ? pm5Text(x.pm5) + (x.pm5.parts && x.pm5.parts.length ? " | odcinki: " + x.pm5.parts.map(pm5Text).join("; ") : "") : undefined, cwiczenia:(x.items || []).map(it => ({key:it.key, ex:it.ex, nazwa:exOf(it.ex).name, dawka:it.sets && it.scheme ? setsText(it) : doseText(it.ex, it.load, it.reps), plan:it.planEx && (it.planEx !== it.ex || it.planLoad !== it.load || it.planReps !== it.reps) ? exOf(it.planEx).name + " " + doseText(it.planEx, it.planLoad, it.planReps) : undefined, zamianaNaDzis:it.swap ? true : undefined}))}),
+    pm5:x.pm5 ? pm5Text(x.pm5) + (x.pm5.parts && x.pm5.parts.length ? " | odcinki: " + x.pm5.parts.map(pm5Text).join("; ") : "") : undefined, cwiczenia:(x.items || []).map(it => ({key:it.key, ex:it.ex, nazwa:exOf(it.ex).name, dawka:itemDose(it), plan:it.planEx && (it.planEx !== it.ex || it.planLoad !== it.load || it.planReps !== it.reps) ? exOf(it.planEx).name + " " + planDose(it) : undefined, zamianaNaDzis:it.swap ? true : undefined}))}),
   upcoming(s){
     const out = [];
     for (let i = 1; i <= 14; i++){ const date = addDays(s.date, i), b = blockDay(date); if (!b) continue;
       out.push({data:date, dzien:DAYS[parseYmd(date).getDay()], rodzaj:kindLabel(blockKind(b)), typ:BLOCK_TITLE[b.type], planowanyWysilek:b.effort + " (" + EFF_TXT[b.effort] + ")", format:b.parts.map(p => p.fmt).join(" | "),
-        pozycje:blockItems(date).map(it => ({key:it.key, ex:it.ex, nazwa:exOf(it.ex).name, load:it.load, reps:shownReps(exOf(it.ex), it.reps), dawka:doseText(it.ex, it.load, it.reps), slot:it.slot, zmienionePrzezGrzegorza:it.userEdit || undefined}))}); }
+        pozycje:blockItems(date).map(it => ({key:it.key, ex:it.ex, nazwa:exOf(it.ex).name, load:it.load, reps:shownReps(exOf(it.ex), it.reps), dawka:itemDose(it), slot:it.slot, zmienionePrzezGrzegorza:it.userEdit || undefined}))}); }
     return out;
   },
   promptBlock(s, earlier, photo){
@@ -245,7 +245,7 @@ const Sync = {
   saveQ(){ try { localStorage.setItem(KEY_Q, JSON.stringify([...this.q])); } catch(e){} },
   queue(id){ if (!this.url) return; this.q.add(id); this.saveQ(); clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 1500); },
   row(x){
-    return {session:x, items:(x.items || []).map(it => exOf(it.ex).name + " " + doseText(it.ex, it.load, it.reps) + (it.swap ? " [zamiast " + exOf(it.swap.from).name + "]" : "")).join("; ")};
+    return {session:x, items:(x.items || []).map(it => exOf(it.ex).name + " " + itemDose(it) + (it.swap ? " [zamiast " + exOf(it.swap.from).name + "]" : "")).join("; ")};
   },
   async flush(){
     if (!this.url || this.busy || !this.q.size || !navigator.onLine) return;
