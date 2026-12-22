@@ -91,8 +91,11 @@ const BLOCK = {id:"b2", start:"2026-11-13", end:"2027-01-10", off:[], days:{
 const SLOT_EX = {row:"ring-row", vpull:"band-pullup", push:"pushup", core:"abmat-situp"};
 // Moved days (profile.moved = {target date: original date}): the plan of the original day is done on the target day.
 const movedMap = () => (S.profile && S.profile.moved) || {};
-const movedAway = date => !movedMap()[date] && !!BLOCK.days[date] && Object.values(movedMap()).includes(date);
-const srcOf = date => movedMap()[date] || (movedAway(date) ? null : BLOCK.days[date] ? date : null);
+// A week accepted from the planner replaces the fixed block for that whole week.
+const planWeek = date => { const p = S.profile && S.profile.plan; return p && p.weeks && p.weeks[ymd(mondayOf(date))] ? p : null; };
+const planDay = date => { const p = planWeek(date); return (p ? p.days[date] : BLOCK.days[date]) || null; };
+const movedAway = date => !movedMap()[date] && !!planDay(date) && Object.values(movedMap()).includes(date);
+const srcOf = date => movedMap()[date] || (movedAway(date) ? null : planDay(date) ? date : null);
 // A session built before the scheme got its own sets (e.g. today's) gets them when the item is opened.
 function ensureSets(s, it){
   if (!s || !s.block || !exOf(it.ex).bb) return false;
@@ -129,8 +132,8 @@ function setsHtml(it){
 // Loads for a changing scheme: from the first set's load up to the target written in the plan (or ≈ by reps without one).
 function schemeLoads(nums, first, tgt){ const kg0 = (LOADS[first] && LOADS[first].bb) || BAR, last = nums.at(-1);
   return nums.map((n, i) => "bb" + bbNear(i === nums.length - 1 && tgt ? tgt : tgt ? kg0 * Math.pow(tgt / kg0, Math.log(nums[0] / n) / Math.log(nums[0] / last)) : kg0 * Math.pow(nums[0] / n, 0.37))); }
-const blockDayRaw = date => { const s = srcOf(date); return s ? BLOCK.days[s] || null : null; };
-const blockOff = date => !movedMap()[date] && ((BLOCK.off || []).includes(date) || movedAway(date));
+const blockDayRaw = date => { const s = srcOf(date); return s ? planDay(s) : null; };
+const blockOff = date => !movedMap()[date] && ((BLOCK.off || []).includes(date) || movedAway(date) || (!!planWeek(date) && !planDay(date)));
 // No equipment for a day: same type, effort and time, the floor-only workout of that kind of day (Linchpin s. 49).
 const noEqOn = date => !!(S.profile.noeq || {})[date];
 function noEqDay(b){

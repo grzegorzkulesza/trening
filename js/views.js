@@ -91,7 +91,7 @@ function dayPageHtml(sel){
 // now = planned today and not done yet, off = nothing planned, fut = still ahead.
 function streakWeeks(n){
   const t = today(), done = new Set(trainedSessions().map(x => x.date)), mon = mondayOf(t, 1 - n);
-  const planned = d => d >= BLOCK.start && !blockOff(d) && (S.profile.schedule.includes(parseYmd(d).getDay()) || (S.profile.condSchedule || []).includes(parseYmd(d).getDay()));
+  const planned = d => planWeek(d) ? !!blockDayRaw(d) : d >= BLOCK.start && !blockOff(d) && (S.profile.schedule.includes(parseYmd(d).getDay()) || (S.profile.condSchedule || []).includes(parseYmd(d).getDay()));
   return [...Array(n)].map((_, w) => [...Array(7)].map((_, i) => { const x = new Date(mon); x.setDate(x.getDate() + w * 7 + i); const d = ymd(x);
     return {d, c:done.has(d) ? "on" : d > t ? "fut" : d === t ? (planned(d) ? "now" : "off") : planned(d) ? "miss" : "off"}; }));
 }
@@ -118,7 +118,7 @@ function renderHome(){
   return `<section class="screen">${head}
     ${S.syncErr ? `<p class="banner">${esc(S.syncErr)}</p>` : ""}
     ${weekStripHtml()}
-    <div class="day-body"><div class="day-track"><div class="day-page">${dayPageHtml(sel)}</div></div></div></section>`;
+    <div class="day-body"><div class="day-track"><div class="day-page">${dayPageHtml(sel)}</div></div></div>${planCard()}</section>`;
 }
 function reviewBlock(s, r){
   if (S.reviewing === s.id) return `<section class="verdict"><div class="wait"><i></i><p class="t" style="margin:0">Claude ocenia trening…</p></div><p>Czyta notatkę i sprawdza plan. Zwykle trwa to do minuty.</p></section>`;

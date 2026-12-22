@@ -17,7 +17,7 @@ Sync.init();
 S.loaded = true;
 document.body.classList.remove("loading");
 render();
-Sync.pull().then(changed => { if (changed && ["home", "prep", "detail", "plan", "progress"].includes(S.view)) render(); });
+Sync.pull().then(changed => { Planner.auto(); if (changed && ["home", "prep", "detail", "plan", "progress"].includes(S.view)) render(); });
 // New version check: an installed iPhone app often resumes instead of restarting, so look for a newer index.html
 // whenever the app comes back to the screen, and reload if it is safe (not while writing a note or waiting for a review).
 let lastVersionCheck = 0;
@@ -30,7 +30,7 @@ async function checkForUpdate(){
     if (m && m[1] !== APP_VERSION && S.view !== "note" && !S.sheet && !S.reviewing) location.reload();
   } catch(e){}
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden) checkForUpdate(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden){ checkForUpdate(); Planner.auto(); } });
 setTimeout(checkForUpdate, 3000);
 // Screen stays on while the app is open; the browser drops the lock when the app goes to the background.
 // iOS may refuse the lock without a tap, so it is asked for again on every tap (click/touchend count as a user gesture, pointerdown does not).

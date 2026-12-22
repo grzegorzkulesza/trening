@@ -354,6 +354,7 @@ const Sync = {
     clearTimeout(timer); this.busy = false; S.reviewing = null; redraw();
     if (got && !relay) { await this.pull(); redraw(); }
     else if (this.q.size) await this.flush();
+    if (got) Planner.auto();
   },
   // Preview: the current prompt run on an already reviewed session. Nothing is applied, saved or synced.
   async preview(id){

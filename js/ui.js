@@ -136,7 +136,7 @@ function renderSheet(){
 function render(){
   const v = S.view;
   const html = !S.loaded || v === "home" ? renderHome() : v === "note" ? renderNote() : v === "detail" ? (S.sessions[S.detail?.id] ? doneScreen(S.sessions[S.detail.id]) : renderHome()) : v === "plan" ? planScreen(S.detail.date, S.detail.kind) : v === "progress" ? renderProgress() : v === "cat" ? renderCat() : v === "ex" ? renderExHistory() : v === "coverage" ? renderCoverage()
-    : v === "settings" ? renderSettings() : v === "anim" ? renderAnimLab() : v === "donedet" ? (S.sessions[S.detId] ? doneDetails(S.sessions[S.detId]) : renderHome()) : renderPrep();
+    : v === "settings" ? renderSettings() : v === "week" ? renderWeek() : v === "anim" ? renderAnimLab() : v === "donedet" ? (S.sessions[S.detId] ? doneDetails(S.sessions[S.detId]) : renderHome()) : renderPrep();
   $("#app").innerHTML = html;
   S.shownDay = today();
   fitDayTitle();
@@ -204,7 +204,7 @@ function fitDayTitle(){
 }
 window.addEventListener("resize", fitDayTitle);
 // Screens have a depth; going deeper slides the new screen in from the right over the old one, going back slides the old one away (like the back swipe).
-const DEPTH = {coverage:1, anim:2, donedet:2, home:0, prep:1, detail:1, plan:1, settings:1, progress:1, note:2, cat:2, ex:2};
+const DEPTH = {coverage:1, anim:2, donedet:2, home:0, prep:1, detail:1, plan:1, settings:1, week:2, progress:1, note:2, cat:2, ex:2};
 let noAnim = false;
 // J5: the save button springs into a circle, the tick draws, a ring ripples out, then the action runs.
 function saveMorph(b, then){
@@ -413,6 +413,10 @@ document.addEventListener("click", e => {
     case "mic": { S.micHint = true; render(); const t = $("#sessionNote"); if (t) t.focus(); break; }
     case "mday": { const d = Number(b.dataset.d), sc = S.profile.mobSchedule || [0,1,2,3,4,5,6]; S.profile.mobSchedule = sc.includes(d) ? sc.filter(x => x !== d) : [...sc, d].sort(); commitProfile(); render(); break; }
     case "cday": { const d = Number(b.dataset.d), sc = S.profile.condSchedule || []; S.profile.condSchedule = sc.includes(d) ? sc.filter(x => x !== d) : [...sc, d].sort(); commitProfile(); render(); break; }
+    case "tday": { const d = Number(b.dataset.d), sc = trainDays(); const nx = sc.includes(d) ? sc.filter(x => x !== d) : [...sc, d].sort(); if (!nx.length) return; S.profile.trainDays = nx; commitProfile(); render(); break; }
+    case "plan-make": Planner.generate(nextMonday()); break;
+    case "plan-redo": Planner.generate(nextMonday(), (S.planNote || "").trim()); break;
+    case "plan-accept": Planner.accept(); go("home"); break;
     case "day": { const d = Number(b.dataset.d), sc = S.profile.schedule; S.profile.schedule = sc.includes(d) ? sc.filter(x => x !== d) : [...sc, d].sort(); commitProfile(); render(); break; }
     case "backup": backup(b); break;
     case "sync-on": {
@@ -662,3 +666,5 @@ function undoDone(id){
   ["score", "photoLost"].forEach(k => delete s[k]); delete S.reviews[id]; setPhoto(id, null);
   commitSession(s); S.justDone = null; S.cheerCard = null; S.notice = "Wynik usunięty. Trening wrócił do planu."; go("home");
 }
+
+document.addEventListener("input", e => { if (e.target && e.target.id === "planNote") S.planNote = e.target.value; });
