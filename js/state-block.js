@@ -138,12 +138,15 @@ const blockOff = date => !movedMap()[date] && ((BLOCK.off || []).includes(date) 
 const noEqOn = date => !!(S.profile.noeq || {})[date];
 function noEqDay(b){
   const heavy = b.type === "heavy" || b.type === "hr", upper = heavy && (EX[b.parts[0].items[0][0]] || {}).pattern === "vpush";
+  // A day that spares the legs stays that way on the floor too.
+  const legs = b.parts.some(p => p.items.some(([id]) => /squat|lunge|bss|thruster|clean|box-jump/.test(id)));
   const parts = b.type === "engine" ? [{fmt:"Death by Burpees", items:[["burpee","bw",1]]}]
     : heavy && upper ? [{fmt:"5 rounds · tempo 3-0-1", items:[["@push","bw",5]]}, {fmt:"Potem EMOM 8 min", items:[["superman","bw",12]]}]
     : heavy ? [{fmt:"5 rounds · tempo 3-0-1", items:[["lunge","bw",10],["glute-bridge","bw",15]]}]
+    : !legs ? [{fmt:"AMRAP " + (b.min || 15) + " min", items:[["@push","bw",5],["superman","bw",12],["situp","bw",12],["plank","bw",30]]}]
     : b.type === "cond" ? [{fmt:"4 rounds for time, or not", items:[["air-squat","bw",20],["@push","bw",6],["situp","bw",15],["plank","bw",30]]}]
     : [{fmt:"AMRAP 15 min", items:[["air-squat","bw",10],["@push","bw",5],["lunge","bw",10],["situp","bw",10]]}];
-  return {...b, parts, noeq:true, min:b.type === "engine" ? null : b.type === "cond" || upper ? 20 : 15};
+  return {...b, parts, noeq:true, min:b.type === "engine" ? null : !legs && !heavy ? b.min || 15 : b.type === "cond" || upper ? 20 : 15};
 }
 const blockDay = date => { const b = blockDayRaw(date); return b && noEqOn(date) ? noEqDay(b) : b; };
 const blockKind = b => b.type === "engine" || b.type === "cond" ? "cond" : "strength";
