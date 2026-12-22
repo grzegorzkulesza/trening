@@ -71,7 +71,8 @@ const BLOCK = {id:"b2", start:"2026-11-13", end:"2027-01-10", off:[], days:{
   // W2: back squat 15-10-5, short sharp rows, Heavy @ HR for the press, light swings on 24.12, 25.12 to move to the weekend.
   "2026-12-21":{type:"heavy", effort:4, min:15, parts:[{fmt:"15-10-5 · każda seria ciężej, 5 na ok. 60 kg", items:[["bb-back-squat","bb40",15]]}]},
   "2026-12-22":{type:"engine", effort:4, min:18, parts:[{fmt:"10 × 250 m · przerwa 1:00", items:[["row-m","bw",250]]}]},
-  "2026-12-23":{type:"hr", effort:4, min:18, parts:[{fmt:"7 rounds for time", items:[["row-m","bw",200],["bb-push-press","bb35",7],["v-up","bw",14],["ring-row","bw",7]]}]},
+  // 23.12 changed on 22.12: legs rest after squat (21) and row (22). rev: earlier per-item changes for this date no longer apply.
+  "2026-12-23":{type:"workout", rev:1, effort:3, min:14, parts:[{fmt:"5 rounds for time", items:[["bb-push-press","bb35",7],["ring-row","bw",10],["v-up","bw",14]]}]},
   "2026-12-24":{type:"workout", effort:3, min:12, parts:[{fmt:"3 rounds for time, or not", items:[["row-m","bw",500],["kb-swing","kb20",15],["hollow-rock","bw",15]]}]},
   "2026-12-25":{type:"workout", effort:3, min:14, parts:[{fmt:"AMRAP 14 min", items:[["pullup-negative","bw",2],["lunge","bw",5],["burpee","bw",8]]}]},
   // W3: front squat doubles, double unders + push couplet, first Hang Power Clean metcon, long row on 31.12.
@@ -236,7 +237,7 @@ function blockItems(date){
   const b = blockDay(date); if (!b) return [];
   const over = (S.profile.over || {})[date] || {};
   return b.parts.flatMap((p, pi) => p.items.map(([id, load, reps], i) => {
-    const key = (b.noeq ? "n" : "p") + pi + "-" + i, slot = id[0] === "@" ? id.slice(1) : null, o = over[key] || {};
+    const key = (b.noeq ? "n" : "p") + (b.rev ? b.rev + "." : "") + pi + "-" + i, slot = id[0] === "@" ? id.slice(1) : null, o = over[key] || {};
     const ex = o.ex || (slot ? (slotByKey(slot) || {}).ex || SLOT_EX[slot] : id), l = fitLoad(exOf(ex), o.load || load), r = o.reps || reps;
     const it = {key, ex, load:l, reps:r, planEx:ex, planLoad:l, planReps:r, part:pi};
     if (slot) it.slot = slot;
