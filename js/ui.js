@@ -414,8 +414,8 @@ document.addEventListener("click", e => {
     case "mday": { const d = Number(b.dataset.d), sc = S.profile.mobSchedule || [0,1,2,3,4,5,6]; S.profile.mobSchedule = sc.includes(d) ? sc.filter(x => x !== d) : [...sc, d].sort(); commitProfile(); render(); break; }
     case "cday": { const d = Number(b.dataset.d), sc = S.profile.condSchedule || []; S.profile.condSchedule = sc.includes(d) ? sc.filter(x => x !== d) : [...sc, d].sort(); commitProfile(); render(); break; }
     case "tday": { const d = Number(b.dataset.d), sc = trainDays(); const nx = sc.includes(d) ? sc.filter(x => x !== d) : [...sc, d].sort(); if (!nx.length) return; S.profile.trainDays = nx; commitProfile(); render(); break; }
-    case "plan-make": Planner.generate(nextMonday()); break;
-    case "plan-redo": Planner.generate(nextMonday(), (S.planNote || "").trim()); break;
+    case "plan-make": Planner.generate(weekTarget()); break;
+    case "plan-redo": Planner.generate(weekTarget(), (S.planNote || "").trim()); break;
     case "plan-accept": Planner.accept(); go("home"); break;
     case "day": { const d = Number(b.dataset.d), sc = S.profile.schedule; S.profile.schedule = sc.includes(d) ? sc.filter(x => x !== d) : [...sc, d].sort(); commitProfile(); render(); break; }
     case "backup": backup(b); break;
