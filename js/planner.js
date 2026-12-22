@@ -1,6 +1,6 @@
 "use strict";
 /* ---------- planner: Claude programs the next week in Pat Sherwood's way, fitted to Grzegorz ----------
-   The week is a draft until he accepts it; accepted days live in profile.plan and replace the fixed block for that week. */
+   The coach decides: the days go into profile.plan and replace the fixed block for that week. */
 const PLAN_DAYS_DEFAULT = [1, 2, 3, 4, 5];
 const trainDays = () => Array.isArray(S.profile.trainDays) && S.profile.trainDays.length ? S.profile.trainDays : PLAN_DAYS_DEFAULT;
 const nextMonday = () => ymd(mondayOf(today(), 1));
@@ -106,21 +106,21 @@ Każda pozycja to [id, kod ciężaru, reps].`;
     const missing = want.filter(d => !days[d]); if (missing.length) throw new Error("brakuje dni: " + missing.map(ddmm).join(", "));
     return {mon, days, summary:String(out.summary || "").slice(0, 600), at:Date.now()};
   },
-  async generate(mon, comment, auto){
+  async generate(mon, comment){
     if (S.planning) return;
     if (!Sync.url){ S.planErr = "Najpierw połącz arkusz Google w ustawieniach."; render(); return; }
     if (!planDates(mon).length) return;
     S.planning = true; S.planErr = null; render();
     const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 280000);
     try {
-      const prev = comment ? planDraftFor(mon) || (planAccepted(mon) ? {days:Object.fromEntries(Object.entries(S.profile.plan.days).filter(([d]) => ymd(mondayOf(d)) === mon))} : null) : null;
+      const prev = comment && planAccepted(mon) ? {days:Object.fromEntries(Object.entries(S.profile.plan.days).filter(([d]) => ymd(mondayOf(d)) === mon))} : null;
       const res = await fetch(Sync.url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, signal:ctrl.signal,
         body:JSON.stringify({sessions:[], claude:{prompt:this.prompt(mon, comment, prev), effort:"medium", model:COACH_MODEL}})});
       const j = await res.json();
       if (!j.ok || !j.claude || j.claude.error) throw new Error((j.claude && j.claude.error) || j.error || "brak odpowiedzi");
       const out = Coach.parse(j.claude.text); if (!out) throw new Error("nieczytelna odpowiedź (" + (j.claude.stop || "?") + ")");
       S.profile.planDraft = this.read(out, mon); S.planNote = ""; commitProfile();
-      if (auto && everPlanned()) this.accept();   // only the very first week waits for a yes
+      this.accept();   // the coach decides: the week goes straight in
     } catch(e){ S.planErr = e.name === "AbortError" ? "Układanie trwa za długo. Spróbuj jeszcze raz." : "Nie udało się ułożyć tygodnia: " + e.message; }
     clearTimeout(timer); S.planning = false; render();
   },
@@ -128,40 +128,38 @@ Każda pozycja to [id, kod ciężaru, reps].`;
     const dr = S.profile.planDraft; if (!dr) return;
     const plan = S.profile.plan || {days:{}, weeks:{}};
     const old = addDays(today(), -42);
-    Object.keys(plan.weeks).filter(m => m < old).forEach(m => { delete plan.weeks[m]; for (let i = 0; i < 7; i++) delete plan.days[addDays(m, i)]; });
+    Object.keys(plan.weeks).filter(m => m < old).forEach(m => { delete plan.weeks[m]; if (plan.summaries) delete plan.summaries[m]; for (let i = 0; i < 7; i++) delete plan.days[addDays(m, i)]; });
     for (let i = 0; i < 7; i++){ const d = addDays(dr.mon, i); if (d >= today() && !(S.sessions[d] && S.sessions[d].status === "done")){ delete plan.days[d]; if (S.profile.over) delete S.profile.over[d]; if (S.profile.moved) delete S.profile.moved[d]; } }
     Object.entries(dr.days).forEach(([d, b]) => { plan.days[d] = {...b, rev:dr.at.toString(36)}; });
-    plan.weeks[dr.mon] = dr.at; S.profile.plan = plan; S.profile.planDraft = null; commitProfile();
+    plan.weeks[dr.mon] = dr.at; plan.summaries = plan.summaries || {}; plan.summaries[dr.mon] = dr.summary; S.profile.plan = plan; S.profile.planDraft = null; commitProfile();
   },
   // Runs whenever the app opens or syncs: no tapping. After a failure it waits half an hour before trying again.
   auto(){
     const t = today(), w = parseYmd(t).getDay(), mon = weekTarget();
     const due = !everPlanned() || mon <= t || w === 6 || w === 0 || (w === 5 && S.sessions[t] && S.sessions[t].status === "done");
-    if (!due || !Sync.url || planAccepted(mon) || planDraftFor(mon) || S.planning) return;
+    const waiting = planDraftFor(mon); if (waiting && !S.planning){ this.accept(); render(); return; }
+    if (!due || !Sync.url || planAccepted(mon) || S.planning) return;
     try { if (Date.now() - +localStorage.getItem("trening:plan-auto") < 1800000) return; localStorage.setItem("trening:plan-auto", Date.now()); } catch(e){}
-    this.generate(mon, "", true);
+    this.generate(mon);
   }
 };
 
-// Home: shown while a plan is being made or waits, and from Friday as the way to look at next week.
+// Home: from Friday (and before the first plan) the way to look at the coming week.
 function planCard(){
   const mon = weekTarget(), w = parseYmd(today()).getDay(), ready = planAccepted(mon);
-  if (!(S.planning || planDraftFor(mon) || S.planErr || !everPlanned() || w === 5 || w === 6 || w === 0)) return "";
-  const sub = S.planning ? "Układam, to potrwa chwilę…" : planDraftFor(mon) ? "Czeka na twoją akceptację" : ready ? "Gotowy" : S.planErr ? "Nie udało się ułożyć" : Sync.url ? "Ułoży się sam" : "Połącz arkusz w ustawieniach";
+  if (!(S.planning || S.planErr || !everPlanned() || w === 5 || w === 6 || w === 0)) return "";
+  const sub = S.planning ? "Układam, to potrwa chwilę…" : ready ? "Gotowy" : S.planErr ? "Nie udało się ułożyć" : Sync.url ? "Ułoży się sam" : "Połącz arkusz w ustawieniach";
   return `<section class="sec"><div class="card"><button class="row" data-act="go" data-v="week" style="min-height:64px"><span class="main"><span class="name">Tydzień od ${ddmm(mon)}</span><span class="sub">${sub}</span></span>${CHEV}</button></div></section>`;
 }
 function renderWeek(){
-  const mon = weekTarget(), dr = planDraftFor(mon);
+  const mon = weekTarget(), plan = S.profile.plan || {};
   const day = ([d, b]) => `<section class="sec"><h2 class="sec-h">${esc(DAYS[parseYmd(d).getDay()])} ${ddmm(d)} · ${esc(BLOCK_TITLE[b.type])}${b.min ? " · " + b.min + " min" : ""}</h2><div class="card wp">
     ${b.parts.map(p => `<p class="wp-f">${esc(p.fmt)}</p>${p.items.map(([id, load, reps]) => `<p class="wp-i">${esc(EX[id].name)} <span>${esc(doseText(id, load, reps))}</span></p>`).join("")}`).join("")}
     <p class="wp-why">${esc(b.why)}</p></div></section>`;
   const body = S.planning ? `<p class="note">Układam tydzień. To może potrwać kilka minut, nie zamykaj aplikacji.</p>`
-    : dr ? `<p class="note">${esc(dr.summary)}</p>${Object.entries(dr.days).sort().map(day).join("")}
-      <section class="sec"><button class="btn" data-act="plan-accept">Akceptuj tydzień</button>
-        <textarea class="input" id="planNote" rows="3" placeholder="Co zmienić?" aria-label="Uwagi do planu">${esc(S.planNote || "")}</textarea>
+    : planAccepted(mon) ? `<p class="note">${esc((plan.summaries || {})[mon] || "")}</p>${Object.entries(plan.days).filter(([d]) => ymd(mondayOf(d)) === mon).sort().map(day).join("")}
+      <section class="sec"><textarea class="input" id="planNote" rows="3" placeholder="Uwaga dla trenera" aria-label="Uwaga dla trenera">${esc(S.planNote || "")}</textarea>
         <button class="btn outline" data-act="plan-redo">Ułóż ponownie</button></section>`
-    : planAccepted(mon) ? `<p class="note">Tydzień zaakceptowany. Widzisz go w kalendarzu na ekranie Start.</p>
-      <section class="sec"><textarea class="input" id="planNote" rows="3" placeholder="Co zmienić?" aria-label="Uwagi do planu">${esc(S.planNote || "")}</textarea><button class="btn outline" data-act="plan-redo">Ułóż ponownie</button></section>`
-    : `<p class="note">Trener ułoży go z twoich poziomów i ostatnich treningów.</p><section class="sec"><button class="btn" data-act="plan-make">Ułóż tydzień</button></section>`;
+    : `<p class="note">Trener ułoży go sam z twoich poziomów i ostatnich treningów.</p><section class="sec"><button class="btn outline" data-act="plan-make">Ułóż teraz</button></section>`;
   return `<section class="screen">${backHead("Tydzień od " + ddmm(mon))}${S.planErr ? `<p class="banner">${esc(S.planErr)}</p>` : ""}${body}</section>`;
 }
