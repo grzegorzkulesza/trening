@@ -347,7 +347,7 @@ function warmupFor(items){
   if (has("hpull", "vpush") && eqOk("bands")) add({name:"Band Pull-apart", dose:"× 5"});
   if (has("hpull") && eqOk("pullbar")) add({name:"Scapular Pull-up", dose:"× 5"});
   if (has("hpush")) add({name:"Inchworm Push-up", dose:"× 3"});
-  if (has("core") && !items.some(i => i.ex === "abmat-situp")) add({name:"AbMat Sit-up", dose:"× 10"});
+  if (has("core")) add({name:"Hollow Rock", dose:"× 10"});
   if (has("plyo")) add({name:"Box Step-up", dose:"× 8"});
   if (has("rope") && eqOk("rope")) add({name:"Single Under", dose:"30 s"});
   // Then every movement of the day, light.

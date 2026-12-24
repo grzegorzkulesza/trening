@@ -73,7 +73,7 @@ const BLOCK = {id:"b2", start:"2026-11-13", end:"2027-01-10", off:[], days:{
   "2026-12-22":{type:"engine", effort:4, min:18, parts:[{fmt:"10 × 250 m · przerwa 1:00", items:[["row-m","bw",250]]}]},
   // 23.12 changed on 22.12: legs rest after squat (21) and row (22). rev: earlier per-item changes for this date no longer apply.
   "2026-12-23":{type:"workout", rev:1, effort:3, min:14, parts:[{fmt:"5 rounds for time", items:[["bb-push-press","bb35",7],["ring-row","bw",10],["v-up","bw",14]]}]},
-  "2026-12-24":{rev:1, type:"workout", effort:3, min:12, parts:[{fmt:"3 rounds for time, or not", items:[["row-m","bw",500],["kb-swing","kb20",15],["abmat-situp","bw",15]]}]},
+  "2026-12-24":{rev:2, type:"workout", effort:3, min:12, parts:[{fmt:"3 rounds for time, or not", items:[["row-m","bw",500],["kb-swing-am","kb16",15],["hollow-rock","bw",15]]}]},
   "2026-12-25":{type:"workout", effort:3, min:14, parts:[{fmt:"AMRAP 14 min", items:[["pullup-negative","bw",2],["lunge","bw",5],["burpee","bw",8]]}]},
   // W3: front squat doubles, double unders + push couplet, first Hang Power Clean metcon, long row on 31.12.
   "2026-12-28":{type:"heavy", effort:4, min:18, parts:[{fmt:"2-2-2-2-2-2-2", items:[["bb-front-squat","bb45",2]]}]},
