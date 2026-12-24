@@ -71,6 +71,7 @@ const Planner = {
     return PAT_RULES +
       "\nPOZIOMY W APLIKACJI:\n" + this.levels() +
       "\n\nTRENINGI Z OSTATNICH 16 TYGODNI:\n" + this.history() +
+      (histRecords().length ? "\n\nREKORDY SPRZED PRZERWY (BTWB, 2015–2026; tylko tło: co już umie i do czego wraca, nigdy podstawa obecnych ciężarów):\n" + histRecords().map(x => x.n + " " + x.kg + " kg × " + x.reps + ", " + x.date).join("\n") : "") +
       "\n\nJESZCZE PRZED NOWYM TYGODNIEM (zaplanowane):\n" + (this.ahead(mon) || "nic") +
       "\n\nDOSTĘPNE ĆWICZENIA (tylko te id):\n" + this.catalog() +
       "\n\nZADANIE: ułóż tydzień od " + mon + ". Dni treningowe (dokładnie te daty): " + dates.map(d => d + " (" + DAYS[parseYmd(d).getDay()] + ")").join(", ") +

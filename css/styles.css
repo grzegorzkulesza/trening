@@ -671,3 +671,15 @@ button.sb-d{cursor:pointer}
 .pat-r.yr .p-cnt{min-width:52px}
 .as-go{align-items:center}
 .as-head{gap:12px}
+.cm-r{grid-template-columns:40px minmax(0,1fr) 34px}
+.cm-r:disabled{opacity:.4}
+.cm-k{font-size:16px;white-space:nowrap;font-variant-numeric:tabular-nums}
+button.row{width:100%;border:0;background:transparent;color:inherit;font:inherit;text-align:left}
+.hp{padding:16px;display:flex;flex-direction:column;gap:10px}
+.hp h2{margin:0;font-size:17px;line-height:1.3}
+.hp p{margin:0}
+.hp-r{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.hp-r span{color:var(--muted);font-size:14px;white-space:nowrap}
+.hp-t{white-space:pre-line;font-size:15px;line-height:1.5}
+.hp-n{color:var(--muted);font-size:15px;white-space:pre-line}
+.cm-r{grid-template-columns:40px minmax(0,1fr) 42px}

@@ -136,7 +136,7 @@ function renderSheet(){
 function render(){
   const v = S.view;
   const html = !S.loaded || v === "home" ? renderHome() : v === "note" ? renderNote() : v === "detail" ? (S.sessions[S.detail?.id] ? doneScreen(S.sessions[S.detail.id]) : renderHome()) : v === "plan" ? planScreen(S.detail.date, S.detail.kind) : v === "progress" ? renderProgress() : v === "cat" ? renderCat() : v === "ex" ? renderExHistory() : v === "coverage" ? renderCoverage()
-    : v === "settings" ? renderSettings() : v === "week" ? renderWeek() : v === "anim" ? renderAnimLab() : v === "donedet" ? (S.sessions[S.detId] ? doneDetails(S.sessions[S.detId]) : renderHome()) : renderPrep();
+    : v === "settings" ? renderSettings() : v === "week" ? renderWeek() : v === "anim" ? renderAnimLab() : v === "donedet" && String(S.detId).startsWith("h:") ? renderHistDay(S.detId) : v === "donedet" ? (S.sessions[S.detId] ? doneDetails(S.sessions[S.detId]) : renderHome()) : renderPrep();
   $("#app").innerHTML = html;
   S.shownDay = today();
   fitDayTitle();
@@ -302,7 +302,7 @@ function finishSession(){
 }
 
 async function backup(btn){
-  const data = JSON.stringify({app:"trening", v:2, exportedAt:new Date().toISOString(), profile:S.profile, sessions:S.sessions}, null, 1);
+  const data = JSON.stringify({app:"trening", v:2, exportedAt:new Date().toISOString(), profile:S.profile, sessions:S.sessions, btwb:loadHist()}, null, 1);
   const name = "trening-kopia-" + today() + ".json";
   try {
     const file = new File([data], name, {type:"application/json"});
@@ -319,7 +319,7 @@ function importBackup(file){
     try {
       const d = JSON.parse(r.result);
       if (!d || d.app !== "trening" || !d.profile || typeof d.sessions !== "object") throw 0;
-      S.profile = mergeProfile(d.profile); S.sessions = d.sessions; Store.replaceAll(S.profile, S.sessions);
+      S.profile = mergeProfile(d.profile); S.sessions = d.sessions; Store.replaceAll(S.profile, S.sessions); if (Array.isArray(d.btwb) && d.btwb.length) saveHist(d.btwb);
       S.notice = "Kopia wczytana: " + Object.keys(d.sessions).length + " sesji.";
     } catch(e){ S.notice = "To nie jest kopia zapasowa z tej aplikacji."; }
     render();
@@ -347,7 +347,7 @@ document.addEventListener("click", e => {
     case "scale": S.sheet = {type:"scale"}; renderSheet(); break;
     case "cov-r": { const w = covWindow(), z = w.to; S.covR = b.dataset.r; S.covEnd = w.next ? z : null; render(); break; }
     case "cov-go": { const w = covWindow(), i = Number(b.dataset.d); if (i < 0 && w.prev) S.covEnd = w.prev; else if (i > 0) S.covEnd = w.next; render(); break; }
-    case "cov-month": S.covR = "6"; S.covEnd = b.dataset.date < today() ? b.dataset.date : null; render(); window.scrollTo(0, 0); break;
+    case "cov-month": S.covR = covRange() === "all" ? "y" : "6"; S.covEnd = b.dataset.date < today() ? b.dataset.date : null; render(); window.scrollTo(0, 0); break;
     case "pat": S.sheet = {type:"pat", i:b.dataset.i}; renderSheet(); break;
     case "home": go("home"); break;
     case "open": S.kind = b.dataset.kind; go("prep"); break;
@@ -480,6 +480,7 @@ document.addEventListener("change", e => {
   if (t.dataset.labsw){ S.labSw = t.checked; S.swFlip = ".sw[data-labsw]"; render(); return; }
   if (t.dataset.motion){ if (t.checked) localStorage.setItem(KEY_MOTION, "on"); else localStorage.removeItem(KEY_MOTION); document.documentElement.classList.toggle("motion-on", t.checked); render(); return; }
   if (t.dataset.eq){ S.profile.equip[t.dataset.eq] = t.checked; commitProfile(); render(); }
+  if (t.id === "histFile" && t.files && t.files[0]) importHist(t.files[0]);
   if (t.id === "importFile" && t.files && t.files[0]) importBackup(t.files[0]);
   if (t.id === "pm5File" && t.files && t.files[0]) takePhoto(t.files[0]);
   if (t.dataset.scft){ const s = current(), sc = s.score || (s.score = {}); sc.ft = t.checked; if (!t.checked) sc.time = null; commitSession(s); render(); const i = $("[data-sc=time]"); if (i) i.focus(); }
