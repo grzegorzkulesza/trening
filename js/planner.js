@@ -35,6 +35,7 @@ USTALENIA Z GRZEGORZEM:
 - Engine to głównie wiosło; bieg tylko przy dobrej pogodzie (listopad–luty raczej nie). Bez wall balls i rope climbs; box jump i skakanka są OK; lubi double unders.
 - Pull-up: wyłącznie strict i jego skalowania, dopóki nie zrobi ok. 5 czystych strict; kipping dopiero potem.
 - W głównych bojach ze sztangą zapas 1–2 powtórzeń, nigdy do upadku. Ciężary z jego ostatnich serii i poziomów, nie ze Scaled ani Rx.
+- Kettlebell swing jak u Pata: domyślnie amerykański (kb-swing-am, nad głowę); rosyjski (kb-swing) tylko świadomie. Dotąd robił wyłącznie rosyjskie, więc amerykańskie wprowadzaj od 16 kg i w małych seriach (barki).
 - Nie ma „not for time”. Tempo zawsze jako trzy liczby (zejście-pauza-wejście), np. „tempo 3-0-1”.
 - Ćwiczenia jednorącz i na jedną nogę podajesz łącznie (5 na stronę = 10).
 - Słabsze obszary (niższy poziom w aplikacji) dostają więcej uwagi, ale bez łamania metody.

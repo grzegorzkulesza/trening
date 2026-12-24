@@ -79,7 +79,8 @@ X("band-pullup", {name:"Band-assisted Pull-up", pattern:"hpull", req:["pullbar",
 X("pullup", {name:"Pull-up", pattern:"hpull", req:["pullbar"], def:["bw",3], cue:"Pełny zwis na dole, broda nad drążkiem."});
 X("archer-ring-row", {name:"Archer Ring Row", pattern:"hpull", req:["rings","off"] /* wycofane 20.11 */, side:true, def:["bw",5], cue:"Jedna ręka ciągnie, druga prowadzi bokiem."});
 X("sa-ring-row", {name:"Single-arm Ring Row", pattern:"hpull", req:["rings","off"] /* wycofane 20.11 */, side:true, def:["bw",5], cue:"Bez rotacji tułowia."});
-X("kb-swing", {name:"KB Swing", pattern:"hinge", loads:["kb16","kb20"], def:["kb20",15], cue:"Ruch idzie z bioder. Ramiona tylko prowadzą kettla."});
+X("kb-swing-am", {name:"KB Swing", pattern:"hinge", loads:["kb16","kb20"], def:["kb16",10], cue:"Do końca nad głowę, ręce proste, żebra w dół. Ruch z bioder."});
+X("kb-swing", {name:"Russian KB Swing", pattern:"hinge", loads:["kb16","kb20"], def:["kb20",15], cue:"Ruch idzie z bioder. Ramiona tylko prowadzą kettla."});
 X("kb-swing-1a", {name:"One-arm KB Swing", pattern:"hinge", loads:["kb16","kb20"], side:true, def:["kb20",8], cue:"Barki równo, bez skrętu tułowia."});
 X("incline-pushup-75", {name:"Incline Push-up", tag:"Box 75 cm", pattern:"hpush", req:["box"], def:["bw",10], cue:"Dłonie na krawędzi skrzyni, ciało prosto."});
 X("knee-pushup", {name:"Knee Push-up", pattern:"hpush", def:["bw",8], cue:"Ciało prosto od kolan do głowy."});
@@ -346,7 +347,7 @@ function warmupFor(items){
   if (has("hpull", "vpush") && eqOk("bands")) add({name:"Band Pull-apart", dose:"× 5"});
   if (has("hpull") && eqOk("pullbar")) add({name:"Scapular Pull-up", dose:"× 5"});
   if (has("hpush")) add({name:"Inchworm Push-up", dose:"× 3"});
-  if (has("core")) add({name:"Hollow Rock", dose:"× 10"});
+  if (has("core") && !items.some(i => i.ex === "abmat-situp")) add({name:"AbMat Sit-up", dose:"× 10"});
   if (has("plyo")) add({name:"Box Step-up", dose:"× 8"});
   if (has("rope") && eqOk("rope")) add({name:"Single Under", dose:"30 s"});
   // Then every movement of the day, light.

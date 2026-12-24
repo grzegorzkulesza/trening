@@ -38,7 +38,7 @@ const badge = (g, size, dim) => { const sq = skinOf() === "2";
   return `<svg class="badge" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true" style="width:${size}px;height:${size}px;${sq ? "" : "clip-path:circle(50%);"}flex:none${dim ? ";opacity:.35" : ""}">${sq ? `<rect width="64" height="64" fill="${g.color}"/>` : `<circle cx="32" cy="32" r="32" fill="${g.color}"/>`}${ANIMAL[g.id](g.color)}</svg>`; };
 // Exercises that count for each category, easiest first: where to look for "what result gets me to the next group".
 const CAT_EX = {pull:["ring-row", "ring-row-box", "archer-ring-row", "sa-ring-row", "pullup-negative", "band-pullup", "pullup"], push:["incline-pushup-75", "knee-pushup", "pushup-negative", "pushup", "ring-dip"],
-  press:["kb-clean-press", "kb-strict-press", "bb-push-press"], hinge:["kb-swing", "kb-swing-1a", "bb-dl"], legs:["bss", "bb-front-squat"], carry:["suitcase-carry", "farmer-carry"]};
+  press:["kb-clean-press", "kb-strict-press", "bb-push-press"], hinge:["kb-swing-am", "kb-swing", "kb-swing-1a", "bb-dl"], legs:["bss", "bb-front-squat"], carry:["suitcase-carry", "farmer-carry"]};
 // Sensible rep range for a suggestion: at least a few reps (swings 10, carries 20 m), at most what fits the training style.
 const repFloor = (e, load) => e.dist ? 20 : e.pattern === "hinge" && !e.bb ? 10 : load === "bw" ? 1 : 3;
 const repCap = (e, load) => e.dist ? 60 : e.bb ? 8 : e.pattern === "hinge" ? 20 : load === "bw" ? 15 : 10;
@@ -130,7 +130,7 @@ const LEVEL_CATS = [
     ref:() => bbOn() ? {a:[80, 113, 154, 202, 253], f:v => set5("Deadlift", v, "bb")} : {a:[16, 24, 32, 40, 48], f:v => "KB Swing " + upTo(v, 1) + " kg × 15"},
     score(it){ const kg = KGS[it.load]; if (!kg) return null;
       if (it.ex === "bb-dl") return pctFrom(e1rm(kg, it.reps), [80, 113, 154, 202, 253]);
-      const eq = it.ex === "kb-swing-1a" ? kg * 1.3 : it.ex === "kb-swing" ? kg : 0; if (!eq) return null;
+      const eq = it.ex === "kb-swing-1a" ? kg * 1.3 : it.ex === "kb-swing" || it.ex === "kb-swing-am" ? kg : 0; if (!eq) return null;
       return Math.max(0, pctFrom(eq, [16, 24, 32, 40, 48]) + (Math.max(10, Math.min(30, it.reps)) - 15) * 0.4); }},
   {id:"legs", name:"Legs", pattern:"lunge",
     src:() => bbOn() ? "Strength Level, Front Squat (1RM); Bulgarian Split Squat z Dumbbell Bulgarian Split Squat" : "Strength Level, Dumbbell Bulgarian Split Squat (1RM, ciężar na rękę)",
