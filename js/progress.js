@@ -317,7 +317,8 @@ function sessMix(x){
 const COV = {"6":{n:6, label:"6 tyg."}, "12":{n:12, label:"12 tyg."}, y:{n:12, label:"Rok", m:true}, all:{label:"Całość", m:true, a:true}};
 // Everything trained: this app and, before it, BTWB.
 const covAll = () => trainedSessions().concat(histSessions());
-const covCount = xs => xs.reduce((a, x) => a + (x.n || 1), 0), covMix = x => x.hist ? x.mix : sessMix(x);
+// BTWB logs each part of a day as its own entry; here a day of training counts once, like in this app.
+const covCount = xs => new Set(xs.map(x => x.date)).size, covMix = x => x.hist ? x.mix : sessMix(x);
 const MON3 = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"];
 const covRange = () => COV[S.covR] ? S.covR : "6";
 function covWindow(){
