@@ -90,10 +90,14 @@ function dayPageHtml(sel){
 // Streak dots: weekdays as columns, weeks as rows, this week at the bottom. on = trained, miss = planned and missed,
 // now = planned today and not done yet, off = nothing planned, fut = still ahead.
 function streakWeeks(n){
-  const t = today(), done = new Set(trainedSessions().map(x => x.date)), mon = mondayOf(t, 1 - n);
-  const planned = d => planWeek(d) ? !!blockDayRaw(d) : d >= BLOCK.start && !blockOff(d) && (S.profile.schedule.includes(parseYmd(d).getDay()) || (S.profile.condSchedule || []).includes(parseYmd(d).getDay()));
+  const done = new Set(trainedSessions().map(x => x.date)), mon = mondayOf(today(), 1 - n);
   return [...Array(n)].map((_, w) => [...Array(7)].map((_, i) => { const x = new Date(mon); x.setDate(x.getDate() + w * 7 + i); const d = ymd(x);
-    return {d, c:done.has(d) ? "on" : d > t ? "fut" : d === t ? (planned(d) ? "now" : "off") : planned(d) ? "miss" : "off"}; }));
+    return {d, c:dayState(d, done.has(d))}; }));
+}
+function dayState(d, done){
+  const t = today(), w = parseYmd(d).getDay(), log = ((S.profile.plan || {}).log || {})[ymd(mondayOf(d))];
+  const planned = planWeek(d) ? !!blockDayRaw(d) : log ? log.includes(w) : d >= BLOCK.start && !blockOff(d) && (S.profile.schedule.includes(w) || (S.profile.condSchedule || []).includes(w));
+  return done ? "on" : d > t ? "fut" : d === t ? (planned ? "now" : "off") : planned ? "miss" : "off";
 }
 function streakMini(){
   const cells = streakWeeks(4).flat().map(x => `<i class="${x.c}"></i>`).join("");

@@ -132,7 +132,7 @@ Każda pozycja to [id, kod ciężaru, reps].`;
     Object.keys(plan.weeks).filter(m => m < old).forEach(m => { delete plan.weeks[m]; if (plan.summaries) delete plan.summaries[m]; for (let i = 0; i < 7; i++) delete plan.days[addDays(m, i)]; });
     for (let i = 0; i < 7; i++){ const d = addDays(dr.mon, i); if (d >= today() && !(S.sessions[d] && S.sessions[d].status === "done")){ delete plan.days[d]; if (S.profile.over) delete S.profile.over[d]; if (S.profile.moved) delete S.profile.moved[d]; } }
     Object.entries(dr.days).forEach(([d, b]) => { plan.days[d] = {...b, rev:dr.at.toString(36)}; });
-    plan.weeks[dr.mon] = dr.at; plan.summaries = plan.summaries || {}; plan.summaries[dr.mon] = dr.summary; S.profile.plan = plan; S.profile.planDraft = null; commitProfile();
+    plan.weeks[dr.mon] = dr.at; plan.log = plan.log || {}; plan.log[dr.mon] = Object.keys(plan.days).filter(d => ymd(mondayOf(d)) === dr.mon).map(d => parseYmd(d).getDay()); plan.summaries = plan.summaries || {}; plan.summaries[dr.mon] = dr.summary; S.profile.plan = plan; S.profile.planDraft = null; commitProfile();
   },
   // Runs whenever the app opens or syncs: no tapping. After a failure it waits half an hour before trying again.
   auto(){
