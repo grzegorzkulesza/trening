@@ -38,7 +38,7 @@ function fmtPartsRaw(f){
 // A block day as cards, one per part: its format as the first row, then the items. rowFn draws one item.
 function blockSections(b, items, rowFn, head = "Workout", partFn = null, headFn = null){
   return b.parts.map((p, pi) => { const its = items.filter(it => (it.part || 0) === pi), many = its.length > 1, f = fmtParts(p.fmt, pi);
-    return `${f.before && pi ? `<p class="fmt-sep"><i></i>${esc(f.before)}<i></i></p>` : ""}<section class="sec">${pi === 0 && head ? `<h2 class="sec-h">${esc(head)}</h2>` : ""}<div class="card"><div class="fmt-h">${headFn ? headFn(pi, p, f) : `<b>${esc(f.main)}</b>${f.rest ? `<span>${esc(f.rest)}</span>` : ""}`}</div>${partFn ? partFn(pi, p) : ""}${its.map((it, i) => rowFn(it, many ? i : null)).join("")}</div></section>`; }).join("");
+    return `${f.before && pi ? `<p class="fmt-sep"><i></i>${esc(f.before)}<i></i></p>` : ""}<section class="sec">${pi === 0 && head ? `<h2 class="sec-h">${esc(head)}${b.parts.length === 1 && !headFn && f.rest ? `<small>${esc(f.rest)}</small>` : ""}</h2>` : ""}<div class="card">${b.parts.length === 1 && !headFn && head ? "" : `<div class="fmt-h">${headFn ? headFn(pi, p, f) : `<b>${esc(f.main)}</b>${f.rest ? `<span>${esc(f.rest)}</span>` : ""}`}</div>`}${partFn ? partFn(pi, p) : ""}${its.map((it, i) => rowFn(it, many ? i : null)).join("")}</div></section>`; }).join("");
 }
 // Every training screen: title = the name on the day list (Strength / Conditioning / Mobility); date, type and status in the line above.
 const kickerOf = (kind, date, b, extra) => [dayLabel(parseYmd(date)), b ? BLOCK_SUB[b.type] : null, b && b.noeq ? "Bez sprzętu" : null, ...(extra || [])].filter(Boolean).join(" · ");
@@ -85,7 +85,7 @@ function summaryLine(s){
 function dayPageHtml(sel){
   const r = latestReview(), isToday = sel === today();
   return `${dayCardsHtml(sel)}
-    ${isToday && r && r.id !== seenReview() ? reviewHtml(r, true) : ""}
+    ${isToday && r && r.id !== seenReview() && r.date !== sel && S.sessions[r.id] ? `<button class="note-row" data-act="detail" data-id="${esc(r.id)}"><span><small>Trener po ostatnim treningu</small>${esc(r.title || "Ocena")}</span>${CHEV}</button>` : ""}
     ${isToday && !Sync.url ? `<button class="linkbtn" data-act="go" data-v="settings">Połącz arkusz Google, żeby Claude oceniał treningi i zmieniał plan.</button>` : ""}`;
 }
 // Streak dots: weekdays as columns, weeks as rows, this week at the bottom. on = trained, miss = planned and missed,
@@ -105,6 +105,8 @@ function streakMini(){
   const cells = streakWeeks(4).flat().map(x => `<i class="${x.c}"></i>`).join("");
   return `<button class="icon-btn streak-mini" data-act="go" data-v="coverage" aria-label="${trainedSessions().length} treningów od początku, ostatnie 4 tygodnie. Pokrycie"><span class="sm-grid" aria-hidden="true">${cells}</span></button>`;
 }
+// Today's workout still to do: which kind, for the one button on Start.
+function startable(){ const b = blockDay(today()); if (!b || blockOff(today())) return null; const k = blockKind(b); return [sessOf(today()), sessOf(today() + "-cond")].some(isDone) ? null : k; }
 function renderHome(){
   if (S.cheerCard) setTimeout(() => { S.cheerCard = null; }, 0);
   const d = new Date(), r = latestReview(), sel = selDate();
@@ -112,7 +114,7 @@ function renderHome(){
   const O = overallSeries(levelHistory()), ov = O.length ? O[O.length - 1].level : null, C = 2 * Math.PI * 19;
   const g = groupOf(ov);
   const gauge = `<button class="icon-btn lvl-badge" data-act="go" data-v="progress" aria-label="${ov == null ? "Progres" : g.name + ", poziom ogólny " + ov + " na 100. Progres"}">${badge(g, 44, ov == null)}</button>`;
-  const menuBtn = `<span class="head-btns">${streakMini()}${gauge}</span>`;
+  const menuBtn = `<button class="icon-btn" data-act="go" data-v="settings" aria-label="Ustawienia">${GEAR}</button>`;
   // One compact line: the week strip below already shows where you are.
   const sd2 = parseYmd(sel), yest = ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1));
   const when = sel === today() ? "Dziś" : sel === tomorrow() ? "Jutro" : sel === yest ? "Wczoraj" : cap(DAYS[sd2.getDay()]);
@@ -121,10 +123,11 @@ function renderHome(){
   const fits = [when + ", " + sd2.getDate() + " " + MONTHS[sd2.getMonth()], wShort + ", " + sd2.getDate() + " " + MONTHS[sd2.getMonth()], wShort + ", " + sd2.getDate() + "." + (sd2.getMonth() + 1)];
   const head = `<header class="head home-head"><h1 class="title day-h" aria-label="${esc(dayLabel(sd2))}" data-fits="${esc(JSON.stringify(fits))}">${esc(fits[0])}</h1>${menuBtn}</header>`;
   const isToday = sel === today();
-  return `<section class="screen">${head}
+  const go1 = isToday && startable();
+  return `<section class="screen tabbed home">${head}
     ${S.syncErr ? `<p class="banner">${esc(S.syncErr)}</p>` : ""}
     ${weekStripHtml()}
-    <div class="day-body"><div class="day-track"><div class="day-page">${dayPageHtml(sel)}</div></div></div>${planCard()}</section>`;
+    <div class="day-body"><div class="day-track"><div class="day-page">${dayPageHtml(sel)}</div></div></div>${planCard()}${go1 ? `<div class="home-go"><button class="btn" data-act="start-now" data-kind="${go1}">${S.sessions[sessionId(go1)] && bdActive(S.sessions[sessionId(go1)]) ? "Wróć do tablicy" : "Zaczynam"}</button></div>` : ""}</section>`;
 }
 function reviewBlock(s, r){
   if (S.reviewing === s.id) return `<section class="verdict"><div class="wait"><i></i><p class="t" style="margin:0">Claude ocenia trening…</p></div><p>Czyta notatkę i sprawdza plan. Zwykle trwa to do minuty.</p></section>`;
@@ -142,7 +145,7 @@ function renderPrep(){
       ${warmCard(s.items)}
       ${blockSections(s.block, s.items, (it, i) => itemRow(it, i, true))}
       ${coolCard(s.items, s.date)}
-      <div class="push"><button class="btn" data-act="board">${bdActive(s) ? "Wróć do tablicy" : "Zaczynam"}</button><button class="btn plain" data-act="note">Wpisz wynik</button></div></section>`;
+      <div class="stick"><button class="btn" data-act="board">${bdActive(s) ? "Wróć do tablicy" : "Zaczynam"}</button><button class="btn plain" data-act="note">Wpisz wynik</button></div></section>`;
   }
   if (strength){
     return `<section class="screen">${head("Plan na dziś")}
@@ -205,7 +208,7 @@ function sessTime(s){
 const effBars = n => `<span class="eff-mini" role="img" aria-label="${n ? "Wysiłek " + n + " z 5, " + EFF_TXT[n].toLowerCase() : "Wysiłek nie podany"}">${[1,2,3,4,5].map(k => `<i class="${n >= k ? "on" : ""}" style="height:${25 + k * 15}%"></i>`).join("")}</span>`;
 // Time · Scaling · Effort: the same three facts for every workout, on the summary and in the details.
 const finStrip = s => `<section class="sec"><div class="fin-stats" data-k="stats">
-  <div><small>Czas</small><b class="${sessTime(s) ? "" : "nil"}">${sessTime(s) || "—"}</b></div>
+  ${scoreText(s) && scoreType(s).k !== "intervals" ? `<div><small>Wynik</small><b>${esc(scoreText(s).replace(" rounds", ""))}</b></div>` : sessTime(s) ? `<div><small>Czas</small><b>${sessTime(s)}</b></div>` : ""}
   <div><small>Wersja</small><b>${sessionMod(s) ? "Modified" : "Rx"}</b></div>
   <div><small>Wysiłek</small>${effBars(effOf(s))}</div></div></section>`;
 function doneScreen(s){
@@ -214,7 +217,7 @@ function doneScreen(s){
   const stats = tr ? finStrip(s) : "";
   const review = tr ? (isToday || S.reviewing === s.id || (Sync.pendingReview() || {}).id === s.id ? reviewBlock(s, r) : r ? reviewHtml(r, false) : "") : "";
   const news = tr ? newsOf(s) : [];
-  const newsSec = news.length ? `<section class="sec"><h2 class="sec-h">Nowe</h2><div class="card fin-news">${news.map(x => `<div class="fin-row"><span class="fin-ic">${x.group ? badge(x.group, 36) : x.icon === "bar" ? IC_BARS : IC_UPS}</span><span class="fin-t"><b>${esc(x.big || x.t)}</b><small>${esc(x.lab || x.k)}</small></span></div>`).join("")}</div></section>` : "";
+  const newsSec = news.length ? `<section class="sec"><h2 class="sec-h">Nowe</h2><div class="card fin-news">${news.map(x => `<div class="fin-row"><span class="fin-ic">${x.group ? badge(x.group, 36) : x.icon === "bar" ? IC_BARS : IC_UPS}</span><span class="fin-t"><b>${esc(String(x.big || x.t).replace(/^× (\d+)/, "$1 ×"))}</b><small>${esc(x.lab || x.k)}</small></span></div>`).join("")}</div></section>` : "";
   const g = gistOf(s);
   const gist = `<section class="sec"><h2 class="sec-h">Trening</h2><button class="card fin-gist" data-act="done-det" data-id="${esc(s.id)}"><span class="fin-t"><b>${esc(g.main)}</b>${g.sub.map(x => `<span>${esc(x)}</span>`).join("")}${g.tail ? `<span>${esc(g.tail)}</span>` : ""}</span>${CHEV}</button></section>`;
   const ev = tr && S.justDone === s.id && levelUpOf(news) ? levelUpHtml(news, true) : "";
@@ -252,7 +255,7 @@ function bbWarmNote(items, word = "rundą"){
   return `<p class="note">${esc(exOf(b.ex).name)} przed pierwszą ${word}: 5 × pusty gryf${half > BAR ? ", 3 × " + plKg(half) + " kg" : ""}.</p>`;
 }
 // Cool-down shown like the warm-up, after the workout.
-const coolCard = (items, date) => `<section class="sec"><h2 class="sec-h">Cool-down</h2><div class="card">${cooldownFor(items, date).map(w => { const b = boardText(w.dose); return `<button class="row cool-row" data-act="how" data-ex="${esc(w.id)}" data-dose="${esc(w.dose)}" aria-label="${esc(w.name)}: jak zrobić">${boardRow(b.r, w.name, b.rest)}${CHEV}</button>`; }).join("")}</div></section>`;
+const coolCard = (items, date) => `<section class="sec"><h2 class="sec-h">Cool-down</h2><div class="lines">${cooldownFor(items, date).map(w => { const b = boardText(w.dose); return `<button class="row cool-row" data-act="how" data-ex="${esc(w.id)}" data-dose="${esc(w.dose)}" aria-label="${esc(w.name)}: jak zrobić">${boardRow(b.r, w.name, b.rest)}${CHEV}</button>`; }).join("")}</div></section>`;
 // How to do a cool-down move: steps, where to feel it, and a page with a picture.
 // A plain countdown for holds of 20 s or more: one button, Start and Stop.
 function holdTimerHtml(dose){
@@ -269,7 +272,7 @@ function howSheetHtml(id, dose){
     <img class="how-img" src="img/cool/${id}.jpg" alt="" onerror="this.remove()" width="800" height="503">
     <ol class="how-steps">${h.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>`;
 }
-const warmCard = items => { const W = warmupFor(items); return !W.length ? "" : `<section class="sec"><h2 class="sec-h">Warm-up${W.rounds ? ` · ${W.rounds} rundy, bez czasu` : W.note ? " · " + esc(W.note) : ""}</h2><div class="card">${W.map(w => { const b = boardText(w.dose); return `<div class="row">${boardRow(b.r, w.name, b.rest)}</div>`; }).join("")}</div>${W.after ? `<p class="hint">${esc(W.after)}</p>` : ""}</section>`; };
+const warmCard = items => { const W = warmupFor(items); return !W.length ? "" : `<section class="sec"><h2 class="sec-h">Warm-up${W.rounds ? `<small>${W.rounds} rundy</small>` : W.note ? `<small>${esc(W.note)}</small>` : ""}</h2><div class="lines">${W.map(w => { const b = boardText(w.dose); return `<div class="ln">${boardRow(b.r, w.name, b.rest)}</div>`; }).join("")}</div>${W.after ? `<p class="hint">${esc(W.after)}</p>` : ""}</section>`; };
 function planScreen(date, kind){
   const b = blockFor(date, kind);
   if (b){ const its = blockItems(date);
@@ -298,7 +301,7 @@ function renderNote(){
     <div class="field note-field"><textarea id="sessionNote" data-note="1" rows="3" placeholder="Notatka dla trenera, jeśli chcesz">${esc(s.note)}</textarea></div>
     ${s.kind !== "mobility" ? (photoOf(s.id) ? `<div class="photo"><img src="${photoOf(s.id)}" alt="Zdjęcie po treningu"><span>Zdjęcie</span><button data-act="photo-del">Usuń</button></div>`
       : `<label class="photo-btn"><input type="file" id="pm5File" accept="image/*" capture="environment" hidden>Zdjęcie</label>`) : ""}
-    <div class="push"><button class="btn" data-act="finish" ${noteOk(s) ? "" : "disabled"}>Zapisz</button></div></section>`;
+    <div class="stick"><button class="btn" data-act="finish" ${noteOk(s) ? "" : "disabled"}>Zapisz</button><p class="need" id="need">${esc(needText(s))}</p></div></section>`;
 }
 // Session time: switched off = not measured; switched on = minutes (and seconds) must be filled before saving.
 const TM = {};
@@ -307,6 +310,12 @@ function tmSecs(t){ if (t.m === "") return null; const mm = +t.m, ss = t.s === "
 const tmBad = s => { const t = tmOf(s); return (t.m !== "" || t.s !== "") && tmSecs(t) == null; };
 const timeOk = s => s.kind !== "strength" || !s.timed || tmSecs(tmOf(s)) != null;
 const noteOk = s => (s.block ? scoreOk(s) : timeOk(s)) && (s.kind === "mobility" || (effOf(s) != null && s.rx != null));
+// What still has to be filled in, said under the button instead of leaving it grey without a reason.
+function needText(s){
+  const m = []; if (s.block ? !scoreOk(s) : !timeOk(s)) m.push("wynik"); if (s.kind !== "mobility"){ if (s.rx == null) m.push("Rx albo Modified"); if (effOf(s) == null) m.push("wysiłek"); }
+  return m.length ? "Brakuje: " + m.join(", ") : "";
+}
+const syncFinish = s => { const b = $("[data-act=finish]"), n = $("#need"); if (b) b.disabled = !noteOk(s); if (n) n.textContent = needText(s); };
 // Score fields by format: rounds + reps, last full minute, time, interval times or distance. Times are typed as digits ("358" = 3:58).
 function scoreCard(s){
   const t = scoreType(s); if (!t) return "";
@@ -318,8 +327,8 @@ function scoreCard(s){
     return `<div class="lab-ms" data-tg="${k}">${n ? `<span class="lab-n">${n}</span>` : ""}${f("m", m, "0", "min", 2)}<b>:</b>${f("s", sx, "00", "s", 2)}</div>`; };
   const head = (a, b) => `<div class="lab-row"><span>${a}${b ? `<small>${b}</small>` : ""}</span></div>`;
   let body;
-  if (t.k === "amrap") body = head("Wynik", "AMRAP " + t.min + " min") + `<div class="lab-ms">${num("rounds", "rounds", 2)}<b>+</b>${num("reps", "reps", 3)}</div>`;
-  else if (t.k === "deathby") body = head("Wynik", esc(s.block.parts[0].fmt)) + `<div class="lab-ms">${num("rounds", "rounds", 2)}<b>+</b>${num("reps", /calor/i.test(s.block.parts[0].fmt) ? "cal" : "reps", 2)}</div>`;
+  if (t.k === "amrap") body = `<div class="lab-ms">${num("rounds", "rounds", 2)}<b>+</b>${num("reps", "reps", 3)}</div>`;
+  else if (t.k === "deathby") body = `<div class="lab-ms">${num("rounds", "rounds", 2)}<b>+</b>${num("reps", /calor/i.test(s.block.parts[0].fmt) ? "cal" : "reps", 2)}</div>`;
   else if (t.k === "fortime") body = head("Czas", "Bez Warm-up") + tim("time");
   else if (t.k === "ftornot" || t.k === "nft") body = `<label class="lab-row"><span>Na czas<small>Bez Warm-up</small></span><input type="checkbox" class="sw" data-scft="1" ${sc.ft ? "checked" : ""} aria-label="Na czas"></label>` + (sc.ft ? tim("time") : "");
   else if (t.k === "intervals"){
@@ -336,5 +345,5 @@ function timeCard(s){
   return `<div class="card"><label class="lab-row"><span>Czas treningu<small>Z Warm-up</small></span><input type="checkbox" class="sw" data-timed="1" ${s.timed ? "checked" : ""} aria-label="Podaj czas treningu"></label>
     ${s.timed ? `<div class="lab-ms ${tmBad(s) ? "bad" : ""}"><label><input id="durM" data-tm="m" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" placeholder="0" value="${t.m}" aria-label="Minuty">min</label><b>:</b><label><input id="durS" data-tm="s" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" placeholder="00" value="${t.s}" aria-label="Sekundy">s</label></div>` : ""}</div>`;
 }
-const backHead = title => `<header class="head"><div style="flex-direction:row;align-items:center;gap:12px"><button class="icon-btn" data-act="home" aria-label="Wróć">${BACK}</button><h1 class="title" style="font-size:28px">${title}</h1></div></header>`;
+const backHead = (title, to) => `<header class="head"><div style="flex-direction:row;align-items:center;gap:12px"><button class="icon-btn" ${to ? `data-act="go" data-v="${to}"` : `data-act="home"`} aria-label="Wróć">${BACK}</button><h1 class="title" style="font-size:34px">${title}</h1></div></header>`;
 function doneSessions(){ return Object.values(S.sessions).filter(s => s.v === 2 && s.status === "done").sort((a, b) => (b.date + b.kind).localeCompare(a.date + a.kind)); }

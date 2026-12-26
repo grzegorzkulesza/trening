@@ -175,5 +175,5 @@ function renderWeek(){
       <section class="sec"><textarea class="input" id="planNote" rows="3" placeholder="Uwaga dla trenera" aria-label="Uwaga dla trenera">${esc(S.planNote || "")}</textarea>
         <button class="btn outline" data-act="plan-redo">Ułóż ponownie</button></section>`
     : `<p class="note">Trener ułoży go sam z twoich poziomów i ostatnich treningów.</p><section class="sec"><button class="btn outline" data-act="plan-make">Ułóż teraz</button></section>`;
-  return `<section class="screen">${backHead("Tydzień od " + ddmm(mon))}${S.planErr ? `<p class="banner">${esc(S.planErr)}</p>` : ""}${body}</section>`;
+  return `<section class="screen">${backHead("Tydzień od " + ddmm(mon), "settings")}${S.planErr ? `<p class="banner">${esc(S.planErr)}</p>` : ""}${body}</section>`;
 }

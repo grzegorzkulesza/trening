@@ -31,6 +31,19 @@ const GROUPS = [
   {id:"wolf", name:"Wolf", min:35, color:"#5F6B78"}, {id:"bison", name:"Bison", min:50, color:"#6A4A33"},
   {id:"bear", name:"Bear", min:80, color:"#3D302B"}, {id:"eagle", name:"Eagle", min:95, color:"#1F3A5F"}
 ];
+// The animal's colour runs the app: fill and text on dark, fill and text on light, ink on the fill.
+const ACC = {hedgehog:["#8C8279","#ACA298","#8C8279","#6B625A","#111111"], hare:["#B49870","#CBB088","#B49870","#7A613D","#111111"], fox:["#C8642F","#EC8650","#C8642F","#AB4C1C","#FFFFFF"], lynx:["#A7782F","#D6A04B","#9A6D27","#835C1D","#FFFFFF"],
+  wolf:["#66758A","#9FB0C4","#5F6B78","#4E5965","#FFFFFF"], bison:["#8A6143","#C79A77","#6A4A33","#6A4A33","#FFFFFF"], bear:["#7D6257","#BCA296","#3D302B","#3D302B","#FFFFFF"], eagle:["#3B6AA8","#86AEE0","#1F3A5F","#1F3A5F","#FFFFFF"]};
+function applyAccent(){
+  let g = null; try { const O = overallSeries(levelHistory()); g = O.length ? groupOf(O[O.length - 1].level) : GROUPS[0]; } catch(e){ g = GROUPS[0]; }
+  const a = ACC[g.id], dark = document.documentElement.classList.contains("dark"), st = document.documentElement.style;
+  st.setProperty("--acc", a[dark ? 0 : 2]); st.setProperty("--acc-t", a[dark ? 1 : 3]); st.setProperty("--on-acc", a[4]);
+  return g;
+}
+const TAB_VIEWS = ["home", "coverage", "progress"];
+const tabsHtml = g => { const t = (v, l, ic) => `<button class="${S.view === v ? "on" : ""}" data-act="go" data-v="${v}" ${S.view === v ? 'aria-current="page"' : ""}>${ic}${l}</button>`;
+  const ic = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  return `<nav class="tabs" aria-label="Główne">${t("home", "Trening", ic('<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>'))}${t("coverage", "Historia", ic('<path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/>'))}${t("progress", "Progres", badge(g, 28))}</nav>`; };
 const groupOf = lv => GROUPS.filter(g => (lv || 0) >= g.min).pop();
 const nextGroup = g => GROUPS[GROUPS.indexOf(g) + 1] || null;
 // Light skin: round badges; skin 2: square ones, same animals.
@@ -235,7 +248,7 @@ function renderProgress(){
     hero = `<section class="zoo-h"><button data-act="scale" aria-label="${g.name}, poziom ${ov} na 100. Pokaż całą skalę"><span class="zoo-big" style="background:${g.color}">${badge(g, 220)}</span><h2>${g.name}</h2></button>
       <div class="zoo-path" role="img" aria-label="${g.name}${ng ? ", następny " + ng.name : ""}${pg && pg !== g ? ", przed przerwą " + pg.name : ""}">${GROUPS.map(x => `<span class="${x === g ? "on" : x.min > ov ? "ahead" : ""}${pg === x && pg !== g ? " peak" : ""}">${badge(x, 34, x.min > ov && x !== pg)}${x === g && ng ? `<i><b style="width:${frac}%;background:${g.color}"></b></i>` : ""}</span>`).join("")}</div>
       ${pg && pg !== g ? `<p class="zoo-was">Przed przerwą: ${pg.name}</p>` : ""}</section>`; }
-  return `<section class="screen"><header class="head"><div style="flex-direction:row;align-items:center;gap:12px;flex:1"><button class="icon-btn" data-act="home" aria-label="Wróć">${BACK}</button><h1 class="title" style="font-size:28px;flex:1">Progres</h1><button class="icon-btn" data-act="go" data-v="settings" aria-label="Ustawienia">${GEAR}</button></div></header>${hero}${areas}</section>`;
+  return `<section class="screen tabbed"><header class="head"><div style="flex-direction:row;align-items:center;gap:12px;flex:1"><h1 class="title day-t">Progres</h1></div></header>${hero}${areas}</section>`;
 }
 // What a next result changes against the current one, in plain words.
 function stepDiff(a, b){
@@ -287,7 +300,7 @@ function areaSheetHtml(id){
   const nx = last ? nextStep(c, last) : null, hist = areaHistory(c).slice(0, 8);
   return `<div class="sheet area-sheet" role="dialog" aria-modal="true" aria-label="${esc(c.name)}">${SHEET_X}
     <header class="as-head"><h2>${esc(c.name)}</h2><b class="${ov != null && last && last.level < ov ? "low" : ""}">${last ? last.level : "–"}</b></header>
-    ${nx ? `<section class="as-sec"><p class="kicker">Następny wynik</p><div class="as-next"><b>${esc(nx.text)}</b><span>→ ${nx.level}</span></div>${nx.diff ? `<small>${esc(nx.diff)}</small>` : ""}</section>` : ""}
+    ${nx ? `<section class="as-sec"><p class="kicker">Następny wynik</p><div class="as-next"><b>${esc(nx.text)}</b></div>${nx.diff ? `<small>${esc(nx.diff)}</small>` : ""}</section>` : ""}
     ${(() => { const re = {hinge:"Deadlift", legs:"Back Squat", press:"Push Press"}[id], r = re && histRecords().find(x => x.n === re); return r ? `<section class="as-sec"><p class="kicker">Przed przerwą</p><button class="as-h on as-go" data-act="done-det" data-id="${r.id}"><span>${r.n} ${plKg(r.kg)} kg × ${r.reps}</span><small>${histDate(r.date)}</small>${CHEV}</button></section>` : ""; })()}
     ${hist.length ? `<section class="as-sec"><p class="kicker">Historia</p>${hist.map(r => `<div class="as-h${r.counts ? " on" : ""}"><span>${esc(r.text)}</span><small>${ddmm(r.date)}</small><b>${r.level}</b></div>`).join("")}</section>` : ""}
   </div>`;
@@ -402,7 +415,7 @@ function renderCoverage(){
   const top = Math.max(1, ...c.P.flatMap(p => p.per));
   const tone = (k, u) => { if (w.R.a) return k ? Math.max(.2, k / top) : 0; const q = k / (w.R.m ? u.days / 7 : 1); return !k ? 0 : q >= 1.75 ? 1 : q >= .75 ? .55 : .3; };
   const patRow = (p, i) => `<button class="area pat-r${w.R.m ? " yr" : ""}" data-act="pat" data-i="${i}"><span class="a-n">${p.n}</span><span class="p-wk" aria-hidden="true">${p.per.map((k, j) => { const o = tone(k, c.units[j]); return `<i>${o ? `<em style="background:${MOD_COLORS[p.m]};opacity:${o}"></em>` : ""}</i>`; }).join("")}</span><span class="p-cnt">${p.c}${w.R.a ? "" : "/" + goal}</span></button>`;
-  return `<section class="screen">${backHead("Historia")}
+  return `<section class="screen tabbed"><header class="head"><h1 class="title day-t">Historia</h1></header>
     <div class="rng" role="group" aria-label="Zakres">${Object.entries(COV).map(([k, v]) => `<button class="${k === r ? "on" : ""}" data-act="cov-r" data-r="${k}" aria-pressed="${k === r}">${v.label}</button>`).join("")}</div>
     <div class="wk-nav cov-nav"><h2 class="sec-h">${esc(covLabel(w))}</h2><span class="wk-arrows">
       <button data-act="cov-go" data-d="-1" aria-label="Wcześniej" ${w.prev ? "" : "disabled"}>${BACK}</button>

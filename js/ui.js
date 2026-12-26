@@ -8,17 +8,17 @@ const EFF_HINT = {lift:["", "zero zmęczenia", "zapas 3+ powtórzeń", "zapas 2 
 let effMode = "pace";
 const effModeOf = s => s && s.block && s.block.parts.length && fmtKind(s.block.parts[0].fmt).k === "load" ? "lift" : "pace";
 const effOf = x => x && (x.eff || (x.rpe ? Math.ceil(x.rpe / 2) : null)) || null;
-const effHead = n => n ? `<b>${EFF_TXT[n]}</b>${EFF_HINT[effMode][n]}` : `<b>–</b>`;
+const effHead = n => n ? `<b>${EFF_TXT[n]}</b>${EFF_HINT[effMode][n]}` : `Dotknij słupka`;
 function effHtml(n, key, plan, mode){
   effMode = mode || "pace";
-  return `<section class="sec eff"><div class="eff-h"><h2 class="sec-h">Wysiłek${plan ? " · plan " + esc(plan) : ""}</h2></div><p class="eff-v">${effHead(n)}</p>
+  return `<section class="sec eff"><div class="eff-h"><h2 class="sec-h">Jak ciężko było?${plan ? `<small>plan: ${esc(plan.toLowerCase())}</small>` : ""}</h2></div><p class="eff-v">${effHead(n)}</p>
     <div class="eff-bar" data-eff="${key}" role="slider" aria-label="Wysiłek od 1 do 5" aria-valuemin="1" aria-valuemax="5" aria-valuenow="${n || ""}">${[1,2,3,4,5].map(k => `<span class="${n >= k ? "on" : ""}" style="height:${40 + k * 12}%"></span>`).join("")}</div></section>`;
 }
 function paintEff(el, n){ [...el.children].forEach((x, i) => { const on = n >= i + 1, was = x.classList.contains("on"); x.classList.toggle("on", on);
     if (on && !was) spring(x, p => ({transform:`scaleY(${.55 + .45 * p})`}), {k:420, c:13, d:(i - (n - 1)) * -25, fill:"none"}); }); el.setAttribute("aria-valuenow", n); const v = el.closest(".eff").querySelector(".eff-v"); if (v) v.innerHTML = effHead(n); }
 // What a new value does, per place the bar is used.
 const EFF_SET = {
-  note(n, el){ const s = current(); if (effOf(s) === n) return; s.eff = n; delete s.rpe; commitSession(s, true); paintEff(el, n); const b = $("[data-act=finish]"); if (b) b.disabled = !noteOk(s); },
+  note(n, el){ const s = current(); if (effOf(s) === n) return; s.eff = n; delete s.rpe; commitSession(s, true); paintEff(el, n); syncFinish(s); },
 };
 // Pointer events update the bar in place, so a drag is not cut short by a re-render.
 function bindEff(){
@@ -130,7 +130,8 @@ function render(){
   const v = S.view;
   const html = !S.loaded || v === "home" ? renderHome() : v === "note" ? renderNote() : v === "detail" ? (S.sessions[S.detail?.id] ? doneScreen(S.sessions[S.detail.id]) : renderHome()) : v === "plan" ? planScreen(S.detail.date, S.detail.kind) : v === "progress" ? renderProgress() : v === "cat" ? renderCat() : v === "ex" ? renderExHistory() : v === "coverage" ? renderCoverage()
     : v === "settings" ? renderSettings() : v === "week" ? renderWeek() : v === "board" ? renderBoard() : v === "anim" ? renderAnimLab() : v === "donedet" && String(S.detId).startsWith("h:") ? renderHistDay(S.detId) : v === "donedet" ? (S.sessions[S.detId] ? doneDetails(S.sessions[S.detId]) : renderHome()) : renderPrep();
-  $("#app").innerHTML = html;
+  const g = applyAccent();
+  $("#app").innerHTML = html + (S.loaded && TAB_VIEWS.includes(v) ? tabsHtml(g) : "");
   S.shownDay = today();
   fitDayTitle();
   renderSheet();
@@ -198,7 +199,7 @@ function fitDayTitle(){
 }
 window.addEventListener("resize", fitDayTitle);
 // Screens have a depth; going deeper slides the new screen in from the right over the old one, going back slides the old one away (like the back swipe).
-const DEPTH = {coverage:1, anim:2, donedet:2, home:0, prep:1, detail:1, plan:1, settings:1, board:2, week:2, progress:1, note:2, cat:2, ex:2};
+const DEPTH = {coverage:0, anim:2, donedet:2, home:0, prep:1, detail:1, plan:1, settings:1, board:2, week:2, progress:0, note:2, cat:2, ex:2};
 let noAnim = false;
 // J5: the save button springs into a circle, the tick draws, a ring ripples out, then the action runs.
 function saveMorph(b, then){
@@ -345,7 +346,7 @@ document.addEventListener("click", e => {
     case "pat": S.sheet = {type:"pat", i:b.dataset.i}; renderSheet(); break;
     case "home": go("home"); break;
     case "open": S.kind = b.dataset.kind; go("prep"); break;
-    case "detail": S.detail = {id:b.dataset.id}; go("detail"); break;
+    case "detail": try { localStorage.setItem("trening:seen-review", b.dataset.id); } catch(e2){} S.detail = {id:b.dataset.id}; go("detail"); break;
     case "plan-detail": S.detail = {date:b.dataset.date, kind:b.dataset.kind}; go("plan"); break;
     case "cat-g": S.catGroup = b.dataset.g; render(); break;
     case "pick-day": { const o = $(".wk-c.on .n"); if (o) S.glideFrom = o.getBoundingClientRect(); } S.sel = b.dataset.date === today() ? null : b.dataset.date; render(); break;
@@ -410,8 +411,9 @@ document.addEventListener("click", e => {
     case "mic": { S.micHint = true; render(); const t = $("#sessionNote"); if (t) t.focus(); break; }
     case "mday": { const d = Number(b.dataset.d), sc = S.profile.mobSchedule || [0,1,2,3,4,5,6]; S.profile.mobSchedule = sc.includes(d) ? sc.filter(x => x !== d) : [...sc, d].sort(); commitProfile(); render(); break; }
     case "cday": { const d = Number(b.dataset.d), sc = S.profile.condSchedule || []; S.profile.condSchedule = sc.includes(d) ? sc.filter(x => x !== d) : [...sc, d].sort(); commitProfile(); render(); break; }
-    case "board": S.bdWarm = !bdActive(s); go("board"); break;
-    case "bd-x": go("prep"); break;
+    case "start-now": S.kind = b.dataset.kind; S.bdFrom = "home"; S.bdWarm = !bdActive(current()); go("board"); break;
+    case "board": S.bdFrom = "prep"; S.bdWarm = !bdActive(s); go("board"); break;
+    case "bd-x": go(S.bdFrom || "prep"); break;
     case "bd-warm": S.bdWarm = !S.bdWarm; render(); break;
     case "bd-tap": if (B && B.ph === "ready" && S.bdWarm){ S.bdWarm = false; render(); break; } bdTap(s); break;
     case "bd-undo": { const p = B.prev, m = bdMode(s, B.pi); Object.assign(B, {ph:p.ph, t0:p.t0, i:p.i, marks:p.marks, prev:null}); if (m.k === "int" || m.k === "sets") B.i--; if (m.k === "int") B.marks.pop(); bdSave(); render(); break; }
@@ -446,12 +448,12 @@ document.addEventListener("input", e => {
       sc[k] = (mv || sv) && (+sv || 0) < 60 && v > 0 ? v : null; g.classList.toggle("bad", (mv !== "" || sv !== "") && sc[k] == null);
       if (el === mi && d.length === 2) si.focus(); }
     else { d = d.slice(0, +el.maxLength || 3); el.value = d; sc[k] = d === "" ? null : +d; }
-    commitSession(s, true); const b = $("[data-act=finish]"); if (b) b.disabled = !noteOk(s); }
+    commitSession(s, true); syncFinish(s); }
   if (e.target.dataset.note){ const s = current(); s.note = e.target.value; commitSession(s, true); }
   if (e.target.dataset.tm){ const s = current(), t = tmOf(s), k = e.target.dataset.tm; t[k] = e.target.value.replace(/\D/g, "").slice(0, 2); e.target.value = t[k];
     if (k === "m" && t.m.length === 2) $("#durS").focus();
     s.dur = tmSecs(t); commitSession(s, true);
-    const b = $("[data-act=finish]"); if (b) b.disabled = !noteOk(s); const ms = $("#durM") && $("#durM").closest(".lab-ms"); if (ms) ms.classList.toggle("bad", tmBad(s)); }
+    syncFinish(s); const ms = $("#durM") && $("#durM").closest(".lab-ms"); if (ms) ms.classList.toggle("bad", tmBad(s)); }
 });
 document.addEventListener("change", e => {
   const t = e.target;

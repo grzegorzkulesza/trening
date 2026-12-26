@@ -95,15 +95,15 @@ function renderBoard(){
   const list = S.bdWarm && warm.length ? warm.map(w => { const d = boardText(w.dose); return `<p><b>${esc(d.r.replace(/ ×$/, ""))}</b><span>${esc(w.name)}${d.rest ? ` <i>${esc(d.rest.replace(/ kg/g, "\u00a0kg"))}</i>` : ""}</span></p>`; }).join("") : bdRows(s, m);
   return `<section class="brd ph-${B.ph}${st.rest ? " rest" : ""}"><header><h1>${S.bdWarm && warm.length ? "Warm-up" + (warm.rounds ? " × " + warm.rounds : "") : esc(title)}</h1><button class="icon-btn" data-act="bd-x" aria-label="Zamknij">${SHEET_X.match(/<svg.*<\/svg>/)[0]}</button></header>
     <div class="bd-l${S.bdWarm && warm.length ? " w" : ""}" style="--n:${Math.max(3, S.bdWarm && warm.length ? warm.length : its.length)}">${goal && !S.bdWarm ? `<p class="bd-g">${esc(goal)}</p>` : ""}${list}</div>
-    <div class="bd-c"><small id="bdL">${esc(st.l)}</small><div class="bd-t" id="bdT" aria-live="off">${st.t}</div>
-      ${warm.length ? `<button class="bd-s" data-act="bd-warm">${S.bdWarm ? "Pomiń" : "Warm-up"}</button>` : B.ph === "done" && B.prev && m.k !== "down" && !(m.k === "emom" && m.n && B.total >= m.n * 60) ? `<button class="bd-s" data-act="bd-undo">Cofnij, jeszcze trwa</button>` : ""}
+    <div class="bd-c"><small id="bdL">${esc(st.l)}</small><div class="bd-t" id="bdT" aria-live="off">${S.bdWarm && warm.length ? "" : st.t}</div>
+      ${warm.length && !S.bdWarm ? `<button class="bd-s" data-act="bd-warm">${S.bdWarm ? "Pomiń" : "Warm-up"}</button>` : B.ph === "done" && B.prev && m.k !== "down" && !(m.k === "emom" && m.n && B.total >= m.n * 60) ? `<button class="bd-s" data-act="bd-undo">Cofnij, jeszcze trwa</button>` : ""}
       ${btn ? `<button class="btn" data-act="bd-tap">${esc(btn)}</button>` : ""}</div></section>`;
 }
 function bdTick(){
   if (S.view !== "board" || !B){ clearInterval(bdTimer); bdTimer = null; return; }
   const s = current(), ph = B.ph + B.i, st = bdState(s);
   if (B.ph + B.i !== ph){ render(); return; }
-  const t = $("#bdT"), l = $("#bdL"); if (t && t.textContent !== st.t) t.textContent = st.t; if (l && l.textContent !== st.l) l.textContent = st.l;
+  const t = $("#bdT"), l = $("#bdL"); const tt = S.bdWarm && B.ph === "ready" && $(".bd-l.w") ? "" : st.t; if (t && t.textContent !== tt) t.textContent = tt; if (l && l.textContent !== st.l) l.textContent = st.l;
   // 3, 2, 1 before every change; a long one at each new minute.
   const n = st.left != null ? Math.ceil(st.left) : null, key = B.ph + B.i + ":" + (st.min || 0) + ":" + n;
   if (key !== bdLast){ const was = bdLast; bdLast = key; if (n >= 1 && n <= 3) bdBeep(false); else if (st.min && n === 60 && was) bdBeep(true); }
