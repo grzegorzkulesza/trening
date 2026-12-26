@@ -879,3 +879,13 @@ html.skin2 .pf,html.skin2 .pf input,html.skin2 select.pf{border-radius:0}
 .area.zoo .a-bar em{width:3px;top:-4px;bottom:-4px;background:var(--ink)}
 .title-btn{flex:1;display:flex;align-items:center;gap:14px;border:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .title-btn+.icon-btn,.home-head>.title+.icon-btn{margin-right:0}
+/* Progres: an animal and what has reached it */
+.packs{display:flex;flex-direction:column;gap:28px;margin-top:16px}
+@media (max-width:350px){.packs{gap:12px;margin-top:0}}
+.pack{display:grid;grid-template-columns:40px minmax(0,1fr);gap:16px;align-items:start}
+.pack>div{display:flex;flex-direction:column;gap:6px}
+.pack .area.zoo{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-height:48px;padding:0 0 12px;border:0;background:none}
+.pack .area.zoo .a-n{font-size:20px;font-weight:600;line-height:1.1}
+.pack .area.zoo .a-bar,.pack .area.zoo .a-bar i{height:8px}
+.pack.off{grid-template-columns:1fr}
+.title-btn+.icon-btn,.home-head>.title+.icon-btn{background:transparent!important;margin-right:-10px}

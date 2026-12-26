@@ -43,7 +43,7 @@ function applyAccent(){
 const TAB_VIEWS = ["home", "coverage", "progress"];
 const tabsHtml = g => { const t = (v, l, ic) => `<button class="${S.view === v ? "on" : ""}" data-act="go" data-v="${v}" ${S.view === v ? 'aria-current="page"' : ""}>${ic}${l}</button>`;
   const ic = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-  return `<nav class="tabs" aria-label="Główne">${t("home", "Trening", ic('<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>'))}${t("coverage", "Historia", ic('<path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/>'))}${t("progress", "Progres", badge(g, 28))}</nav>`; };
+  return `<nav class="tabs" aria-label="Główne">${t("home", "Trening", ic('<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>'))}${t("coverage", "Historia", ic('<path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/>'))}${t("progress", "Progres", ic('<path d="M4 17l6-6 4 4 6-8M15 7h5v5"/>'))}</nav>`; };
 const groupOf = lv => GROUPS.filter(g => (lv || 0) >= g.min).pop();
 const nextGroup = g => GROUPS[GROUPS.indexOf(g) + 1] || null;
 // Light skin: round badges; skin 2: square ones, same animals.
@@ -236,9 +236,11 @@ function renderProgress(){
   const openC = cats.filter(x => x.open).sort((a, b) => a.last.level - b.last.level), locked = cats.filter(x => !x.open);
   // A full bar is the next animal.
   const bar = x => { const g = groupOf(x.last.level), n = nextGroup(g), way = n ? Math.max(3, Math.min(97, (x.last.level - g.min) / (n.min - g.min) * 100)) : 100;
-    return `<button class="area zoo" data-act="area" data-c="${x.c.id}" aria-label="${x.c.name}: ${g.name}${n ? ", " + Math.round(way) + "% drogi do " + n.name : ""}"><span class="a-n">${x.c.name}</span><span class="a-bar"><i style="width:${way.toFixed(0)}%;background:${g.color}"></i></span>${badge(g, 32)}</button>`; };
+    return `<button class="area zoo" data-act="area" data-c="${x.c.id}" aria-label="${x.c.name}: ${g.name}${n ? ", " + Math.round(way) + "% drogi do " + n.name : ""}"><span class="a-n">${x.c.name}</span><span class="a-bar"><i style="width:${way.toFixed(0)}%;background:${g.color}"></i></span></button>`; };
   const lockRow = x => `<div class="area off"><span class="a-n">${x.c.name}</span><span class="a-wait">${x.c.bench ? "po teście Row 2000 m" : "po 2 treningach (" + x.got + " z 2)"}</span><b class="a-lv"></b></div>`;
-  const areas = `<section class="sec"><div class="card areas">${openC.map(bar).join("")}${locked.map(lockRow).join("")}</div></section>`;
+  // Each animal once, with the areas that have reached it; the strongest on top, inside it the closest to moving up.
+  const packs = GROUPS.slice().reverse().map(q => ({q, xs:openC.filter(x => groupOf(x.last.level) === q).reverse()})).filter(p => p.xs.length);
+  const areas = `<div class="packs">${packs.map(p => `<section class="pack">${badge(p.q, 40)}<div>${p.xs.map(bar).join("")}</div></section>`).join("")}${locked.length ? `<section class="pack off"><div>${locked.map(lockRow).join("")}</div></section>` : ""}</div>`;
   const g = ov == null ? null : groupOf(ov);
   return `<section class="screen tabbed"><header class="head home-head">${g ? `<button class="title-btn" data-act="scale" aria-label="${g.name}, poziom ${ov} na 100. Pokaż całą skalę">${badge(g, 56)}<h1 class="title">${g.name}</h1></button>` : `<h1 class="title">Progres</h1>`}<button class="icon-btn" data-act="go" data-v="settings" aria-label="Ustawienia">${GEAR}</button></header>${areas}</section>`;
 }
