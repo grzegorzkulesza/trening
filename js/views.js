@@ -93,6 +93,10 @@ function dayState(d, done){
 }
 // Today's workout still to do: which kind, for the one button on Start.
 function startable(){ const b = blockDay(today()); if (!b || blockOff(today())) return null; const k = blockKind(b); return [sessOf(today()), sessOf(today() + "-cond")].some(isDone) ? null : k; }
+// A workout planned ahead: do it today (it trades places with today's, if there is one) or put it on another day.
+const aheadBtns = date => { if (date <= today() || !blockDayRaw(date) || blockOff(date)) return "";
+  const busy = [sessOf(today()), sessOf(today() + "-cond")].some(isDone);
+  return (busy ? "" : `<button class="btn" data-act="move-to" data-from="${esc(date)}" data-to="${today()}">Zrób dziś</button>`) + `<button class="btn outline" data-act="move" data-date="${esc(date)}">Przenieś</button>`; };
 function renderHome(){
   if (S.cheerCard) setTimeout(() => { S.cheerCard = null; }, 0);
   const d = new Date(), r = latestReview(), sel = selDate();
@@ -108,7 +112,7 @@ function renderHome(){
   return `<section class="screen tabbed home">${head}
     ${S.syncErr ? `<p class="banner">${esc(S.syncErr)}</p>` : ""}
     ${weekStripHtml()}
-    <div class="day-body"><div class="day-track"><div class="day-page">${dayPageHtml(sel)}</div></div></div>${planCard()}${go1 ? `<div class="home-go"><button class="btn" data-act="start-now" data-kind="${go1}">${S.sessions[sessionId(go1)] && bdActive(S.sessions[sessionId(go1)]) ? "Wróć do tablicy" : "Zaczynam"}</button><button class="btn outline" data-act="note-now" data-kind="${go1}">Wpisz wynik</button></div>` : ""}</section>`;
+    <div class="day-body"><div class="day-track"><div class="day-page">${dayPageHtml(sel)}</div></div></div>${planCard()}${go1 ? `<div class="home-go"><button class="btn" data-act="start-now" data-kind="${go1}">${S.sessions[sessionId(go1)] && bdActive(S.sessions[sessionId(go1)]) ? "Wróć do tablicy" : "Zaczynam"}</button><button class="btn outline" data-act="note-now" data-kind="${go1}">Wpisz wynik</button></div>` : aheadBtns(sel) ? `<div class="home-go">${aheadBtns(sel)}</div>` : ""}</section>`;
 }
 function reviewBlock(s, r){
   if (S.reviewing === s.id) return `<section class="verdict"><div class="wait"><i></i><p class="t" style="margin:0">Trener ocenia trening…</p></div></section>`;
@@ -232,7 +236,7 @@ function planScreen(date, kind){
   const b = blockFor(date, kind);
   if (b){ const its = blockItems(date);
     return `<section class="screen">${topBar(midDate(date), "", b && date >= today() ? dayMore(date) : "")}${blockHeader(kind, date, blockInfo(b), its)}
-      ${warmCard(its)}${blockSections(blockInfo(b), its, (it, i) => itemRow(it, i, date >= today() && blockDay(date) ? "future" : false, date))}${coolCard(its, date)}</section>`; }
+      ${warmCard(its)}${blockSections(blockInfo(b), its, (it, i) => itemRow(it, i, date >= today() && blockDay(date) ? "future" : false, date))}${coolCard(its, date)}${aheadBtns(date) ? `<div class="stick two">${aheadBtns(date)}</div>` : ""}</section>`; }
   const day = dayFor(date) || {date, kind}, strength = kind === "strength";
   const its = strength ? dayPlanItems(day.kind === "strength" ? day : {date, kind:"strength", plan:null})
     : (kind === "cond" ? [slotByKey(condKey(date))].filter(Boolean) : slotsOf("mobility")).map(sl => ({key:sl.key, ex:sl.ex, load:sl.load, reps:sl.reps, planEx:sl.ex, planLoad:sl.load, planReps:sl.reps}));

@@ -143,7 +143,7 @@ Każda pozycja to [id, kod ciężaru, reps].`;
     const plan = S.profile.plan || {days:{}, weeks:{}};
     const old = addDays(today(), -42);
     Object.keys(plan.weeks).filter(m => m < old).forEach(m => { delete plan.weeks[m]; if (plan.summaries) delete plan.summaries[m]; for (let i = 0; i < 7; i++) delete plan.days[addDays(m, i)]; });
-    for (let i = 0; i < 7; i++){ const d = addDays(dr.mon, i); if (d >= today() && !(S.sessions[d] && S.sessions[d].status === "done")){ delete plan.days[d]; if (S.profile.over) delete S.profile.over[d]; if (S.profile.moved) delete S.profile.moved[d]; if (S.profile.adapt) delete S.profile.adapt[d]; } }
+    for (let i = 0; i < 7; i++){ const d = addDays(dr.mon, i); if (d >= today() && !(S.sessions[d] && S.sessions[d].status === "done")){ delete plan.days[d]; if (S.profile.over) delete S.profile.over[d]; if (S.profile.moved){ delete S.profile.moved[d]; Object.keys(S.profile.moved).forEach(k => { if (S.profile.moved[k] === d && (k !== today() || isDone(S.sessions[k]) || isDone(S.sessions[k + "-cond"]))) delete S.profile.moved[k]; }); } if (S.profile.adapt) delete S.profile.adapt[d]; } }
     Object.entries(dr.days).forEach(([d, b]) => { plan.days[d] = {...b, rev:dr.at.toString(36)}; });
     plan.weeks[dr.mon] = dr.at; plan.log = plan.log || {}; plan.log[dr.mon] = Object.keys(plan.days).filter(d => ymd(mondayOf(d)) === dr.mon).map(d => parseYmd(d).getDay()); plan.summaries = plan.summaries || {}; plan.summaries[dr.mon] = dr.summary; S.profile.plan = plan; S.profile.planDraft = null; commitProfile();
   },
