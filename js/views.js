@@ -165,7 +165,6 @@ function doneHead(s){
   };
 }
 // After a workout: one light summary. Stats, Claude's review, what is new and a one-line gist; the full record is one tap away.
-const MORE = `<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>`;
 const IC_UPS = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--hot)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l6-6 4 4 7-8"/><path d="M15 7h6v6"/></svg>`;
 const IC_BARS = `<svg width="24" height="24" viewBox="0 0 30 30" fill="none" stroke="var(--hot)" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 15h22"/><path d="M7 9v12M10 7v16M20 7v16M23 9v12"/></svg>`;
 // Session time for the summary strip: what he entered, or what the format fixes (AMRAP 15 = 15 min). Never a plan estimate.
@@ -191,11 +190,11 @@ const finStrip = s => `<section class="sec"><div class="fin-stats" data-k="stats
   <div><small>Wysiłek</small>${effBars(effOf(s))}</div></div></section>`;
 function doneScreen(s, back){
   const strength = s.kind === "strength", tr = strength || s.kind === "cond", isToday = s.date === today(), r = reviewFor(s.id);
-  const top = topBar(midDate(s.date), back ? `data-act="go" data-v="${esc(back)}"` : "", `<button class="icon-btn" data-act="done-menu" data-id="${esc(s.id)}" aria-label="Więcej">${MORE}</button>`);
+  const top = topBar(midDate(s.date), back ? `data-act="go" data-v="${esc(back)}"` : "");
   const head = `${top}<header class="head"><div>${kickP(s.kind, s.date, s.block)}<h1 class="title">${esc(sessTitle(s))}</h1></div></header>`;
   const review = tr ? (isToday || S.reviewing === s.id || (Sync.pendingReview() || {}).id === s.id ? reviewBlock(s, r) : r ? reviewHtml(r, false) : "") : "";
   const news = tr ? newsOf(s) : [];
-  const newsSec = news.length ? `<section class="sec"><h2 class="sec-h">Nowe</h2><div class="card fin-news">${news.map(x => `<div class="fin-row"><span class="fin-ic">${x.group ? badge(x.group, 36) : x.icon === "bar" ? IC_BARS : IC_UPS}</span><span class="fin-t"><b>${esc(x.big || x.t)}</b><small>${esc(x.lab || x.k)}</small></span></div>`).join("")}</div></section>` : "";
+  const newsSec = news.length ? `<section class="sec"><h2 class="sec-h">Nowe</h2><div class="card fin-news">${news.map(x => `<div class="fin-row"><span class="fin-ic">${x.group ? badge(x.group, 36) : x.icon === "bar" ? IC_BARS : IC_UPS}</span><span class="fin-t"><b>${esc(nb(x.big || x.t))}</b><small>${esc(x.lab || x.k)}</small></span></div>`).join("")}</div></section>` : "";
   // What was done, right under the result. The score is repeated only for intervals, where it is a list.
   const row = (n, v) => `<div class="row"><span class="main"><span class="name">${n}</span></span><b class="sc-v">${esc(v)}</b></div>`;
   const splits = scoreText(s) && scoreType(s).k === "intervals" && scoreMode(s) !== "total" ? row("Czasy", scoreText(s)) : "", pm5 = s.pm5 ? row("PM5", pm5Text(s.pm5)) : "", extra = splits || pm5 ? `<section class="sec"><div class="card">${splits}${pm5}</div></section>` : "";
@@ -203,7 +202,8 @@ function doneScreen(s, back){
     : `<section class="sec">${strength ? `<h2 class="sec-h">${roundsText(s.rounds)}</h2>` : ""}<div class="card">${(s.items || []).map(doneRow).join("")}${pm5}</div></section>${strength && s.fin ? finRow(s.fin) : ""}`;
   const ev = tr && S.justDone === s.id && levelUpOf(news) ? levelUpHtml(news, true) : "";
   return `<section class="screen fin">${head}${tr ? finStrip(s) : ""}${done}${s.note ? `<p class="done-note">${esc(s.note)}</p>` : ""}${review}${newsSec}
-    ${s.photoLost && photoOf(s.id) ? `<p class="note">Zdjęcie nie dotarło do trenera. Zaktualizuj skrypt w arkuszu i zapisz notatkę jeszcze raz.</p>` : ""}${ev}</section>`;
+    ${s.photoLost && photoOf(s.id) ? `<p class="note">Zdjęcie nie dotarło do trenera. Zaktualizuj skrypt w arkuszu i zapisz notatkę jeszcze raz.</p>` : ""}
+    <div class="done-acts"><button class="btn outline" data-act="edit-done" data-id="${esc(s.id)}">Popraw wynik</button><button class="btn outline" data-act="undo-ask" data-id="${esc(s.id)}">Cofnij trening</button></div>${ev}</section>`;
 }
 // Plan of a future day, read-only.
 // Warm-up written out in full, as it goes on the whiteboard: the same on today's plan and on any other day.

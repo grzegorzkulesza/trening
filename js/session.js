@@ -129,12 +129,16 @@ function dayCardsHtml(date){
   }
   // Mobility is the cool-down of each workout since 10.12; old Mobility sessions stay visible in history.
   if (isDone(mb)) out.push(card("mobility", "Mobility", "Zrobione.", mb, false, false));
-  if (!out.length) out.push(`<p class="rest-day">${past ? "Bez treningu" : "Odpoczynek"}</p>${lateB(date) ? `<button class="note-row" data-act="late" data-date="${date}"><span><small>${esc(wodTitle(lateB(date), blockItems(date)))}</small>Wpisz wynik</span>${CHEV}</button>` : ""}`);
+  if (!out.length) out.push(`<p class="rest-day">${past ? "Bez treningu" : "Odpoczynek"}</p>${lateName(date) ? `<button class="note-row" data-act="late" data-date="${date}"><span><small>${esc(lateName(date))}</small>Wpisz wynik</span>${CHEV}</button>` : ""}`);
   return `<div class="day-list">${out.join("")}</div>`;
 }
 // A planned day of the last two weeks without a result: it can still be entered.
 const lateB = date => date < today() && date >= addDays(today(), -14) ? blockDay(date) : null;
+// An undone workout stays open to enter again, however old it is.
+const undone = date => date < today() ? [sessOf(date), sessOf(date + "-cond")].find(x => x && !isDone(x) && x.block) || null : null;
+const lateName = date => undone(date) ? sessTitle(undone(date)) : lateB(date) ? wodTitle(lateB(date), blockItems(date)) : "";
 function lateSession(date){
+  if (undone(date)) return undone(date);
   const b = lateB(date); if (!b) return null;
   const kind = blockKind(b), id = kind === "strength" ? date : date + "-cond", old = S.sessions[id];
   if (old && old.v === 2) return old;

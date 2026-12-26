@@ -73,14 +73,6 @@ const chg = it.ex !== it.planEx || it.load !== it.planLoad || it.reps !== it.pla
   if (sh.type === "move") return moveSheetHtml(sh.date);
   if (sh.type === "scale") return scaleSheetHtml();
   if (sh.type === "pat") return patSheetHtml(+sh.i);
-  if (sh.type === "done-menu"){
-    const it = (act, icon, t, sub, red) => `<button class="menu-it${red ? " red" : ""}" data-act="${act}" data-id="${esc(sh.id)}">${icon}<span><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</span></button>`;
-    const ic = p => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-    const x = S.sessions[sh.id] || {};
-    return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc((x.items ? sessTitle(x) : "") + ", " + shortDate(x.date || today()))}">${SHEET_X}
-      <div class="menu">${it("edit-done", ic('<path d="M4 20h4L19 9l-4-4L4 16z"/>'), "Popraw wynik")}
-      <i class="menu-sep"></i>${it("undo-ask", ic('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>'), "Nie zrobiłem tego treningu", "", true)}</div></div>`;
-  }
   if (sh.type === "day-menu") return changeSheetHtml(sh.date);
   if (sh.type === "confirm"){
     return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(sh.title)}">${SHEET_X}
@@ -364,11 +356,10 @@ document.addEventListener("click", e => {
     case "lab-close": S.lab = null; render(); break;
     case "event-close": { const el = $(".cheer.lu.ev"), sc = $(".ev-scrim"); S.justDone = null;
       if (el && !calm()){ el.animate([{opacity:1, transform:"none"}, {opacity:0, transform:"translateY(40px) scale(.96)"}], {duration:200, easing:"cubic-bezier(.5,0,.9,.6)", fill:"forwards"}); if (sc) sc.animate([{opacity:1}, {opacity:0}], {duration:220, fill:"forwards"}); setTimeout(render, 210); } else render(); break; }
-    case "done-menu": S.sheet = {type:"done-menu", id:b.dataset.id}; renderSheet(); break;
     case "day-menu": S.sheet = {type:"day-menu", date:b.dataset.date}; renderSheet(); break;
     case "noeq": setNoEq(b.dataset.date, !noEqOn(b.dataset.date)); break;
     case "done-det": if (S.view === "coverage") S.covY = scrollY; S.detId = b.dataset.id; S.detBack = S.view; S.sheet = null; renderSheet(); go("donedet"); break;
-    case "undo-ask": S.sheet = {type:"confirm", title:"Nie zrobiłem tego treningu", text:"Usuwa wynik, notatkę i ocenę. Trening wraca do planu. Tego nie da się cofnąć.", act:"undo-done", yes:"Usuń wynik", no:"Anuluj", id:S.sheet && S.sheet.id}; renderSheet(); break;
+    case "undo-ask": S.sheet = {type:"confirm", title:"Cofnąć trening?", text:"Usunie wynik, notatkę i ocenę. Możesz go potem wpisać od nowa.", act:"undo-done", yes:"Cofnij trening", no:"Zostaw", id:b.dataset.id}; renderSheet(); break;
     case "undo-done": { const id = S.sheet && S.sheet.id; S.sheet = null; if (id) undoDone(id); break; }
     case "review": Sync.retryReview(); break;
     case "preview-all": Sync.previewAll(); break;
@@ -651,7 +642,8 @@ function moveDay(from, to){
   Object.keys(m).forEach(k => { if (m[k] === k) delete m[k]; });
   commitProfile();
   // Today's unfinished session follows the plan.
-  for (const d of [from, to]) if (d === today()){ const s = Object.values(S.sessions).find(x => x.v === 2 && x.date === d && x.status !== "done"); if (s && !s.touched){ delete S.sessions[s.id]; Store.deleteSession(s.id); } }
+  if (from === today() || to === today()) Object.values(S.sessions).filter(x => x.v === 2 && x.date === today() && x.status !== "done" && x.block).forEach(x => {
+    const nb = blockDay(today()); if (nb && blockKind(nb) === x.kind) clearSession(x); else { delete S.sessions[x.id]; Store.deleteSession(x.id); if (B && B.id === x.id) B = null; } });
   S.detail = {date:to, kind:blockKind(blockDayRaw(to))}; S.weekOff = Math.round((mondayOf(to) - mondayOf(today())) / (7 * 86400000)); S.sel = to === today() ? null : to;
   go(to === today() ? "home" : "plan");
 }
@@ -663,13 +655,20 @@ function setNoEq(date, on){
   if (s && date === today()){ const fresh = buildSession(s.kind); if (fresh) { Object.assign(s, {items:fresh.items, block:fresh.block}); commitSession(s); } }
   render();
 }
+// Back to the plan: no result, no note, the workout as it was planned. The board starts from zero too.
+function clearSession(s){
+  const fresh = s.date === today() && blockDay(today()) ? buildSession(s.kind) : null;
+  Object.assign(s, {status:"prep", note:"", finishedAt:null, eff:undefined, rpe:undefined, rx:undefined, dur:undefined, pm5:undefined});
+  if (fresh && fresh.items.length) Object.assign(s, {items:fresh.items, rounds:fresh.rounds, plan:fresh.plan, fin:fresh.fin, block:fresh.block});
+  else (s.items || []).forEach(it => { Object.assign(it, {ex:it.planEx, load:it.planLoad, reps:it.planReps, swap:null, done:0}); ["sets", "setReps", "planSets"].forEach(k => delete it[k]); });
+  ["score", "pfmt", "photoLost", "reviewedKey", "reviewedNote", "reviewedDur", "reviewedScore", "reviewedMods"].forEach(k => delete s[k]);
+  delete S.reviews[s.id]; delete TM[s.id]; setPhoto(s.id, null); commitSession(s);
+  if (B && B.id === s.id){ B = null; try { localStorage.removeItem("trening:board"); } catch(e){} }
+}
 function undoDone(id){
   const s = S.sessions[id]; if (!s) return;
-  const fresh = s.date === today() ? buildSession(s.kind) : null;
-  Object.assign(s, {status:"prep", note:"", finishedAt:null, eff:undefined, rpe:undefined, rx:undefined, dur:undefined, pm5:undefined});
-  if (fresh) Object.assign(s, {items:fresh.items, rounds:fresh.rounds, plan:fresh.plan, fin:fresh.fin, block:fresh.block});
-  ["score", "photoLost"].forEach(k => delete s[k]); delete S.reviews[id]; setPhoto(id, null);
-  commitSession(s); S.justDone = null; S.cheerCard = null; S.notice = "Wynik usunięty. Trening wrócił do planu."; go("home");
+  clearSession(s); S.justDone = null; S.cheerCard = null;
+  S.weekOff = Math.round((mondayOf(s.date) - mondayOf(today())) / (7 * 86400000)); S.sel = s.date === today() ? null : s.date; go("home");
 }
 
 document.addEventListener("input", e => { if (e.target && e.target.id === "planNote") S.planNote = e.target.value; });

@@ -910,3 +910,5 @@ html.skin2 .pf,html.skin2 .pf input,html.skin2 select.pf{border-radius:0}
 .stick.two{display:grid;grid-template-columns:1fr auto;gap:10px}
 .stick.two .btn:only-child{grid-column:1/-1}
 .home-go .btn{height:64px!important}
+.done-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto}
+.done-acts .btn.outline{padding:0 8px;font-family:Barlow,sans-serif;font-size:17px;font-weight:600}
