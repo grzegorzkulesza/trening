@@ -37,7 +37,7 @@ const finRow = f => f ? `<section class="sec"><h2 class="sec-h">Finisher</h2><di
    an optional note and items [exercise, load, reps]; "@row" takes the variant from that plan slot. Claude changes loads and reps
    of coming days (S.profile.over) and the variants in the slots; the structure stays. */
 const BLOCK_TITLE = {heavy:"Heavy", hr:"Heavy @ HR", engine:"Engine", cond:"Conditioning", workout:"Workout"};
-const BLOCK_SUB = {heavy:"Heavy", hr:"Heavy @ HR", engine:"Engine"};   // only what says something about the day
+const BLOCK_SUB = {hr:"Heavy @ HR"};   // only what the title does not already say
 // Block 1 13.11–13.12, block 2 14.12–10.01 (Pat's method: one main piece a day, mostly 8–20 min). Holidays in `off` are rest days.
 const BLOCK = {id:"b2", start:"2026-11-13", end:"2027-01-10", off:[], days:{
   // Start the day after the Row 2000 m test: legs and heart rate rest, upper body and midline work.
@@ -305,6 +305,11 @@ const WK_MAX = 4;
 function wkMin(){ const first = Object.values(S.sessions).filter(x => x.v === 2 && x.status === "done").map(x => x.date).sort()[0];
   return first ? Math.min(0, Math.round((mondayOf(first) - mondayOf(today())) / (7 * 86400000))) : 0; }
 const selDate = () => S.sel || today();
+// Previous / next week, and back to today when away from this week.
+function weekArrowsHtml(){
+  const off = S.weekOff || 0;
+  return `<span class="wk-arrows">${off !== 0 ? `<button class="wk-today" data-act="wk-today" aria-label="Wróć do dziś">${TODAY_ICON}</button>` : ""}<button data-act="wk" data-d="-1" aria-label="Poprzedni tydzień" ${off <= wkMin() ? "disabled" : ""}>${BACK}</button><button data-act="wk" data-d="1" aria-label="Następny tydzień" ${off >= WK_MAX ? "disabled" : ""}><span style="display:inline-flex;transform:scaleX(-1)">${BACK}</span></button></span>`;
+}
 function weekStripHtml(){
   const off = S.weekOff || 0, days = weekDays(off), sel = selDate(), a = parseYmd(days[0].date), z = parseYmd(days[6].date);
   const label = "Tydzień " + isoWeek(a);
@@ -313,9 +318,7 @@ function weekStripHtml(){
     const dt = parseYmd(d.date), name = DAYS[d.w] + ", " + dt.getDate() + " " + MONTHS[dt.getMonth()] + (d.done ? ", zrobione" : d.kind ? ", " + "trening" : "");
     return `<button class="wk-c ${d.date === sel ? "on" : ""} ${d.today ? "today" : ""} ${d.past ? "past" : ""}" role="tab" aria-selected="${d.date === sel}" aria-label="${esc(name)}" data-act="pick-day" data-date="${d.date}"><span class="l">${LETTERS[d.w]}</span><span class="n">${dt.getDate()}${dot ? `<i class="dot ${dot}" aria-hidden="true"></i>` : ""}</span></button>`;
   };
-  return `<section class="wk"><div class="wk-nav"><h2 class="sec-h">${esc(label)}</h2><span class="wk-arrows">${off !== 0 || sel !== today() ? `<button class="wk-today" data-act="wk-today" aria-label="Wróć do dziś">${TODAY_ICON}</button>` : ""}
-      <button data-act="wk" data-d="-1" aria-label="Poprzedni tydzień" ${off <= wkMin() ? "disabled" : ""}>${BACK}</button>
-      <button data-act="wk" data-d="1" aria-label="Następny tydzień" ${off >= WK_MAX ? "disabled" : ""}><span style="display:inline-flex;transform:scaleX(-1)">${BACK}</span></button></span></div>
+  return `<section class="wk">
     <div class="wk-strip" role="tablist" aria-label="${esc(label)}">${days.map(cell).join("")}</div></section>`;
 }
 function dayFor(date){

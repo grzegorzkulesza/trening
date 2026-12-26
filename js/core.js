@@ -249,7 +249,8 @@ function boardText(dose){
   m = /^(.*?)\s*× (\d+)(.*)$/.exec(dose); if (m) return {r:m[2] + " ×", rest:(m[1] + m[3]).replace(/^\s*·\s*/, "").trim()};
   return {r:"", rest:dose};
 }
-const boardRow = (r, name, rest, dot, extra) => `<span class="rp">${esc(r)}</span><span class="main bd"><span class="name">${esc(name)}</span>${rest || dot ? `<span class="ld">${dot || ""}${esc(rest)}</span>` : ""}${extra || ""}</span>`;
+// "×" stays only where the number means sets of a hold ("2 × … 60 s"); everywhere else the count stands alone, like on a whiteboard.
+const boardRow = (r, name, rest, dot, extra) => { if (!r && /^\d+ (m|cal)$/.test(rest || "")){ r = rest; rest = ""; } return `<span class="rp">${esc(/^\d+ s$/.test(rest || "") ? r : String(r).replace(/ ×$/, ""))}</span><span class="main bd"><span class="name">${esc(name)}</span>${rest || dot ? `<span class="ld">${dot || ""}${esc(rest)}</span>` : ""}${extra || ""}</span>`; };
 const shortDose = (exId, reps) => { const ex = exOf(exId); if (ex.side) return ex.name + " " + repTxt(ex, reps) + (ex.timed ? " s" : ex.dist ? " m" : ""); reps = shownReps(ex, reps); if (ex.interval || ex.minutes) return ex.name + " · " + doseText(exId, "bw", reps); return ex.timed ? `${ex.name} · ${reps} s${sideTxt(ex)}` : `${ex.name} × ${reps}${ex.dist ? " m" : ""}${sideTxt(ex)}`; };
 const dotHtml = load => LOADS[load]?.color ? `<span class="dot" style="background:${LOADS[load].color}"></span>` : "";
 
@@ -361,7 +362,7 @@ function warmupFor(items){
     else add({name:ex.name, dose:ex.side ? repTxt(ex, Math.max(2, Math.ceil(it.reps / 4))) : ex.timed ? Math.max(10, Math.round(it.reps / 3)) + " s" : "× " + half(it)});
   }
   out.rounds = 2;
-  if (bar && exs.some(x => x.it.heavy || x.ex.bb)) out.after = "Potem serie dochodzące do ciężaru roboczego.";
+  if (bar && exs.some(x => x.it.heavy || x.ex.bb)) { const top = exs.filter(x => x.ex.bb && LOADS[x.it.load] && LOADS[x.it.load].bb > BAR).map(x => LOADS[x.it.load].bb); if (top.length) out.after = "Potem rosnąco do " + plKg(Math.max(...top)) + "\u00a0kg."; }
   return out;
 }
 

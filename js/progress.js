@@ -240,15 +240,16 @@ function renderProgress(){
     return `<button class="area zoo" data-act="area" data-c="${x.c.id}" aria-label="${x.c.name}: ${g.name}, poziom ${x.last.level}"><span class="a-n">${x.c.name}</span><span class="a-bar"><i style="width:${pos(x.last.level)};background:${g.color}"></i>${pk > x.last.level ? `<em style="left:${pos(pk)}"></em>` : ""}</span>${badge(g, 32)}</button>`; };
   const lockRow = x => `<div class="area off"><span class="a-n">${x.c.name}</span><span class="a-wait">${x.c.bench ? "po teście Row 2000 m" : "po 2 treningach (" + x.got + " z 2)"}</span><b class="a-lv"></b></div>`;
   const anyPeak = openC.some(x => P[x.c.id] > x.last.level);
-  const areas = `<section class="sec"><div class="card areas">${openC.map(bar).join("")}${locked.map(lockRow).join("")}</div>${anyPeak ? `<p class="note zoo-key"><i></i>tu byłeś przed przerwą</p>` : ""}</section>`;
+  const areas = `<section class="sec"><div class="card areas">${openC.map(bar).join("")}${locked.map(lockRow).join("")}</div></section>`;
+  const gear = c => `<button class="icon-btn zoo-set" style="${c ? "color:" + c : ""}" data-act="go" data-v="settings" aria-label="Ustawienia">${GEAR}</button>`;
   let hero;
-  if (ov == null) hero = `<section class="lvl"><p class="lead">Pierwsze zwierzę pojawi się po 2 treningach.</p></section>`;
+  if (ov == null) hero = `<header class="head home-head"><h1 class="title">Progres</h1>${gear()}</header><section class="lvl"><p class="lead">Pierwsze zwierzę pojawi się po 2 treningach.</p></section>`;
   else { const g = groupOf(ov), ng = nextGroup(g), pg = peak != null && peak > ov ? groupOf(peak) : null;
     const frac = ng ? Math.max(3, Math.min(100, (ov - g.min) / (ng.min - g.min) * 100)) : 100;
-    hero = `<section class="zoo-h"><button data-act="scale" aria-label="${g.name}, poziom ${ov} na 100. Pokaż całą skalę"><span class="zoo-big" style="background:${g.color}">${badge(g, 220)}</span><h2>${g.name}</h2></button>
+    hero = `<section class="zoo-h">${gear(ACC[g.id][4])}<button data-act="scale" aria-label="${g.name}, poziom ${ov} na 100. Pokaż całą skalę"><span class="zoo-big" style="background:${g.color}">${badge(g, 220)}</span><h1>${g.name}</h1></button>
       <div class="zoo-path" role="img" aria-label="${g.name}${ng ? ", następny " + ng.name : ""}${pg && pg !== g ? ", przed przerwą " + pg.name : ""}">${GROUPS.map(x => `<span class="${x === g ? "on" : x.min > ov ? "ahead" : ""}${pg === x && pg !== g ? " peak" : ""}">${badge(x, 34, x.min > ov && x !== pg)}${x === g && ng ? `<i><b style="width:${frac}%;background:${g.color}"></b></i>` : ""}</span>`).join("")}</div>
-      ${pg && pg !== g ? `<p class="zoo-was">Przed przerwą: ${pg.name}</p>` : ""}</section>`; }
-  return `<section class="screen tabbed"><header class="head"><div style="flex-direction:row;align-items:center;gap:12px;flex:1"><h1 class="title day-t">Progres</h1></div></header>${hero}${areas}</section>`;
+      ${pg || anyPeak ? `<p class="zoo-was"><i></i>Przed przerwą${pg && pg !== g ? ": " + pg.name : ""}</p>` : ""}</section>`; }
+  return `<section class="screen tabbed">${hero}${areas}</section>`;
 }
 // What a next result changes against the current one, in plain words.
 function stepDiff(a, b){
@@ -287,7 +288,7 @@ function scaleSheetHtml(){
   const top = g => { const n = nextGroup(g); return n ? n.min - 1 : 100; };
   const seg = g => `<i style="flex:${top(g) - g.min + 1};background:${g.color};${ov < g.min ? "opacity:.4" : ""}"></i>`;
   const row = g => { const on = g === cur, ahead = ov < g.min;
-    return `<div class="sc-r${on ? " on" : ""}${ahead ? " ahead" : ""}">${badge(g, 36, ahead)}<span class="sc-n">${g.name}</span>${g === nx && eta ? `<small class="sc-eta">${eta}</small>` : ""}<span class="sc-rg">${g.min}–${top(g)}</span><b>${on ? ov : ahead ? "+" + (g.min - ov) : ""}</b></div>`; };
+    return `<div class="sc-r${on ? " on" : ""}${ahead ? " ahead" : ""}">${badge(g, 36, ahead)}<span class="sc-n">${g.name}</span>${g === nx && eta ? `<small class="sc-eta">${eta}</small>` : ""}<span class="sc-rg">${g.min}–${top(g)}</span><b>${on ? ov : ""}</b></div>`; };
   return `<div class="sheet scale-sheet" role="dialog" aria-modal="true" aria-label="Skala 0–100">${SHEET_X}
     <header class="as-head"><h2>Skala</h2></header>
     <div class="sc-bar" role="img" aria-label="Poziom ${ov} na 100">${GROUPS.map(seg).join("")}<em style="left:${ov}%"></em></div>
@@ -300,7 +301,7 @@ function areaSheetHtml(id){
   const nx = last ? nextStep(c, last) : null, hist = areaHistory(c).slice(0, 8);
   return `<div class="sheet area-sheet" role="dialog" aria-modal="true" aria-label="${esc(c.name)}">${SHEET_X}
     <header class="as-head"><h2>${esc(c.name)}</h2><b class="${ov != null && last && last.level < ov ? "low" : ""}">${last ? last.level : "–"}</b></header>
-    ${nx ? `<section class="as-sec"><p class="kicker">Następny wynik</p><div class="as-next"><b>${esc(nx.text)}</b></div>${nx.diff ? `<small>${esc(nx.diff)}</small>` : ""}</section>` : ""}
+    ${nx ? `<section class="as-sec"><p class="kicker">Następny wynik</p><div class="as-next"><b>${esc(nx.text)}</b></div></section>` : ""}
     ${(() => { const re = {hinge:"Deadlift", legs:"Back Squat", press:"Push Press"}[id], r = re && histRecords().find(x => x.n === re); return r ? `<section class="as-sec"><p class="kicker">Przed przerwą</p><button class="as-h on as-go" data-act="done-det" data-id="${r.id}"><span>${r.n} ${plKg(r.kg)} kg × ${r.reps}</span><small>${histDate(r.date)}</small>${CHEV}</button></section>` : ""; })()}
     ${hist.length ? `<section class="as-sec"><p class="kicker">Historia</p>${hist.map(r => `<div class="as-h${r.counts ? " on" : ""}"><span>${esc(r.text)}</span><small>${ddmm(r.date)}</small><b>${r.level}</b></div>`).join("")}</section>` : ""}
   </div>`;
@@ -411,49 +412,42 @@ function covMonths(c){
   return `<div class="cm">${rows.map(r => `<button class="cm-r" data-act="cov-month" data-date="${r.u.to}" ${r.n ? "" : "disabled"} aria-label="${name(r.u)}, ${r.n} ${plural(r.n, "trening", "treningi", "treningów")}"><span>${name(r.u)}</span><span class="cm-b"><span style="width:${r.n / mx * 100}%">${["W", "G", "M"].filter(k => r.m[k]).map(k => `<i style="flex:${r.m[k]};background:${MOD_COLORS[k]}"></i>`).join("")}</span></span><b>${r.n}</b></button>`).join("")}</div>`;
 }
 function renderCoverage(){
-  const c = coverageData(), w = c.w, r = covRange(), n = covCount(c.done), rec = w.R.a ? histRecords() : [], goal = Math.max(1, Math.round(c.days / 7 * 2));
+  const c = coverageData(), w = c.w, r = covRange(), n = covCount(c.done), rec = w.R.a ? histRecords() : [];
   const top = Math.max(1, ...c.P.flatMap(p => p.per));
   const tone = (k, u) => { if (w.R.a) return k ? Math.max(.2, k / top) : 0; const q = k / (w.R.m ? u.days / 7 : 1); return !k ? 0 : q >= 1.75 ? 1 : q >= .75 ? .55 : .3; };
-  const patRow = (p, i) => `<button class="area pat-r${w.R.m ? " yr" : ""}" data-act="pat" data-i="${i}"><span class="a-n">${p.n}</span><span class="p-wk" aria-hidden="true">${p.per.map((k, j) => { const o = tone(k, c.units[j]); return `<i>${o ? `<em style="background:${MOD_COLORS[p.m]};opacity:${o}"></em>` : ""}</i>`; }).join("")}</span><span class="p-cnt">${p.c}${w.R.a ? "" : "/" + goal}</span></button>`;
-  return `<section class="screen tabbed"><header class="head"><h1 class="title day-t">Historia</h1></header>
+  const patRow = (p, i) => `<button class="area pat-r${w.R.m ? " yr" : ""}" data-act="pat" data-i="${i}"><span class="a-n">${p.n}</span><span class="p-wk" aria-hidden="true">${p.per.map((k, j) => { const o = tone(k, c.units[j]); return `<i>${o ? `<em style="background:${MOD_COLORS[p.m]};opacity:${o}"></em>` : ""}</i>`; }).join("")}</span><span class="p-cnt">${p.c}</span></button>`;
+  return `<section class="screen tabbed"><header class="head home-head cov-nav"><h1 class="title cov-t${covLabel(w).length > 15 ? " long" : ""}">${esc(covLabel(w))}</h1>${w.R.a ? "" : `<span class="wk-arrows"><button data-act="cov-go" data-d="-1" aria-label="Wcześniej" ${w.prev ? "" : "disabled"}>${BACK}</button><button data-act="cov-go" data-d="1" aria-label="Później" ${w.next ? "" : "disabled"}><span style="display:inline-flex;transform:scaleX(-1)">${BACK}</span></button></span>`}</header>
     <div class="rng" role="group" aria-label="Zakres">${Object.entries(COV).map(([k, v]) => `<button class="${k === r ? "on" : ""}" data-act="cov-r" data-r="${k}" aria-pressed="${k === r}">${v.label}</button>`).join("")}</div>
-    <div class="wk-nav cov-nav"><h2 class="sec-h">${esc(covLabel(w))}</h2><span class="wk-arrows">
-      <button data-act="cov-go" data-d="-1" aria-label="Wcześniej" ${w.prev ? "" : "disabled"}>${BACK}</button>
-      <button data-act="cov-go" data-d="1" aria-label="Później" ${w.next ? "" : "disabled"}><span style="display:inline-flex;transform:scaleX(-1)">${BACK}</span></button></span></div>
-    <section class="sec"><div class="card sb"><div class="sb-n"><b>${n}</b><span>${plural(n, "trening", "treningi", "treningów")}${n !== c.total ? " · " + c.total + " od początku" : ""}</span></div>
+    <section class="sec"><div class="card sb"><div class="sb-n"><b>${n}</b><span>${plural(n, "trening", "treningi", "treningów")}</span></div>
       ${w.R.m ? covMonths(c) : covWeeks(c)}
       ${c.tot ? `<div class="legend sb-mod">${[["W", "Weightlifting"], ["G", "Gymnastics"], ["M", "Monostructural"]].map(([k, nm]) => `<span><i style="background:${MOD_COLORS[k]}"></i><em>${nm}</em><b>${c.pct(k)}%</b></span>`).join("")}</div>` : ""}
       </div></section>
     ${rec.length ? `<section class="sec"><h2 class="sec-h">Rekordy z BTWB</h2><div class="card">${rec.map(x => `<button class="row" data-act="done-det" data-id="${x.id}"><span class="main"><span class="name">${x.n}</span><span class="sub">${histDate(x.date)}</span></span><b class="cm-k">${plKg(x.kg)} kg × ${x.reps}</b>${CHEV}</button>`).join("")}</div></section>` : ""}
     <section class="sec"><h2 class="sec-h">Wzorce ruchu</h2><div class="card areas">${c.P.map(patRow).join("")}</div>
-      <p class="note">${w.R.a ? "Kratka to rok. Im pełniejszy kolor, tym więcej treningów z tym wzorcem." : `Kratka to ${w.R.m ? "miesiąc" : "tydzień"}. Pełny kolor: cel, 2 razy w tygodniu.`}</p></section>
+      <p class="note">${w.R.a ? "Kratka to rok." : `Kratka to ${w.R.m ? "miesiąc" : "tydzień"}, pełna przy 2 treningach w tygodniu.`}</p></section>
   </section>`;
 }
 const fold = (id, t, sub, body) => `<details class="fold" data-fold="${id}" ${(S.folds || {})[id] ? "open" : ""}><summary><span><b>${t}</b><small>${sub}</small></span>${CHEV}</summary><div class="fold-b">${body}</div></details>`;
 document.addEventListener("toggle", e => { const k = e.target && e.target.dataset && e.target.dataset.fold; if (k) (S.folds || (S.folds = {}))[k] = e.target.open; }, true);
 function renderSettings(){
   const p = S.profile, off = EQUIP.filter(e => !p.equip[e.id]).length;
-  return `<section class="screen">${backHead("Ustawienia")}
+  return `<section class="screen">${backHead("Ustawienia", "progress")}
     <section class="sec"><h2 class="sec-h">Dni treningowe</h2><div class="days">${[1,2,3,4,5,6,0].map(d => `<button class="choice ${trainDays().includes(d) ? "on" : ""}" data-act="tday" data-d="${d}" aria-pressed="${trainDays().includes(d)}">${DAYS_SHORT[d]}</button>`).join("")}</div>
       <div class="card"><button class="row" data-act="go" data-v="week" style="min-height:60px"><span class="main"><span class="name">Plan tygodnia od ${ddmm(weekTarget())}</span></span>${CHEV}</button></div></section>
     <section class="sec"><h2 class="sec-h">Wygląd</h2><div class="choices" style="grid-template-columns:1fr 1fr 1fr">${[["auto", "Jak telefon"], ["light", "Jasny"], ["dark", "Ciemny"]].map(([v, n]) => `<button class="choice ${themeOf() === v ? "on" : ""}" data-act="theme" data-v="${v}" aria-pressed="${themeOf() === v}">${n}</button>`).join("")}</div></section>
     ${S.notice ? `<p class="note">${esc(S.notice)}</p>` : ""}
     <div class="folds">${fold("eq", "Sprzęt", off ? "Wyłączone: " + off : "Wszystko włączone", `<div class="card">${EQUIP.map(e => `<div class="opt"><label for="eq-${e.id}">${esc(e.label)}${e.note ? `<small>${esc(e.note)}</small>` : ""}</label><input type="checkbox" class="sw" id="eq-${e.id}" data-eq="${e.id}" ${p.equip[e.id] ? "checked" : ""}></div>`).join("")}</div>`)}
     ${fold("data", "Dane i trener", Sync.url ? "Arkusz połączony" : "Arkusz niepołączony", `<section class="sec"><h2 class="sec-h">Arkusz Google</h2>${Sync.url
-      ? `<p class="note">Połączono. Każda sesja i zmiana planu trafia do arkusza.${Sync.last ? " Ostatnia synchronizacja: " + new Date(Sync.last).toLocaleTimeString("pl-PL", {hour:"2-digit", minute:"2-digit"}) + "." : ""}${Sync.q.size ? " Czeka na wysłanie: " + Sync.q.size + "." : ""}</p>${Sync.err ? `<p class="banner">${esc(Sync.err)}</p>` : ""}
+      ? `<p class="note">${Sync.last ? "Zapisano " + new Date(Sync.last).toLocaleTimeString("pl-PL", {hour:"2-digit", minute:"2-digit"}) + "." : "Połączono."}${Sync.q.size ? " Czeka na wysłanie: " + Sync.q.size + "." : ""}</p>${Sync.err ? `<p class="banner">${esc(Sync.err)}</p>` : ""}
          <button class="btn outline" data-act="sync-now">Synchronizuj teraz</button><button class="btn plain" data-act="sync-off">Odłącz arkusz</button>`
-      : `<p class="note">Wklej adres aplikacji internetowej z Apps Script (kończy się na /exec). Dane będą zapisywać się w arkuszu na Twoim Dysku.</p>
+      : `<p class="note">Adres aplikacji internetowej z Apps Script, kończy się na /exec.</p>
          <input class="input" id="syncUrl" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec" aria-label="Adres synchronizacji">
          ${Sync.err ? `<p class="banner">${esc(Sync.err)}</p>` : ""}<button class="btn outline" data-act="sync-on" ${S.busy ? "disabled" : ""}>${S.busy ? "Łączę…" : "Połącz"}</button>`}</section>
-    ${Sync.url ? `<section class="sec"><h2 class="sec-h">Podgląd ocen</h2><p class="note">Przelicza oceny wszystkich zapisanych treningów obecnymi zasadami. Nic nie zmienia w planie ani w arkuszu.</p>
-      <button class="btn outline" data-act="preview-all" ${S.previewing ? "disabled" : ""}>${S.previewing ? "Liczę…" : "Przelicz oceny"}</button>
-      ${Object.keys(S.previews || {}).sort().map(id => { const r = S.previews[id], old = S.reviews[id]; return `<div class="card" style="padding:14px 16px;margin-top:10px"><p class="kicker" style="margin:0">${esc(shortDate(String(id).slice(0, 10)))}${/cond/.test(id) ? " · cond" : ""}</p><p style="margin:4px 0;font-weight:600">${esc(r.title)}</p>${r.text ? `<p style="margin:4px 0">${esc(r.text)}</p>` : ""}${r.changes ? `<p class="note" style="margin:4px 0">Zmiany: ${esc(r.changes)}</p>` : ""}${old ? `<p class="note" style="margin:8px 0 0;opacity:.7">Było: ${esc(old.title || "")}</p>` : ""}</div>`; }).join("")}</section>` : ""}
-    ${sysCalm() ? `<section class="sec"><h2 class="sec-h">Animacje</h2><div class="card"><label class="lab-row"><span>Animacje mimo „Ogranicz ruch”<small>iOS ma włączone ograniczenie ruchu, więc aplikacja nic nie animuje.</small></span><input type="checkbox" class="sw" data-motion="1" ${localStorage.getItem(KEY_MOTION) === "on" ? "checked" : ""} aria-label="Animacje mimo ograniczenia ruchu"></label></div></section>` : ""}<section class="sec"><h2 class="sec-h">Dane</h2><p class="note">${Sync.url ? "Dane są w telefonie i w arkuszu." : "Wszystko jest zapisane tylko w tej aplikacji na tym telefonie. Usunięcie ikony z ekranu głównego usuwa też dane."} ${backupAgeDays() === null ? "Nie masz jeszcze kopii zapasowej." : "Ostatnia kopia: " + (backupAgeDays() === 0 ? "dziś" : backupAgeDays() + " " + plural(backupAgeDays(), "dzień", "dni", "dni") + " temu") + "."}</p>
-      <button class="btn outline" data-act="backup">Zapisz kopię zapasową</button>
-      <label class="btn plain" for="importFile" style="cursor:pointer">Wczytaj kopię zapasową</label><input type="file" id="importFile" accept="application/json,.json" hidden>
-      <label class="btn plain" for="histFile" style="cursor:pointer">${loadHist().length ? "Wczytaj ponownie historię z BTWB" : "Wczytaj historię z BTWB"}</label><input type="file" id="histFile" accept=".csv,text/csv,text/comma-separated-values" hidden>
-      <p class="note">${loadHist().length ? loadHist().length + " " + plural(loadHist().length, "trening", "treningi", "treningów") + " z BTWB, tylko w tym telefonie." : "Plik CSV z eksportu BTWB. Zostaje tylko w tym telefonie."}</p>
-      <button class="btn plain" data-act="reset">Przywróć plan startowy</button></section>`)}</div>
+    ${sysCalm() ? `<section class="sec"><h2 class="sec-h">Animacje</h2><div class="card"><label class="lab-row"><span>Animacje mimo „Ogranicz ruch”<small>iOS ma włączone ograniczenie ruchu, więc aplikacja nic nie animuje.</small></span><input type="checkbox" class="sw" data-motion="1" ${localStorage.getItem(KEY_MOTION) === "on" ? "checked" : ""} aria-label="Animacje mimo ograniczenia ruchu"></label></div></section>` : ""}<section class="sec"><h2 class="sec-h">Kopia zapasowa</h2><p class="note">${Sync.url ? "" : "Dane są tylko w tym telefonie. Usunięcie ikony usuwa też dane. "}${backupAgeDays() === null ? "Nie ma jeszcze kopii." : "Ostatnia kopia: " + (backupAgeDays() === 0 ? "dziś" : backupAgeDays() + " " + plural(backupAgeDays(), "dzień", "dni", "dni") + " temu") + "."}</p>
+      <button class="btn outline" data-act="backup">Zapisz kopię</button>
+      <label class="btn plain" for="importFile" style="cursor:pointer">Wczytaj kopię</label><input type="file" id="importFile" accept="application/json,.json" hidden>
+</section><section class="sec"><h2 class="sec-h">BTWB</h2><p class="note">${loadHist().length ? loadHist().length + " " + plural(loadHist().length, "wynik", "wyniki", "wyników") + ", tylko w tym telefonie." : "Historia z pliku CSV zostaje w tym telefonie."}</p>
+      <label class="btn outline" for="histFile" style="cursor:pointer">${loadHist().length ? "Wczytaj ponownie" : "Wczytaj plik"}</label><input type="file" id="histFile" accept=".csv,text/csv,text/comma-separated-values" hidden></section>`)}</div>
     <p class="note" style="text-align:center">Wersja ${APP_VERSION}</p></section>`;
 }
 
@@ -477,11 +471,14 @@ function renderExHistory(){
   const rows = trainedSessions().flatMap(x => (x.items || []).filter(i => exKey(i.ex) === id).map(it => ({date:x.date, it, sc:itemScore(it)}))).sort((a, b) => b.date.localeCompare(a.date));
   const pts = rows.filter(r => r.sc).map(r => ({date:r.date, level:toLv(r.sc.v)})).reverse();
   const best = rows.filter(r => r.sc).sort((a, b) => b.sc.v - a.sc.v)[0];
-  return `<section class="screen"><div class="topbar"><button class="icon-btn" data-act="go" data-v="${S.exFrom || "home"}" aria-label="Wróć">${BACK}</button></div>
-    <header class="head"><div><p class="kicker">Historia${best ? " · " + esc(best.sc.c.name) : ""}</p><h1 class="title">${esc(ex.name)}</h1></div></header>
-    ${best ? `<section class="sec"><h2 class="sec-h">Najlepszy wynik</h2><div class="card"><div class="row"><span class="main"><span class="name">${esc(doseText(best.it.ex, best.it.load, best.it.reps))}</span><span class="sub">${ddmm(best.date)} · poziom ${toLv(best.sc.v)}</span></span></div></div></section>` : ""}
-    ${pts.length > 1 ? `<section class="sec"><h2 class="sec-h">Poziom w tym ćwiczeniu</h2><div class="chart">${levelChart(pts, ex.name)}</div></section>` : ""}
-    <section class="sec"><h2 class="sec-h">Wszystkie</h2><div class="card">${rows.map(r => `<div class="row"><span class="main"><span class="name">${esc(doseText(r.it.ex, r.it.load, r.it.reps))}</span><span class="sub">${dayLabel(parseYmd(r.date))}</span></span>${r.sc ? `<span class="s">${toLv(r.sc.v)}</span>` : ""}</div>`).join("") || `<div class="row"><span class="main"><span class="sub">Jeszcze nie robione w tej aplikacji.</span></span></div>`}</div></section>${histExHtml(id)}</section>`;
+  const all = histExRows(id), old = all.filter(r => r.l.kg && r.q.sets).sort((a, b) => b.l.kg - a.l.kg || b.l.reps - a.l.reps)[0], kg = best && LOADS[best.it.load] ? LOADS[best.it.load].bb || 0 : 0;
+  // The best ever, from this app or BTWB, whichever is heavier.
+  const top = old && old.l.kg > kg ? {t:plKg(old.l.kg) + " kg × " + old.l.reps, d:histDate(old.x.date)} : best ? {t:doseText(best.it.ex, best.it.load, best.it.reps), d:ddmm(best.date)} : null;
+  const list = rows.map(r => `<div class="row"><span class="main"><span class="name">${esc(doseText(r.it.ex, r.it.load, r.it.reps))}</span></span><span class="s">${ddmm(r.date)}</span></div>`).join("") + histExHtml(all, ex.name);
+  return `<section class="screen">${topBar("", `data-act="go" data-v="${S.exFrom || "home"}"`)}
+    <header class="head"><div><h1 class="title">${esc(ex.name)}</h1>${top ? `<p class="goal"><small>Najlepiej</small><b>${esc(top.t)}</b><small>${top.d}</small></p>` : ""}</div></header>
+    ${pts.length > 1 ? `<section class="sec"><div class="chart">${levelChart(pts, ex.name)}</div></section>` : ""}
+    <section class="sec"><div class="card">${list || `<div class="row"><span class="main"><span class="sub">Jeszcze nie robione.</span></span></div>`}</div></section></section>`;
 }
 // Benchmark value of a session's score: bigger is better, or smaller for times.
 function benchVal(x){
@@ -493,18 +490,18 @@ function benchVal(x){
   if (t.k === "intervals"){ const ts = [...Array(t.n)].map((_, i) => sc["t" + i]); return ts.every(Boolean) ? {v:ts.reduce((a, b) => a + b, 0), hi:false} : null; }
   return null;
 }
-// What is new after this workout, Strong's "Well done" screen: records, a better benchmark, levels and group going up, workout count.
+// What is new after this workout, the end-of-workout list: records, a better benchmark, levels and group going up, workout count.
 function newsOf(s){
   const out = [], before = trainedSessions().filter(x => x.date < s.date);
   for (const it of s.items || []){ const me = itemScore(it); if (!me) continue;
     const prev = Math.max(-1, ...before.flatMap(x => (x.items || []).filter(i => exKey(i.ex) === exKey(it.ex)).map(i => (itemScore(i) || {v:-1}).v)));
-    if (prev >= 0 && me.v > prev + 1e-9) out.push({k:"Rekord", t:exOf(it.ex).name + " " + doseText(it.ex, it.load, it.reps), big:doseText(it.ex, it.load, it.reps), lab:exOf(it.ex).name + " · PR", icon:"bar"}); }
+    if (prev >= 0 && me.v > prev + 1e-9) out.push({k:"Rekord", t:exOf(it.ex).name + " " + doseText(it.ex, it.load, it.reps), big:exOf(it.ex).name + " " + doseText(it.ex, it.load, it.reps), lab:"PR", icon:"bar"}); }
   // Place among everything since 2015: the last time this lift was at least as heavy for at least as many reps.
   for (const it of s.items || []){ const kg = LOADS[it.load] && LOADS[it.load].bb; if (!kg || kg <= BAR || out.length > 3) continue;
     const old = histSessions().filter(x => x.date < s.date && x.posts.some(q => q.lines.some(l => l.ex === it.ex && l.kg >= kg && l.reps >= it.reps))).pop();
     const mine = before.some(x => (x.items || []).some(i => i.ex === it.ex && LOADS[i.load] && LOADS[i.load].bb >= kg && i.reps >= it.reps));
-    if (old && !mine && (parseYmd(s.date) - parseYmd(old.date)) / 86400000 > 120){ const pr = out.findIndex(o => o.k === "Rekord" && o.lab.startsWith(exOf(it.ex).name)); if (pr >= 0) out.splice(pr, 1);   // not a record: he has lifted more before
-      out.push({k:"Powrót", t:exOf(it.ex).name, big:doseText(it.ex, it.load, it.reps), lab:exOf(it.ex).name + " · najciężej od " + ddmm(old.date) + "." + old.date.slice(0, 4), icon:"up"}); } }
+    if (old && !mine && (parseYmd(s.date) - parseYmd(old.date)) / 86400000 > 120){ const pr = out.findIndex(o => o.k === "Rekord" && o.t.startsWith(exOf(it.ex).name)); if (pr >= 0) out.splice(pr, 1);   // not a record: he has lifted more before
+      out.push({k:"Powrót", t:exOf(it.ex).name, big:exOf(it.ex).name + " " + doseText(it.ex, it.load, it.reps), lab:"Najciężej od " + ddmm(old.date) + "." + old.date.slice(0, 4), icon:"up"}); } }
   const sig = sigOf(s), last = sig && before.filter(x => sigOf(x) === sig).sort((a, b) => b.date.localeCompare(a.date))[0];
   const a = benchVal(s), b = last && benchVal(last);
   if (a && b && (a.hi ? a.v > b.v : a.v < b.v)) out.push({k:"Benchmark", t:scoreText(s) + " (poprzednio " + scoreText(last) + ")", big:scoreText(s), lab:"Benchmark · było " + scoreText(last), icon:"up"});
@@ -513,7 +510,8 @@ function newsOf(s){
   const O = overallSeries(H), j = O.findIndex(p => p.date === s.date);
   if (j > 0 && O[j].level > O[j - 1].level){ out.push({k:"Ogólnie", t:O[j - 1].level + " → " + O[j].level, big:O[j - 1].level + " → " + O[j].level, lab:"Ogólnie", icon:"up", from:O[j - 1].level, to:O[j].level});
     const g0 = groupOf(O[j - 1].level), g1 = groupOf(O[j].level); if (g1 && g0 && g1.id !== g0.id) out.unshift({k:"Nowa grupa", t:g1.name, big:g1.name, lab:"Nowa grupa", group:g1}); }
-  return out;
+  // The same lift in several parts of a workout is one piece of news.
+  return out.filter((x, i) => out.findIndex(y => y.k === x.k && y.big === x.big && y.lab === x.lab) === i);
 }
 // Facts for the review to celebrate: workout count and what is new.
 const cheerOf = s => ({treningNr:trainedSessions().filter(x => x.date <= s.date).length + (s.status === "done" ? 0 : 1), nowosci:newsOf(s).map(x => x.k + ": " + x.t)});

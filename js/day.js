@@ -11,14 +11,15 @@ function shortFmtRaw(fmt, its){
   if ((m = raw.match(/^(\d+) rounds for time/i))) return m[1] + " RFT";
   if ((m = raw.match(/^([\d-]+) for time/i))) return m[1];
   if ((m = raw.match(/^(\d+) intervals/i))) return m[1] + " intervals";
-  if (/^steady/i.test(raw)) return "Steady" + (its && its[0] ? " " + its[0].reps + " min" : "");
+  if (/^steady/i.test(raw)){ const n = its && its[0] ? exOf(its[0].ex).name : "Steady"; return (/^steady/i.test(n) ? n : "Steady " + n) + (its && its[0] ? " " + its[0].reps + " min" : ""); }
   if (/^for time/i.test(raw) && its && its.length === 1) return exOf(its[0].ex).name;
   return raw;
 }
 // A workout is called by what it is, not by a category: "Front Squat 7 × 2", "Row 10 × 250 m", "5 RFT".
 function wodTitle(b, items){
   const p = b.parts[0], its = (items || []).filter(it => (it.part || 0) === 0), k = fmtKind(p.fmt).k;
-  if (k === "part") return b.parts.length + " części";
+  // Parts that all start with the same lift are called by it.
+  if (k === "part"){ const a = b.parts.map((_, i) => ((items || []).find(it => (it.part || 0) === i) || {}).ex); return (a[0] && a.every(x => x === a[0]) ? exOf(a[0]).name + ", " : "") + b.parts.length + " części"; }
   const f = shortFmt(p.fmt, its), one = its.length === 1 ? exOf(its[0].ex).name : "";
   return one && (k === "load" || k === "intervals") ? one + " " + f : f;
 }
@@ -131,7 +132,7 @@ function changeSheetHtml(date){
   const ad = adaptOf(date), on = noEqOn(date), chips = (t, ks) => `<section class="sec"><h3 class="sec-h">${t}</h3><div class="chips">${ks.map(k => `<button class="pill ${ad && ad.opt === k ? "on" : ""}" data-act="adapt" data-k="${k}" data-date="${esc(date)}">${ADAPT[k].l}</button>`).join("")}</div></section>`;
   return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Zmień trening">${SHEET_X}<header><h2>Zmień trening</h2></header>
     ${chips("Mam tylko", ["t10", "t15", "t20"])}${chips("Czuję się", ["lzej", "mocniej", "inny"])}${chips("Boli", ["bark", "plecy", "kolano", "reka"])}
-    <p class="note">Ostry ból, drętwienie albo ból, który wraca: odpuść i idź do fizjoterapeuty.</p>
+    <p class="note">Ostry, drętwiejący albo wracający ból: przerwij i idź do fizjoterapeuty.</p>
     <div class="card"><button class="row" data-act="noeq-menu" data-date="${esc(date)}"><span class="main"><span class="name">${on ? "Wróć do sprzętu" : "Bez sprzętu"}</span></span>${CHEV}</button>
       <button class="row" data-act="move" data-date="${esc(date)}"><span class="main"><span class="name">Przenieś na inny dzień</span></span>${CHEV}</button>
       ${ad ? `<button class="row" data-act="adapt-reset" data-date="${esc(date)}"><span class="main"><span class="name">Wróć do planu</span></span>${CHEV}</button>` : ""}</div></div>`;

@@ -36,17 +36,18 @@ function perfRow(it, i){
 function rxHtml(s){
   if (s.kind === "mobility") return "";
   const mod = s.rx === false;
-  return `<section class="sec"><h2 class="sec-h">Wersja</h2><div class="choices" style="grid-template-columns:1fr 1fr"><button class="choice ${s.rx === true ? "on" : ""}" data-act="rx" data-v="1" aria-pressed="${s.rx === true}"><b>Rx</b><small>Jak w planie</small></button><button class="choice ${mod ? "on" : ""}" data-act="rx" data-v="0" aria-pressed="${mod}"><b>Modified</b><small>Coś zmieniłem</small></button></div></section>`
-    + (mod ? (s.block ? blockSections(s.block, s.items || [], perfRow, "Wykonane", (pi, p) => partRow(s, pi, p)) : `<section class="sec"><h2 class="sec-h">Wykonane</h2><div class="card">${(s.items || []).map((it, i) => perfRow(it, s.kind === "strength" ? i : null)).join("")}</div></section>`) : rxPlan(s));
+  return `<section class="sec"><div class="choices" role="group" aria-label="Wersja" style="grid-template-columns:1fr 1fr"><button class="choice ${s.rx === true ? "on" : ""}" data-act="rx" data-v="1" aria-pressed="${s.rx === true}"><b>Rx</b></button><button class="choice ${mod ? "on" : ""}" data-act="rx" data-v="0" aria-pressed="${mod}"><b>Modified</b></button></div></section>`
+    + (mod ? (s.block ? blockSections(s.block, s.items || [], perfRow, null, (pi, p) => partRow(s, pi, p)) : `<section class="sec"><div class="card">${(s.items || []).map((it, i) => perfRow(it, s.kind === "strength" ? i : null)).join("")}</div></section>`) : rxPlan(s));
 }
 // Rx (or nothing picked yet): the planned workout, read-only, to check against what he did.
 function rxPlan(s){
   const plan = (s.items || []).map(it => Object.assign({}, it, {ex:it.planEx, load:it.planLoad, reps:it.planReps, sets:it.planSets || it.sets, setReps:null, swap:null, claudeAt:null}));
   plan.forEach(it => { const cur = (s.items || []).find(i => i.key === it.key); if (cur && !cur.planSets && cur.part != null && ensureSets(Object.assign({}, s), it)) it.load = it.planLoad; });
-  const row = (it, i) => itemRow(it, i, false, s.date);
-  return s.block ? blockSections(s.block, plan, row, "W planie") : `<section class="sec"><h2 class="sec-h">W planie</h2><div class="card">${plan.map((it, i) => row(it, s.kind === "strength" ? i : null)).join("")}</div></section>`;
+  const row = (it, i) => itemRow(it, i, false, s.date, true);
+  return s.block ? blockSections(s.block, plan, row, null) : `<section class="sec"><div class="card">${plan.map((it, i) => row(it, s.kind === "strength" ? i : null)).join("")}</div></section>`;
 }
-const doneRow = (it, i) => `<div class="row">${i != null ? `<span class="num">${i + 1}</span>` : ""}<span class="main"><span class="name">${esc(exOf(it.ex).name)}</span><span class="sub">${dotHtml(it.load)}${esc(itemDose(it))}</span></span>${itemMod(it) ? `<span class="struck">${esc((it.planEx === it.ex ? "" : exOf(it.planEx).name + " ") + planDose(it))}</span>` : ""}</div>`;
+const doneRow = it => { const b = it.sets && it.scheme ? {r:setReps(it).join("-"), rest:setLoadsText(it)} : boardDose(it.ex, it.load, it.reps);
+  return `<div class="row">${boardRow(b.r, exOf(it.ex).name, b.rest, dotHtml(it.load), itemMod(it) ? `<span class="prev"><s>${esc((it.planEx === it.ex ? "" : exOf(it.planEx).name + " ") + planDose(it))}</s></span>` : "")}</div>`; };
 // Estimated duration in minutes. Rough seconds per rep, carries ~1.2 s per metre, a short change between exercises,
 // at most 20 s between rounds, 5 min Warm-up, 2 min barbell warm-up sets. Intervals: 5 min easy before, 4 min after.
 function estSec(it){
@@ -74,20 +75,23 @@ const isDone = x => !!(x && x.status === "done");
 function doneSub(x){
   const p = Sync.pendingReview();
   if (x.kind === "mobility") return "Zrobione.";
-  return S.reviewing === x.id ? "Claude ocenia trening…" : reviewFor(x.id) ? "Ocena treningu jest gotowa." : p && p.id === x.id ? "Ocena przyjdzie, gdy uda się połączyć z arkuszem." : x.note ? "Notatka zapisana." : "Zapisane.";
+  return S.reviewing === x.id ? "Trener ocenia trening…" : reviewFor(x.id) ? "Ocena treningu jest gotowa." : p && p.id === x.id ? "Ocena przyjdzie, gdy uda się połączyć z arkuszem." : x.note ? "Notatka zapisana." : "Zapisane.";
 }
 // Mini whiteboard of a block day: format as the title, then reps, movement and load per line.
 const doneTime = x => { const t = sessTime(x); return t && t !== "—" ? t : ""; };
 function dayBoard(date, b, done){
   const its = done ? done.items : blockItems(date), raw = String(b.parts[0].fmt).split(" · ")[0];
-  const f = fmtKind(raw).k === "part" ? b.parts.length + " części" : shortFmt(raw, its.filter(it => (it.part || 0) === 0));
+  const part = fmtKind(raw).k === "part", title0 = wodTitle(b, its);
   // One movement (a lift, row intervals): its name is the title, so the row keeps only the load.
   const p0 = its.filter(it => (it.part || 0) === 0), k0 = fmtKind(raw).k, solo = p0.length === 1 && (k0 === "load" || k0 === "intervals") ? p0[0] : null;
-  const rows = its.map(it => { if (it === solo){ const e = exOf(it.ex), l = it.sets && it.scheme ? setLoadsText(it) : LOADS[it.load] && it.load !== "bw" ? loadLabel(e, it.load) : ""; return l ? `<span class="db-row db-one">${esc(l)}</span>` : ""; }
+  const rows = its.map(it => { if (k0 === "steady" && p0.length === 1 && it === p0[0]) return "";   // the title says it all
+    if (it === solo){ const e = exOf(it.ex), l = it.sets && it.scheme ? setLoadsText(it) : LOADS[it.load] && it.load !== "bw" ? loadLabel(e, it.load) : ""; return l ? `<span class="db-row db-one">${esc(l)}</span>` : ""; }
     const ex = exOf(it.ex), d = it.sets && it.scheme ? {r:it.setReps ? it.setReps.join("-") : "", rest:setLoadsText(it)} : boardText(doseText(it.ex, it.load, it.reps));
     if (!d.r && /^\d+ (m|cal)$/.test(d.rest)){ d.r = d.rest; d.rest = ""; }
     return `<span class="db-row">${it.sets && it.scheme && !d.r ? "" : `<b>${esc(d.r.replace(/ ×$/, ""))}</b>`}<span>${esc(ex.name)}</span>${d.rest ? `<i>${esc(d.rest)}</i>` : ""}</span>`; }).join("");
-  return {kick:[BLOCK_SUB[b.type], done ? doneTime(done) : blockTime(b)].filter(Boolean).join(" · "), title:(solo ? exOf(solo.ex).name + " " : "") + f + (b.parts.length > 1 && !/^część/i.test(raw) ? " +" + (b.parts.length - 1) : ""), rows};
+  const title = title0 + (b.parts.length > 1 && !part ? " +" + (b.parts.length - 1) : ""), min = (done ? doneTime(done) : blockTime(b)).replace(/^około /, ""), n = (min.match(/^(\d+) min$/) || [])[1];
+  // Time only when the title does not already give it ("AMRAP 15").
+  return {kick:[BLOCK_SUB[b.type], n && new RegExp("\\b" + n + "(?:\\s?min)?$").test(title0) && b.parts.length === 1 ? "" : done ? doneTime(done) : blockTime(b)].filter(Boolean).join(" · "), title, rows};
 }
 // The same cards for every day: today they open the plan, a done session opens its details, a future day its plan.
 function dayCardsHtml(date){

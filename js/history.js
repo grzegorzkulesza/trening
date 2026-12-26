@@ -79,16 +79,14 @@ function histRecords(){
 const histDate = d => ddmm(d) + "." + d.slice(0, 4);
 function renderHistDay(id){
   const x = histSessions().find(q => q.id === id); if (!x) return renderHome();
-  return `<section class="screen"><header class="head"><div style="flex-direction:row;align-items:center;gap:12px"><button class="icon-btn" data-act="go" data-v="${esc(S.detBack || "home")}" aria-label="Wróć">${BACK}</button><h1 class="title" style="font-size:28px">${histDate(x.date)}</h1></div></header>
-    <p class="kicker" style="margin-top:-8px">${esc(DAYS[parseYmd(x.date).getDay()])} · BTWB</p>
-    ${x.posts.map(({p}) => `<section class="sec"><div class="card hp"><h2>${esc(p.w)}</h2><p class="hp-r"><b>${esc(p.r || "Zrobione")}</b><span>${p.rx ? "Rx'd" : "Modified"}</span></p><p class="hp-t">${esc(p.t)}</p>${p.n ? `<p class="hp-n">${esc(p.n)}</p>` : ""}</div></section>`).join("")}</section>`;
+  return `<section class="screen">${topBar(midDate(x.date), `data-act="go" data-v="${esc(S.detBack || "home")}"`)}
+    ${x.posts.map(({p}, i) => `<section class="sec"><div class="hp"><h${i ? 2 : 1}>${esc(p.w)}</h${i ? 2 : 1}><p class="hp-r"><b>${/^completed$/i.test(p.r || "") ? "" : esc(p.r || "")}</b><span>${p.rx ? "Rx" : "Modified"}</span></p><p class="hp-t">${esc(p.t)}</p>${p.n ? `<p class="hp-n">${esc(p.n)}</p>` : ""}</div></section>`).join("")}</section>`;
 }
 // Exercise history: earlier results with this exercise.
-function histExHtml(id){
-  const rows = histSessions().flatMap(x => x.posts.filter(q => q.lines.some(l => l.ex === id)).map(q => ({x, q, l:q.lines.filter(l => l.ex === id).sort((a, b) => b.kg - a.kg || b.reps - a.reps)[0]}))).sort((a, b) => b.x.date.localeCompare(a.x.date));
-  if (!rows.length) return "";
-  return `<section class="sec"><h2 class="sec-h">Z BTWB · ${rows.length}</h2><div class="card">${rows.slice(0, 60).map(({x, q, l}) => `<button class="row" data-act="done-det" data-id="${x.id}"><span class="main"><span class="name">${esc(l.kg ? plKg(l.kg) + " kg" + (q.sets ? " × " + l.reps : "") : q.p.r || "Zrobione")}</span><span class="sub">${histDate(x.date)} · ${esc(q.p.w)}</span></span>${CHEV}</button>`).join("")}</div></section>`;
-}
+const histExRows = id => histSessions().flatMap(x => x.posts.filter(q => q.lines.some(l => l.ex === id)).map(q => ({x, q, l:q.lines.filter(l => l.ex === id).sort((a, b) => b.kg - a.kg || b.reps - a.reps)[0]}))).sort((a, b) => b.x.date.localeCompare(a.x.date));
+// The workout's name only when it says more than the exercise itself ("Deadlift : 8-8-8-8" → "8-8-8-8").
+const histExHtml = (rows, name) => rows.slice(0, 60).map(({x, q, l}) => { const w = q.p.w.toLowerCase().startsWith(name.toLowerCase() + " :") ? q.p.w.slice(name.length + 2).trim() : q.p.w;
+  return `<button class="row" data-act="done-det" data-id="${x.id}"><span class="main"><span class="name">${esc(l.kg ? plKg(l.kg) + " kg" + (q.sets ? " × " + l.reps : "") : q.p.r || "Zrobione")}</span><span class="sub">${esc(w)}</span></span><span class="s">${histDate(x.date)}</span>${CHEV}</button>`; }).join("");
 function importHist(file){
   const r = new FileReader();
   r.onload = () => { try { const list = readBtwb(String(r.result)); if (!list.length) throw new Error("plik jest pusty"); saveHist(list); S.notice = "Wczytano " + list.length + " " + plural(list.length, "trening", "treningi", "treningów") + " z BTWB."; S.covR = "all"; S.covEnd = null; go("coverage"); }

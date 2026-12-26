@@ -8,10 +8,10 @@ const EFF_HINT = {lift:["", "zero zmęczenia", "zapas 3+ powtórzeń", "zapas 2 
 let effMode = "pace";
 const effModeOf = s => s && s.block && s.block.parts.length && fmtKind(s.block.parts[0].fmt).k === "load" ? "lift" : "pace";
 const effOf = x => x && (x.eff || (x.rpe ? Math.ceil(x.rpe / 2) : null)) || null;
-const effHead = n => n ? `<b>${EFF_TXT[n]}</b>${EFF_HINT[effMode][n]}` : `Dotknij słupka`;
+const effHead = n => n ? `<b>${EFF_TXT[n]}</b>${EFF_HINT[effMode][n]}` : "";
 function effHtml(n, key, plan, mode){
   effMode = mode || "pace";
-  return `<section class="sec eff"><div class="eff-h"><h2 class="sec-h">Jak ciężko było?${plan ? `<small>plan: ${esc(plan.toLowerCase())}</small>` : ""}</h2></div><p class="eff-v">${effHead(n)}</p>
+  return `<section class="sec eff"><div class="eff-h"><h2 class="sec-h">Jak ciężko?${plan ? `<small>plan: ${esc(plan.toLowerCase())}</small>` : ""}</h2></div><p class="eff-v">${effHead(n)}</p>
     <div class="eff-bar" data-eff="${key}" role="slider" aria-label="Wysiłek od 1 do 5" aria-valuemin="1" aria-valuemax="5" aria-valuenow="${n || ""}">${[1,2,3,4,5].map(k => `<span class="${n >= k ? "on" : ""}" style="height:${40 + k * 12}%"></span>`).join("")}</div></section>`;
 }
 function paintEff(el, n){ [...el.children].forEach((x, i) => { const on = n >= i + 1, was = x.classList.contains("on"); x.classList.toggle("on", on);
@@ -38,25 +38,22 @@ function sheetHtml(){
     const it = s.items.find(i => i.key === sh.key), ex = exOf(it.ex), idx = s.items.indexOf(it), slot = slotOfItem(it);
     const loads = loadsOf(ex), step = ex.timed ? 15 : ex.dist || ex.minutes ? 5 : 1;
     const variants = it.swap ? [] : ladderOf(slot).filter(id => EX[id] && exAvailable(EX[id]));
-    const diff = it.load !== it.planLoad || it.ex !== it.planEx ? "inaczej niż w planie" : it.reps === it.planReps ? "jak w planie" : (it.reps > it.planReps ? "+" : "−") + (ex.side ? Math.abs(it.reps - it.planReps) : shownReps(ex, Math.abs(it.reps - it.planReps))) + (ex.timed ? " s" : ex.dist ? " m" : ex.minutes ? " min" : "") + (ex.side ? " na stronę" : "") + " względem planu";
+const chg = it.ex !== it.planEx || it.load !== it.planLoad || it.reps !== it.planReps, planTxt = it.scheme ? it.scheme.join("-") + ", każda seria ciężej" : (it.ex === it.planEx ? "" : exOf(it.planEx).name + " ") + doseText(it.planEx, it.planLoad, it.planReps);
     const cols = Math.min(3, loads.length);
-    return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Zmiana ćwiczenia">${SHEET_X}
-      <header><h2>${esc(ex.name)}</h2><p class="sub">${s.block ? esc(wodTitle(s.block, s.items)) : s.kind === "strength" ? "Circuit, " + (idx+1) + "/" + s.items.length : kindLabel(s.kind)} · w planie ${esc(it.scheme ? it.scheme.join("-") + ", każda seria ciężej" : exOf(it.planEx).name + " " + doseText(it.planEx, it.planLoad, it.planReps))}</p>
-        ${(slot && slot.claudeNote || it.claudeNote) && !it.swap ? `<p class="sub">Od Claude: ${esc(slot && slot.claudeNote || it.claudeNote)}</p>` : ""}</header>
+    const note = !it.swap && (slot && slot.claudeNote || it.claudeNote);
+    return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Zmiana ćwiczenia">
+      <header><h2>${esc(ex.name)}</h2>${chg || it.scheme ? `<p class="sub">W planie: ${esc(planTxt)}</p>` : ""}${note ? `<p class="sub">Trener: ${esc(note)}</p>` : ""}</header>
       ${variants.length > 1 ? `<section class="sec"><h3 class="sec-h">Variant</h3><div class="chips">${variants.map(id => { const v = EX[id];
         return `<button class="pill ${it.ex === id ? "on" : ""}" data-act="set-variant" data-ex="${id}" aria-pressed="${it.ex === id}">${esc(v.name + (v.tag ? " (" + v.tag + ")" : ""))}</button>`; }).join("")}</div></section>` : ""}
-      ${it.sets && it.scheme ? `<section class="sec"><h3 class="sec-h">Serie · powtórzenia × ciężar</h3>${setsHtml(it)}</section>` : ""}
+      ${it.sets && it.scheme ? `<section class="sec"><h3 class="sec-h">Serie</h3>${setsHtml(it)}</section>` : ""}
       ${it.sets && it.scheme ? "" : ex.bb ? (() => { const kg = LOADS[it.load] ? LOADS[it.load].bb : BAR, i = BB_LOADS.indexOf(it.load);
         return `<section class="sec"><h3 class="sec-h">Load</h3><div class="big-step"><button data-act="bbload" data-d="-1" aria-label="Lżej" ${i <= 0 ? "disabled" : ""}>−</button><span class="v"><b>${plKg(kg)} kg</b></span><button data-act="bbload" data-d="1" aria-label="Ciężej" ${i >= BB_LOADS.length - 1 ? "disabled" : ""}>+</button></div></section>`; })()
       : loads.length > 1 ? `<section class="sec"><h3 class="sec-h">Load</h3><div class="choices" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${loads.map(l =>
         `<button class="choice ${it.load === l ? "on" : ""}" style="flex-direction:row;gap:8px" data-act="set-load" data-l="${l}" aria-pressed="${it.load === l}">${dotHtml(l)}${esc(LOADS[l].label)}</button>`).join("")}</div></section>` : ""}
       ${it.sets && it.scheme ? "" : `<section class="sec"><h3 class="sec-h">${ex.timed || ex.minutes ? "Time" : ex.dist || ex.m ? "Distance" : ex.interval ? "Rounds" : "Reps"}${s.kind === "strength" && !s.block ? " per round" : ""}</h3>
-        <label class="big-in">${ex.side ? `<span class="u">2 ×</span>` : ""}<input data-sh="reps" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${ex.dist || ex.m ? "Dystans" : "Powtórzenia"}" value="${ex.side ? it.reps : shownReps(ex, it.reps)}"><span class="u">${ex.timed ? "s" : ex.dist || ex.m ? "m" : ex.minutes ? "min" : ex.cal ? "cal" : ""}</span></label>
-        <p class="big-in-d">${esc(diff)}</p></section>`}
-      <p class="note">${s.future ? "Zmiana tylko w planie na " + ddmm(s.date) + "." : it.swap || s.block ? "Zmiana tylko na dziś. Plan się nie zmienia." : "Zmiana zostaje w planie na następne treningi."}</p>
-      ${s.future && it.userEdit ? `<button class="linkbtn" data-act="f-reset">Przywróć plan</button>` : ""}
-      ${lastPerf(it.ex, s.date) ? `<button class="linkbtn" data-act="ex-hist" data-ex="${it.ex}">Historia ćwiczenia</button>` : ""}
-      <div class="card"><button class="row" data-act="swap" style="min-height:56px"><span class="main"><span class="name" style="font-weight:400">${it.swap ? "Wróć do planu albo zamień na inne" : s.kind === "mobility" || s.future ? "Zamień na inne ćwiczenie" : "Zamień na inne ćwiczenie (tylko dziś)"}</span></span>${CHEV}</button></div>
+        <label class="big-in">${ex.side ? `<span class="u">2 ×</span>` : ""}<input data-sh="reps" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${ex.dist || ex.m ? "Dystans" : "Powtórzenia"}" value="${ex.side ? it.reps : shownReps(ex, it.reps)}"><span class="u">${ex.timed ? "s" : ex.dist || ex.m ? "m" : ex.minutes ? "min" : ex.cal ? "cal" : ""}</span></label></section>`}
+      ${s.future || it.swap || s.block ? "" : `<p class="note">Zmiana zostaje w planie na następne treningi.</p>`}
+      <div class="card">${[["swap", "Zamień ćwiczenie", ""], lastPerf(it.ex, s.date) ? ["ex-hist", "Historia ćwiczenia", `data-ex="${it.ex}"`] : null, s.future && it.userEdit ? ["f-reset", "Przywróć plan", ""] : null].filter(Boolean).map(([a, t, d]) => `<button class="row" data-act="${a}" ${d} style="min-height:56px"><span class="main"><span class="name">${t}</span></span>${CHEV}</button>`).join("")}</div>
       <button class="btn" data-act="close">Gotowe</button></div>`;
   }
   if (sh.type === "swap"){
@@ -81,7 +78,7 @@ function sheetHtml(){
     const ic = p => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
     const x = S.sessions[sh.id] || {};
     return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc((x.items ? sessTitle(x) : "") + ", " + shortDate(x.date || today()))}">${SHEET_X}
-      <div class="menu">${it("done-det", ic('<path d="M4 6h16M4 12h16M4 18h10"/>'), "Szczegóły treningu")}${it("edit-done", ic('<path d="M4 20h4L19 9l-4-4L4 16z"/>'), "Popraw wynik")}
+      <div class="menu">${it("edit-done", ic('<path d="M4 20h4L19 9l-4-4L4 16z"/>'), "Popraw wynik")}
       <i class="menu-sep"></i>${it("undo-ask", ic('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>'), "Nie zrobiłem tego treningu", "", true)}</div></div>`;
   }
   if (sh.type === "day-menu") return changeSheetHtml(sh.date);
@@ -129,7 +126,7 @@ function renderSheet(){
 function render(){
   const v = S.view;
   const html = !S.loaded || v === "home" ? renderHome() : v === "note" ? renderNote() : v === "detail" ? (S.sessions[S.detail?.id] ? doneScreen(S.sessions[S.detail.id]) : renderHome()) : v === "plan" ? planScreen(S.detail.date, S.detail.kind) : v === "progress" ? renderProgress() : v === "cat" ? renderCat() : v === "ex" ? renderExHistory() : v === "coverage" ? renderCoverage()
-    : v === "settings" ? renderSettings() : v === "week" ? renderWeek() : v === "board" ? renderBoard() : v === "anim" ? renderAnimLab() : v === "donedet" && String(S.detId).startsWith("h:") ? renderHistDay(S.detId) : v === "donedet" ? (S.sessions[S.detId] ? doneDetails(S.sessions[S.detId]) : renderHome()) : renderPrep();
+    : v === "settings" ? renderSettings() : v === "week" ? renderWeek() : v === "board" ? renderBoard() : v === "anim" ? renderAnimLab() : v === "donedet" && String(S.detId).startsWith("h:") ? renderHistDay(S.detId) : v === "donedet" ? (S.sessions[S.detId] ? doneScreen(S.sessions[S.detId], S.detBack || "home") : renderHome()) : renderPrep();
   const g = applyAccent();
   $("#app").innerHTML = html + (S.loaded && TAB_VIEWS.includes(v) ? tabsHtml(g) : "");
   S.shownDay = today();

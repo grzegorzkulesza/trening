@@ -160,9 +160,9 @@ Każda pozycja to [id, kod ciężaru, reps].`;
 
 // Home: from Friday (and before the first plan) the way to look at the coming week.
 function planCard(){
-  const mon = weekTarget(), w = parseYmd(today()).getDay(), ready = planAccepted(mon);
-  if (!(S.planning || S.planErr || (!everPlanned() && Sync.url))) return "";
-  const sub = S.planning ? "Układam, to potrwa chwilę…" : ready ? "Gotowy" : S.planErr ? "Nie udało się ułożyć" : Sync.url ? "Ułoży się sam" : "Połącz arkusz w ustawieniach";
+  const mon = weekTarget(), w = parseYmd(today()).getDay();
+  if (!(S.planning || S.planErr)) return "";   // nothing to say while it simply waits for its turn
+  const sub = S.planning ? "Trener układa…" : "Nie udało się ułożyć";
   return `<section class="sec"><div class="card"><button class="row" data-act="go" data-v="week" style="min-height:64px"><span class="main"><span class="name">Tydzień od ${ddmm(mon)}</span><span class="sub">${sub}</span></span>${CHEV}</button></div></section>`;
 }
 function renderWeek(){
@@ -174,6 +174,6 @@ function renderWeek(){
     : planAccepted(mon) ? `<p class="note">${esc((plan.summaries || {})[mon] || "")}</p>${Object.entries(plan.days).filter(([d]) => ymd(mondayOf(d)) === mon).sort().map(day).join("")}
       <section class="sec"><textarea class="input" id="planNote" rows="3" placeholder="Uwaga dla trenera" aria-label="Uwaga dla trenera">${esc(S.planNote || "")}</textarea>
         <button class="btn outline" data-act="plan-redo">Ułóż ponownie</button></section>`
-    : `<p class="note">Trener ułoży go sam z twoich poziomów i ostatnich treningów.</p><section class="sec"><button class="btn outline" data-act="plan-make">Ułóż teraz</button></section>`;
+    : `<p class="note">Trener ułoży go sam przed poniedziałkiem.</p><section class="sec"><button class="btn outline" data-act="plan-make">Ułóż teraz</button></section>`;
   return `<section class="screen">${backHead("Tydzień od " + ddmm(mon), "settings")}${S.planErr ? `<p class="banner">${esc(S.planErr)}</p>` : ""}${body}</section>`;
 }
