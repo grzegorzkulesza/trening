@@ -37,7 +37,7 @@ const finRow = f => f ? `<section class="sec"><h2 class="sec-h">Finisher</h2><di
    an optional note and items [exercise, load, reps]; "@row" takes the variant from that plan slot. Claude changes loads and reps
    of coming days (S.profile.over) and the variants in the slots; the structure stays. */
 const BLOCK_TITLE = {heavy:"Heavy", hr:"Heavy @ HR", engine:"Engine", cond:"Conditioning", workout:"Workout"};
-const BLOCK_SUB = {heavy:"Heavy", hr:"Heavy @ HR", engine:"Engine", cond:"Lekko", workout:"Workout"};
+const BLOCK_SUB = {heavy:"Heavy", hr:"Heavy @ HR", engine:"Engine"};   // only what says something about the day
 // Block 1 13.11–13.12, block 2 14.12–10.01 (Pat's method: one main piece a day, mostly 8–20 min). Holidays in `off` are rest days.
 const BLOCK = {id:"b2", start:"2026-11-13", end:"2027-01-10", off:[], days:{
   // Start the day after the Row 2000 m test: legs and heart rate rest, upper body and midline work.
@@ -132,7 +132,8 @@ function setsHtml(it){
 // Loads for a changing scheme: from the first set's load up to the target written in the plan (or ≈ by reps without one).
 function schemeLoads(nums, first, tgt){ const kg0 = (LOADS[first] && LOADS[first].bb) || BAR, last = nums.at(-1);
   return nums.map((n, i) => "bb" + bbNear(i === nums.length - 1 && tgt ? tgt : tgt ? kg0 * Math.pow(tgt / kg0, Math.log(nums[0] / n) / Math.log(nums[0] / last)) : kg0 * Math.pow(nums[0] / n, 0.37))); }
-const blockDayRaw = date => { const s = srcOf(date); return s ? planDay(s) : null; };
+// A day changed with a quick option (profile.adapt) comes before the plan.
+const blockDayRaw = date => { const a = S.profile && S.profile.adapt && S.profile.adapt[date]; if (a && a.day) return a.day; const s = srcOf(date); return s ? planDay(s) : null; };
 const blockOff = date => !movedMap()[date] && ((BLOCK.off || []).includes(date) || movedAway(date) || (!!planWeek(date) && !planDay(date)));
 // No equipment for a day: same type, effort and time, the floor-only workout of that kind of day (Linchpin s. 49).
 const noEqOn = date => !!(S.profile.noeq || {})[date];
@@ -151,7 +152,7 @@ function noEqDay(b){
 const blockDay = date => { const b = blockDayRaw(date); return b && noEqOn(date) ? noEqDay(b) : b; };
 const blockKind = b => b.type === "engine" || b.type === "cond" ? "cond" : "strength";
 const blockFor = (date, kind) => { const b = blockDay(date); return b && blockKind(b) === kind ? b : null; };
-const blockInfo = b => ({id:BLOCK.id, type:b.type, effort:b.effort, min:b.min, parts:b.parts.map(p => ({fmt:p.fmt, note:p.note || ""}))});
+const blockInfo = b => ({id:BLOCK.id, type:b.type, effort:b.effort, min:b.min, target:b.noeq ? "" : b.target || "", why:b.noeq ? "" : b.why || "", parts:b.parts.map(p => ({fmt:p.fmt, note:p.note || ""}))});
 // What a block format measures. AMRAP, EMOM and Steady last as long as the format says, so their time says nothing
 // about the effort: the score is the work done in it. Death by: the score is the last full minute, and minute n is n reps.
 // Classic heavy days are scored by load, Not for time by effort alone. b.min is the workout without the warm-up.
@@ -308,8 +309,8 @@ function weekStripHtml(){
   const off = S.weekOff || 0, days = weekDays(off), sel = selDate(), a = parseYmd(days[0].date), z = parseYmd(days[6].date);
   const label = "Tydzień " + isoWeek(a);
   const cell = d => {
-    const dot = d.done ? "done" : d.kind && !d.past ? "plan" : d.kind ? "miss" : "";
-    const dt = parseYmd(d.date), name = DAYS[d.w] + ", " + dt.getDate() + " " + MONTHS[dt.getMonth()] + (d.done ? ", zrobione" : d.kind ? ", " + (d.kind === "strength" ? "Strength" : "Conditioning") : "");
+    const dot = d.done ? "done" : d.kind && !d.past ? "plan" : "";
+    const dt = parseYmd(d.date), name = DAYS[d.w] + ", " + dt.getDate() + " " + MONTHS[dt.getMonth()] + (d.done ? ", zrobione" : d.kind ? ", " + "trening" : "");
     return `<button class="wk-c ${d.date === sel ? "on" : ""} ${d.today ? "today" : ""} ${d.past ? "past" : ""}" role="tab" aria-selected="${d.date === sel}" aria-label="${esc(name)}" data-act="pick-day" data-date="${d.date}"><span class="l">${LETTERS[d.w]}</span><span class="n">${dt.getDate()}${dot ? `<i class="dot ${dot}" aria-hidden="true"></i>` : ""}</span></button>`;
   };
   return `<section class="wk"><div class="wk-nav"><h2 class="sec-h">${esc(label)}</h2><span class="wk-arrows">${off !== 0 || sel !== today() ? `<button class="wk-today" data-act="wk-today" aria-label="Wróć do dziś">${TODAY_ICON}</button>` : ""}

@@ -41,6 +41,12 @@ USTALENIA Z GRZEGORZEM:
 - Słabsze obszary (niższy poziom w aplikacji) dostają więcej uwagi, ale bez łamania metody.
 `;
 
+const FMT_RULES = `FORMATY (pole fmt, dokładnie w tym stylu, bo aplikacja je czyta):
+"5-5-5-5-5" albo "15-10-5 · każda seria ciężej, 5 na ok. 60 kg" (klasyczny ciężki dzień) | "AMRAP 15 min" | "EMOM 12 min" | "5 rounds for time" | "21-15-9 for time" | "4 rounds for time, or not" | "3 × 1000 m · przerwa 3:00" | "Steady · na dystans" (tylko row-steady, reps = minuty) | "Death by Calories" (tylko row-death). Po " · " możesz dodać krótką wskazówkę.
+type: heavy (klasyczny ciężki), hr (Heavy przy wysokim tętnie), engine, cond (lekki dzień), workout. effort 1–5. min = czas samego treningu.
+why: jedno zdanie po polsku, konkretne: dlaczego ten trening w ten dzień (co obciąża, co oszczędza). Nazwy ćwiczeń i terminy treningowe po angielsku.
+target: krótki cel po polsku, najwyżej 40 znaków, realny dla jego obecnego tempa: zakres czasu („10:30–12:00”), rund („5–6 rund”), ciężar najcięższej serii albo tempo wiosła. Bez motywowania.`;
+
 const Planner = {
   catalog(){
     return Object.entries(EX).filter(([id, e]) => !/^mob-|^shoulder$|^cond-test$/.test(e.pattern || "") && !e.test && !e.interval && exAvailable(e))
@@ -72,6 +78,7 @@ const Planner = {
       "\nPOZIOMY W APLIKACJI:\n" + this.levels() +
       "\n\nTRENINGI Z OSTATNICH 16 TYGODNI:\n" + this.history() +
       (histRecords().length ? "\n\nREKORDY SPRZED PRZERWY (BTWB, 2015–2026; tylko tło: co już umie i do czego wraca, nigdy podstawa obecnych ciężarów):\n" + histRecords().map(x => x.n + " " + x.kg + " kg × " + x.reps + ", " + x.date).join("\n") : "") +
+      bodyNote() +
       "\n\nJESZCZE PRZED NOWYM TYGODNIEM (zaplanowane):\n" + (this.ahead(mon) || "nic") +
       "\n\nDOSTĘPNE ĆWICZENIA (tylko te id):\n" + this.catalog() +
       "\n\nZADANIE: ułóż tydzień od " + mon + ". Dni treningowe (dokładnie te daty): " + dates.map(d => d + " (" + DAYS[parseYmd(d).getDay()] + ")").join(", ") +
@@ -79,31 +86,41 @@ const Planner = {
       (previous ? "Poprzednia propozycja: " + JSON.stringify(previous.days) + "\n" : "") +
       (comment ? "Uwagi Grzegorza (uwzględnij je): " + comment + "\n" : "") +
       `
-FORMATY (pole fmt, dokładnie w tym stylu, bo aplikacja je czyta):
-"5-5-5-5-5" albo "15-10-5 · każda seria ciężej, 5 na ok. 60 kg" (klasyczny ciężki dzień) | "AMRAP 15 min" | "EMOM 12 min" | "5 rounds for time" | "21-15-9 for time" | "4 rounds for time, or not" | "3 × 1000 m · przerwa 3:00" | "Steady · na dystans" (tylko row-steady, reps = minuty) | "Death by Calories" (tylko row-death). Po " · " możesz dodać krótką wskazówkę.
-type: heavy (klasyczny ciężki), hr (Heavy przy wysokim tętnie), engine, cond (lekki dzień), workout. effort 1–5. min = czas samego treningu.
-why: jedno zdanie po polsku, konkretne: dlaczego ten trening w ten dzień (co obciąża, co oszczędza). Nazwy ćwiczeń i terminy treningowe po angielsku.
+${FMT_RULES}
 summary: 2–3 zdania po polsku o logice tygodnia.
 Odpowiedz wyłącznie JSON-em:
-{"summary":"…","days":[{"date":"YYYY-MM-DD","type":"workout","effort":3,"min":14,"why":"…","parts":[{"fmt":"AMRAP 14 min","items":[["ring-row","bw",10]]}]}]}
+{"summary":"…","days":[{"date":"YYYY-MM-DD","type":"workout","effort":3,"min":14,"target":"…","why":"…","parts":[{"fmt":"AMRAP 14 min","items":[["ring-row","bw",10]]}]}]}
 Każda pozycja to [id, kod ciężaru, reps].`;
+  },
+  async ask(prompt, effort, ms){
+    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), ms);
+    try {
+      const res = await fetch(Sync.url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, signal:ctrl.signal, body:JSON.stringify({sessions:[], claude:{prompt, effort, model:COACH_MODEL}})});
+      const j = await res.json();
+      if (!j.ok || !j.claude || j.claude.error) throw new Error((j.claude && j.claude.error) || j.error || "brak odpowiedzi");
+      const out = Coach.parse(j.claude.text); if (!out) throw new Error("nieczytelna odpowiedź (" + (j.claude.stop || "?") + ")");
+      return out;
+    } finally { clearTimeout(timer); }
+  },
+  readDay(d, date){
+    const parts = (Array.isArray(d.parts) ? d.parts : []).map(p => {
+      const fmt = String(p.fmt || "").slice(0, 80);
+      if (fmtKind(fmt).k === "other" || !Array.isArray(p.items) || !p.items.length) throw new Error(date + ": nieznany format „" + fmt + "”");
+      return {fmt, items:p.items.map(([id, load, reps]) => {
+        const e = EX[id]; if (!e || !exAvailable(e)) throw new Error(date + ": nieznane ćwiczenie " + id);
+        const n = Math.round(+reps); if (!(n > 0 && n <= 10000)) throw new Error(date + ": złe powtórzenia przy " + e.name);
+        return [id, fitLoad(e, load), storedReps(e, n)];
+      })};
+    });
+    if (!parts.length) throw new Error(date + ": pusty dzień");
+    return {type:BLOCK_TITLE[d.type] ? d.type : "workout", effort:Math.max(1, Math.min(5, Math.round(+d.effort) || 3)), min:Math.round(+d.min) || null, why:String(d.why || "").slice(0, 240), target:String(d.target || "").slice(0, 60), parts};
   },
   // Only what the app can show gets through; anything else is an error to retry, not a silently different workout.
   read(out, mon){
     const want = planDates(mon), days = {};
     for (const d of (out && Array.isArray(out.days) ? out.days : [])){
       if (!want.includes(d.date)) continue;
-      const parts = (Array.isArray(d.parts) ? d.parts : []).map(p => {
-        const fmt = String(p.fmt || "").slice(0, 80);
-        if (fmtKind(fmt).k === "other" || !Array.isArray(p.items) || !p.items.length) throw new Error(d.date + ": nieznany format „" + fmt + "”");
-        return {fmt, items:p.items.map(([id, load, reps]) => {
-          const e = EX[id]; if (!e || !exAvailable(e)) throw new Error(d.date + ": nieznane ćwiczenie " + id);
-          const n = Math.round(+reps); if (!(n > 0 && n <= 10000)) throw new Error(d.date + ": złe powtórzenia przy " + e.name);
-          return [id, fitLoad(e, load), storedReps(e, n)];
-        })};
-      });
-      if (!parts.length) throw new Error(d.date + ": pusty dzień");
-      days[d.date] = {type:BLOCK_TITLE[d.type] ? d.type : "workout", effort:Math.max(1, Math.min(5, Math.round(+d.effort) || 3)), min:Math.round(+d.min) || null, why:String(d.why || "").slice(0, 240), parts};
+      days[d.date] = this.readDay(d, d.date);
     }
     const missing = want.filter(d => !days[d]); if (missing.length) throw new Error("brakuje dni: " + missing.map(ddmm).join(", "));
     return {mon, days, summary:String(out.summary || "").slice(0, 600), at:Date.now()};
@@ -113,25 +130,20 @@ Każda pozycja to [id, kod ciężaru, reps].`;
     if (!Sync.url){ S.planErr = "Najpierw połącz arkusz Google w ustawieniach."; render(); return; }
     if (!planDates(mon).length) return;
     S.planning = true; S.planErr = null; render();
-    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 280000);
     try {
       const prev = comment && planAccepted(mon) ? {days:Object.fromEntries(Object.entries(S.profile.plan.days).filter(([d]) => ymd(mondayOf(d)) === mon))} : null;
-      const res = await fetch(Sync.url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, signal:ctrl.signal,
-        body:JSON.stringify({sessions:[], claude:{prompt:this.prompt(mon, comment, prev), effort:"medium", model:COACH_MODEL}})});
-      const j = await res.json();
-      if (!j.ok || !j.claude || j.claude.error) throw new Error((j.claude && j.claude.error) || j.error || "brak odpowiedzi");
-      const out = Coach.parse(j.claude.text); if (!out) throw new Error("nieczytelna odpowiedź (" + (j.claude.stop || "?") + ")");
+      const out = await this.ask(this.prompt(mon, comment, prev), "medium", 280000);
       S.profile.planDraft = this.read(out, mon); S.planNote = ""; commitProfile();
       this.accept();   // the coach decides: the week goes straight in
     } catch(e){ S.planErr = e.name === "AbortError" ? "Układanie trwa za długo. Spróbuj jeszcze raz." : "Nie udało się ułożyć tygodnia: " + e.message; }
-    clearTimeout(timer); S.planning = false; render();
+    S.planning = false; render();
   },
   accept(){
     const dr = S.profile.planDraft; if (!dr) return;
     const plan = S.profile.plan || {days:{}, weeks:{}};
     const old = addDays(today(), -42);
     Object.keys(plan.weeks).filter(m => m < old).forEach(m => { delete plan.weeks[m]; if (plan.summaries) delete plan.summaries[m]; for (let i = 0; i < 7; i++) delete plan.days[addDays(m, i)]; });
-    for (let i = 0; i < 7; i++){ const d = addDays(dr.mon, i); if (d >= today() && !(S.sessions[d] && S.sessions[d].status === "done")){ delete plan.days[d]; if (S.profile.over) delete S.profile.over[d]; if (S.profile.moved) delete S.profile.moved[d]; } }
+    for (let i = 0; i < 7; i++){ const d = addDays(dr.mon, i); if (d >= today() && !(S.sessions[d] && S.sessions[d].status === "done")){ delete plan.days[d]; if (S.profile.over) delete S.profile.over[d]; if (S.profile.moved) delete S.profile.moved[d]; if (S.profile.adapt) delete S.profile.adapt[d]; } }
     Object.entries(dr.days).forEach(([d, b]) => { plan.days[d] = {...b, rev:dr.at.toString(36)}; });
     plan.weeks[dr.mon] = dr.at; plan.log = plan.log || {}; plan.log[dr.mon] = Object.keys(plan.days).filter(d => ymd(mondayOf(d)) === dr.mon).map(d => parseYmd(d).getDay()); plan.summaries = plan.summaries || {}; plan.summaries[dr.mon] = dr.summary; S.profile.plan = plan; S.profile.planDraft = null; commitProfile();
   },
@@ -149,13 +161,13 @@ Każda pozycja to [id, kod ciężaru, reps].`;
 // Home: from Friday (and before the first plan) the way to look at the coming week.
 function planCard(){
   const mon = weekTarget(), w = parseYmd(today()).getDay(), ready = planAccepted(mon);
-  if (!(S.planning || S.planErr || !everPlanned() || w === 5 || w === 6 || w === 0)) return "";
+  if (!(S.planning || S.planErr || (!everPlanned() && Sync.url))) return "";
   const sub = S.planning ? "Układam, to potrwa chwilę…" : ready ? "Gotowy" : S.planErr ? "Nie udało się ułożyć" : Sync.url ? "Ułoży się sam" : "Połącz arkusz w ustawieniach";
   return `<section class="sec"><div class="card"><button class="row" data-act="go" data-v="week" style="min-height:64px"><span class="main"><span class="name">Tydzień od ${ddmm(mon)}</span><span class="sub">${sub}</span></span>${CHEV}</button></div></section>`;
 }
 function renderWeek(){
   const mon = weekTarget(), plan = S.profile.plan || {};
-  const day = ([d, b]) => `<section class="sec"><h2 class="sec-h">${esc(DAYS[parseYmd(d).getDay()])} ${ddmm(d)} · ${esc(BLOCK_TITLE[b.type])}${b.min ? " · " + b.min + " min" : ""}</h2><div class="card wp">
+  const day = ([d, b]) => `<section class="sec"><h2 class="sec-h">${esc(DAYS[parseYmd(d).getDay()])} ${ddmm(d)}${b.min ? " · " + b.min + " min" : ""}</h2><div class="card wp">
     ${b.parts.map(p => `<p class="wp-f">${esc(p.fmt)}</p>${p.items.map(([id, load, reps]) => `<p class="wp-i">${esc(EX[id].name)} <span>${esc(doseText(id, load, reps))}</span></p>`).join("")}`).join("")}
     <p class="wp-why">${esc(b.why)}</p></div></section>`;
   const body = S.planning ? `<p class="note">Układam tydzień. To może potrwać kilka minut, nie zamykaj aplikacji.</p>`

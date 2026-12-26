@@ -29,7 +29,8 @@ function fmtPartsRaw(f){
   if ((m = f.match(/^AMRAP (\d+) min,? ?(.*)$/))) return {main:"AMRAP " + m[1] + " min", rest:m[2]};
   if ((m = f.match(/^(Potem )?EMOM (\d+) min(.*)$/))) return {main:"EMOM " + roundsText(+m[2]), rest:"", before:m[1] ? "potem" : ""};
   if ((m = f.match(/^(\d+) intervals? (for time)?(?: · )?(.*)$/))) return {main:m[1] + " intervals", rest:[m[2], m[3]].filter(Boolean).join(" · ")};
-  if ((m = f.match(/^(\d+(?:-\d+)+)(?: · (.*))?$/))){ const a = m[1].split("-"); return {main:a.every(x => x === a[0]) ? roundsText(a.length) : m[1], rest:m[2] || ""}; }
+  if ((m = f.match(/^(\d+(?:-\d+)+)(?: · (.*))?$/))){ const a = m[1].split("-"); return {main:a.every(x => x === a[0]) ? a.length + " sets" : m[1], rest:m[2] || ""}; }
+  if ((m = f.match(/^(\d+(?:-\d+)+) (for time.*)$/))) return {main:m[1], rest:m[2]};
   if ((m = f.match(/^(\d+ × [^·]+?)(?: · (.*))?$/))) return {main:m[1], rest:m[2] || ""};
   if ((m = f.match(/^(Część \d+)(?:, )?(.*?)(?: · po (\d+:\d+) przerwy)?$/))) return {main:m[1], rest:m[2], before:m[3] ? "przerwa " + m[3] : ""};
   return {main:f, rest:""};
@@ -40,8 +41,8 @@ function blockSections(b, items, rowFn, head = "Workout", partFn = null, headFn 
     return `${f.before && pi ? `<p class="fmt-sep"><i></i>${esc(f.before)}<i></i></p>` : ""}<section class="sec">${pi === 0 && head ? `<h2 class="sec-h">${esc(head)}</h2>` : ""}<div class="card"><div class="fmt-h">${headFn ? headFn(pi, p, f) : `<b>${esc(f.main)}</b>${f.rest ? `<span>${esc(f.rest)}</span>` : ""}`}</div>${partFn ? partFn(pi, p) : ""}${its.map((it, i) => rowFn(it, many ? i : null)).join("")}</div></section>`; }).join("");
 }
 // Every training screen: title = the name on the day list (Strength / Conditioning / Mobility); date, type and status in the line above.
-const kickerOf = (kind, date, b, extra) => [dayLabel(parseYmd(date)), b && BLOCK_TITLE[b.type] !== kindLabel(kind) ? BLOCK_TITLE[b.type] : null, b && b.noeq ? "Bez sprzętu" : null, ...(extra || [])].filter(Boolean).join(" · ");
-const dayMore = date => `<button class="icon-btn" data-act="day-menu" data-date="${esc(date)}" aria-label="Więcej">${MORE}</button>`;
+const kickerOf = (kind, date, b, extra) => [dayLabel(parseYmd(date)), b ? BLOCK_SUB[b.type] : null, b && b.noeq ? "Bez sprzętu" : null, ...(extra || [])].filter(Boolean).join(" · ");
+const dayMore = date => `<button class="noeq-btn" data-act="day-menu" data-date="${esc(date)}">Zmień</button>`;
 // What the no-equipment day replaces: the exercises of the planned day, by name.
 const noEqWas = date => { const r = blockDayRaw(date); return r ? [...new Set(r.parts.flatMap(p => p.items.map(([id]) => id[0] === "@" ? exOf((slotByKey(id.slice(1)) || {}).ex || SLOT_EX[id.slice(1)]).name : exOf(id).name)))].join(" · ") : ""; };
 // No equipment: a labelled button in the top bar on days still to do (N5); on, it is outlined and the dumbbell is crossed out.
@@ -65,7 +66,7 @@ function moveSheetHtml(from){
     <p class="how-meta"><span>${esc(BLOCK_TITLE[b.type])} · ${ddmm(from)}</span></p>
     <div class="card">${opts.join("")}</div>${back}</div>`;
 }
-const blockHeader = (kind, date, b) => `<header class="head"><div><p class="kicker">${kickerOf(kind, date, b)}</p><h1 class="title">${kindLabel(kind)}</h1><p class="lead">${esc(blockHead(b))}</p></div></header>`;
+const blockHeader = (kind, date, b, items) => `<header class="head"><div><p class="kicker">${kickerOf(kind, date, b)}</p><h1 class="title">${esc(wodTitle(b, items))}</h1>${goalHtml(b, items, date)}</div></header>${adaptBar(date)}`;
 const planItems = group => (group === "circuit" ? circuitFor(tomorrow()) : slotsOf(group)).map(sl => ({key:sl.key, ex:sl.ex, load:sl.load, reps:sl.reps, planEx:sl.ex, planLoad:sl.load, planReps:sl.reps}));
 function sessionFor(kind){ const x = S.sessions[sessionId(kind)]; return x && x.v === 2 ? x : null; }
 const reviewFor = id => (S.reviews || {})[id] || null;
@@ -97,7 +98,8 @@ function streakWeeks(n){
 function dayState(d, done){
   const t = today(), w = parseYmd(d).getDay(), log = ((S.profile.plan || {}).log || {})[ymd(mondayOf(d))];
   const planned = planWeek(d) ? !!blockDayRaw(d) : log ? log.includes(w) : d >= BLOCK.start && !blockOff(d) && (S.profile.schedule.includes(w) || (S.profile.condSchedule || []).includes(w));
-  return done ? "on" : d > t ? "fut" : d === t ? (planned ? "now" : "off") : planned ? "miss" : "off";
+  // Days without training are just empty: no "missed" marks.
+  return done ? "on" : d > t ? "fut" : d === t && planned ? "now" : "off";
 }
 function streakMini(){
   const cells = streakWeeks(4).flat().map(x => `<i class="${x.c}"></i>`).join("");
@@ -136,11 +138,11 @@ function renderPrep(){
   const head = title => `<div class="topbar"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button></div><header class="head"><div><p class="kicker">${kickerOf(s.kind, today(), null)}</p><h1 class="title">${kindLabel(s.kind)}</h1></div></header>`;
   if (s.status === "done") return doneScreen(s);
   if (s.block){
-    return `<section class="screen"><div class="topbar" style="justify-content:space-between"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button>${s.status === "prep" ? dayMore(s.date) : ""}</div>${blockHeader(s.kind, s.date, s.block)}
+    return `<section class="screen"><div class="topbar" style="justify-content:space-between"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button>${s.status === "prep" ? dayMore(s.date) : ""}</div>${blockHeader(s.kind, s.date, s.block, s.items)}
       ${warmCard(s.items)}
       ${blockSections(s.block, s.items, (it, i) => itemRow(it, i, true))}
       ${coolCard(s.items, s.date)}
-      <div class="push"><button class="btn" data-act="note">Po treningu: notatka</button></div></section>`;
+      <div class="push"><button class="btn" data-act="board">${bdActive(s) ? "Wróć do tablicy" : "Zaczynam"}</button><button class="btn plain" data-act="note">Wpisz wynik</button></div></section>`;
   }
   if (strength){
     return `<section class="screen">${head("Plan na dziś")}
@@ -150,7 +152,7 @@ function renderPrep(){
         <div class="card">${s.items.map((it, i) => itemRow(it, i, true)).join("")}</div>
         ${bbWarmNote(s.items)}</section>
       ${finRow(s.fin)}${coolCard(s.items, s.date)}
-      <div class="push"><button class="btn" data-act="note">Po treningu: notatka</button></div></section>`;
+      <div class="push"><button class="btn" data-act="note">Wpisz wynik</button></div></section>`;
   }
   if (cond){
     const it = s.items[0], intervals = it && exOf(it.ex).interval, test = it && exOf(it.ex).test;
@@ -158,7 +160,7 @@ function renderPrep(){
       <section class="sec"><h2 class="sec-h">${cap(estText("cond", s.items))}${intervals || test ? "" : " · tempo rozmowy"}</h2><div class="card">${s.items.map(x => itemRow(x, null, !test)).join("")}</div>
         <p class="note">${test ? "Najpierw 5 minut spokojnie." : intervals ? "Najpierw 5 minut spokojnie, na koniec 4 minuty spokojnie." : "Masz więcej czasu? Wydłuż do 45 minut."}</p></section>
       ${test ? "" : coolCard(s.items, s.date)}
-      <div class="push"><button class="btn" data-act="note">Po treningu: notatka</button></div></section>`;
+      <div class="push"><button class="btn" data-act="note">Wpisz wynik</button></div></section>`;
   }
   return `<section class="screen">${head("Plan na dziś")}
     <section class="sec"><h2 class="sec-h">${cap(estText("mobility", s.items))}</h2><div class="card">${s.items.map(it => itemRow(it, null, true)).join("")}</div></section>
@@ -204,15 +206,15 @@ const effBars = n => `<span class="eff-mini" role="img" aria-label="${n ? "Wysi�
 // Time · Scaling · Effort: the same three facts for every workout, on the summary and in the details.
 const finStrip = s => `<section class="sec"><div class="fin-stats" data-k="stats">
   <div><small>Czas</small><b class="${sessTime(s) ? "" : "nil"}">${sessTime(s) || "—"}</b></div>
-  <div><small>Scaling</small><b>${sessionMod(s) ? "Modified" : "Rx"}</b></div>
+  <div><small>Wersja</small><b>${sessionMod(s) ? "Modified" : "Rx"}</b></div>
   <div><small>Wysiłek</small>${effBars(effOf(s))}</div></div></section>`;
 function doneScreen(s){
   const tr = s.kind === "strength" || s.kind === "cond", isToday = s.date === today(), r = reviewFor(s.id);
-  const head = `<div class="topbar" style="justify-content:space-between"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button><button class="icon-btn" data-act="done-menu" data-id="${esc(s.id)}" aria-label="Więcej">${MORE}</button></div><header class="head"><div><p class="kicker">${kickerOf(s.kind, s.date, s.block)}</p><h1 class="title">${kindLabel(s.kind)}</h1><div class="head-chips"><span class="status done">✓ Zrobione</span></div></div></header>`;
+  const head = `<div class="topbar" style="justify-content:space-between"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button><button class="icon-btn" data-act="done-menu" data-id="${esc(s.id)}" aria-label="Więcej">${MORE}</button></div><header class="head"><div><p class="kicker">${kickerOf(s.kind, s.date, s.block)}</p><h1 class="title">${esc(sessTitle(s))}</h1></div></header>`;
   const stats = tr ? finStrip(s) : "";
   const review = tr ? (isToday || S.reviewing === s.id || (Sync.pendingReview() || {}).id === s.id ? reviewBlock(s, r) : r ? reviewHtml(r, false) : "") : "";
   const news = tr ? newsOf(s) : [];
-  const newsSec = news.length ? `<section class="sec"><h2 class="sec-h">Zmiany</h2><div class="card fin-news">${news.map(x => `<div class="fin-row"><span class="fin-ic">${x.group ? badge(x.group, 36) : x.icon === "bar" ? IC_BARS : IC_UPS}</span><span class="fin-t"><b>${esc(x.big || x.t)}</b><small>${esc(x.lab || x.k)}</small></span></div>`).join("")}</div></section>` : "";
+  const newsSec = news.length ? `<section class="sec"><h2 class="sec-h">Nowe</h2><div class="card fin-news">${news.map(x => `<div class="fin-row"><span class="fin-ic">${x.group ? badge(x.group, 36) : x.icon === "bar" ? IC_BARS : IC_UPS}</span><span class="fin-t"><b>${esc(x.big || x.t)}</b><small>${esc(x.lab || x.k)}</small></span></div>`).join("")}</div></section>` : "";
   const g = gistOf(s);
   const gist = `<section class="sec"><h2 class="sec-h">Trening</h2><button class="card fin-gist" data-act="done-det" data-id="${esc(s.id)}"><span class="fin-t"><b>${esc(g.main)}</b>${g.sub.map(x => `<span>${esc(x)}</span>`).join("")}${g.tail ? `<span>${esc(g.tail)}</span>` : ""}</span>${CHEV}</button></section>`;
   const ev = tr && S.justDone === s.id && levelUpOf(news) ? levelUpHtml(news, true) : "";
@@ -228,11 +230,11 @@ function doneDetails(s){
   const done = s.block
     ? `${blockSections(s.block, s.items || [], doneRow, null, (pi) => scoreRow(pi), doneHead(s))}${pm5 ? `<section class="sec"><div class="card">${pm5}</div></section>` : ""}`
     : `<section class="sec"><h2 class="sec-h">${(strength ? "Circuit" + (planOfSession(s) ? " " + planOfSession(s) : "") + " · " + roundsText(s.rounds) : cond ? "Conditioning" : "Mobility") + eff}</h2><div class="card">${(s.items || []).map((it, i) => doneRow(it, strength ? i : null)).join("")}${pm5}</div></section>${strength && s.fin ? finRow(s.fin) : ""}`;
-  return `<section class="screen"><header class="head"><div style="flex-direction:row;align-items:center;gap:12px"><button class="icon-btn" data-act="go" data-v="${esc(S.detBack || "home")}" aria-label="Wróć">${BACK}</button><h1 class="title" style="font-size:28px">Szczegóły</h1></div></header>
+  return `<section class="screen"><header class="head"><div style="flex-direction:row;align-items:center;gap:12px"><button class="icon-btn" data-act="go" data-v="${esc(S.detBack || "home")}" aria-label="Wróć">${BACK}</button><h1 class="title" style="font-size:28px">${esc(sessTitle(s))}</h1></div></header>
     <p class="kicker" style="margin-top:-8px">${kickerOf(s.kind, s.date, s.block)}</p>
     ${tr ? finStrip(s) : ""}${tr ? warmCard(s.items || []) : ""}${done}${tr ? coolCard(s.items || [], s.date) : ""}
     ${s.note ? `<section class="sec"><h2 class="sec-h">Twoja notatka</h2><div class="verdict"><p>${esc(s.note)}</p></div></section>` : ""}
-    <div class="push"><button class="btn plain" data-act="edit-done" data-id="${esc(s.id)}">Popraw notatkę</button></div></section>`;
+    <div class="push"><button class="btn plain" data-act="edit-done" data-id="${esc(s.id)}">Popraw wynik</button></div></section>`;
 }
 // Plan of the next Strength day, on the screen of a done session.
 function nextPlanHtml(){
@@ -271,7 +273,7 @@ const warmCard = items => { const W = warmupFor(items); return !W.length ? "" : 
 function planScreen(date, kind){
   const b = blockFor(date, kind);
   if (b){ const its = blockItems(date);
-    return `<section class="screen"><div class="topbar" style="justify-content:space-between"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button>${b && date >= today() ? dayMore(date) : ""}</div>${blockHeader(kind, date, b)}
+    return `<section class="screen"><div class="topbar" style="justify-content:space-between"><button class="icon-btn" data-act="home" aria-label="Wróć do dnia">${BACK}</button>${b && date >= today() ? dayMore(date) : ""}</div>${blockHeader(kind, date, blockInfo(b), its)}
       ${warmCard(its)}${blockSections(blockInfo(b), its, (it, i) => itemRow(it, i, date >= today() && blockDay(date) ? "future" : false, date))}${coolCard(its, date)}</section>`; }
   const day = dayFor(date) || {date, kind}, strength = kind === "strength";
   const its = strength ? dayPlanItems(day.kind === "strength" ? day : {date, kind:"strength", plan:null})
@@ -288,15 +290,15 @@ function renderNote(){
   const s = current(), strength = s.kind === "strength", cond = s.kind === "cond";
   if (s.rx == null && s.kind !== "mobility"){ s.rx = sessionMod(s) ? false : (s.status === "done" ? true : null); if (s.rx != null) commitSession(s, true); }
   return `<section class="screen"><div class="topbar"><button class="icon-btn" data-act="back-prep" aria-label="Wróć do planu">${BACK}</button></div>
-    <header class="head"><div><p class="kicker">${kindLabel(s.kind)}</p><h1 class="title">Jak poszło?</h1>
-      ${cond ? "" : `<p class="lead">${strength ? (s.block ? "Opowiedz o treningu: ciężary w seriach, co było łatwe, co trudne, co zmieniłeś. Claude dopasuje kolejne dni bloku." : "Opowiedz o całym treningu: ile rund, co było łatwe, co trudne, co zmieniłeś w trakcie. Claude rozbierze to na ćwiczenia i w razie potrzeby zmieni plan.") : "Krótko, jeśli coś było inaczej. Możesz zostawić puste."}</p>`}</div></header>
-    ${rxHtml(s)}
+    <header class="head"><div><p class="kicker">${esc(sessTitle(s))}</p><h1 class="title">Wynik</h1>
+</div></header>
     ${s.block ? scoreCard(s) : strength ? timeCard(s) : ""}
+    ${rxHtml(s)}
     ${s.kind !== "mobility" ? effHtml(effOf(s), "note", s.block ? EFF_TXT[s.block.effort] : null, effModeOf(s)) : ""}
-    <div class="field note-field"><textarea id="sessionNote" data-note="1" placeholder="Podyktuj lub napisz">${esc(s.note)}</textarea></div>
+    <div class="field note-field"><textarea id="sessionNote" data-note="1" rows="3" placeholder="Notatka dla trenera, jeśli chcesz">${esc(s.note)}</textarea></div>
     ${s.kind !== "mobility" ? (photoOf(s.id) ? `<div class="photo"><img src="${photoOf(s.id)}" alt="Zdjęcie po treningu"><span>Zdjęcie</span><button data-act="photo-del">Usuń</button></div>`
       : `<label class="photo-btn"><input type="file" id="pm5File" accept="image/*" capture="environment" hidden>Zdjęcie</label>`) : ""}
-    <div class="push"><button class="btn" data-act="finish" ${noteOk(s) ? "" : "disabled"}>Zapisz i zakończ</button></div></section>`;
+    <div class="push"><button class="btn" data-act="finish" ${noteOk(s) ? "" : "disabled"}>Zapisz</button></div></section>`;
 }
 // Session time: switched off = not measured; switched on = minutes (and seconds) must be filled before saving.
 const TM = {};

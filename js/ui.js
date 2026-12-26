@@ -41,7 +41,7 @@ function sheetHtml(){
     const diff = it.load !== it.planLoad || it.ex !== it.planEx ? "inaczej niż w planie" : it.reps === it.planReps ? "jak w planie" : (it.reps > it.planReps ? "+" : "−") + (ex.side ? Math.abs(it.reps - it.planReps) : shownReps(ex, Math.abs(it.reps - it.planReps))) + (ex.timed ? " s" : ex.dist ? " m" : ex.minutes ? " min" : "") + (ex.side ? " na stronę" : "") + " względem planu";
     const cols = Math.min(3, loads.length);
     return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Zmiana ćwiczenia">${SHEET_X}
-      <header><h2>${esc(ex.name)}</h2><p class="sub">${s.block ? BLOCK_TITLE[s.block.type] : s.kind === "strength" ? "Circuit, " + (idx+1) + "/" + s.items.length : kindLabel(s.kind)} · w planie ${esc(it.scheme ? it.scheme.join("-") + ", każda seria ciężej" : exOf(it.planEx).name + " " + doseText(it.planEx, it.planLoad, it.planReps))}</p>
+      <header><h2>${esc(ex.name)}</h2><p class="sub">${s.block ? esc(wodTitle(s.block, s.items)) : s.kind === "strength" ? "Circuit, " + (idx+1) + "/" + s.items.length : kindLabel(s.kind)} · w planie ${esc(it.scheme ? it.scheme.join("-") + ", każda seria ciężej" : exOf(it.planEx).name + " " + doseText(it.planEx, it.planLoad, it.planReps))}</p>
         ${(slot && slot.claudeNote || it.claudeNote) && !it.swap ? `<p class="sub">Od Claude: ${esc(slot && slot.claudeNote || it.claudeNote)}</p>` : ""}</header>
       ${variants.length > 1 ? `<section class="sec"><h3 class="sec-h">Variant</h3><div class="chips">${variants.map(id => { const v = EX[id];
         return `<button class="pill ${it.ex === id ? "on" : ""}" data-act="set-variant" data-ex="${id}" aria-pressed="${it.ex === id}">${esc(v.name + (v.tag ? " (" + v.tag + ")" : ""))}</button>`; }).join("")}</div></section>` : ""}
@@ -80,18 +80,11 @@ function sheetHtml(){
     const it = (act, icon, t, sub, red) => `<button class="menu-it${red ? " red" : ""}" data-act="${act}" data-id="${esc(sh.id)}">${icon}<span><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</span></button>`;
     const ic = p => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
     const x = S.sessions[sh.id] || {};
-    return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(kindLabel(x.kind) + ", " + shortDate(x.date || today()))}">${SHEET_X}
-      <div class="menu">${it("done-det", ic('<path d="M4 6h16M4 12h16M4 18h10"/>'), "Szczegóły treningu")}${it("edit-done", ic('<path d="M4 20h4L19 9l-4-4L4 16z"/>'), "Popraw notatkę")}
+    return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc((x.items ? sessTitle(x) : "") + ", " + shortDate(x.date || today()))}">${SHEET_X}
+      <div class="menu">${it("done-det", ic('<path d="M4 6h16M4 12h16M4 18h10"/>'), "Szczegóły treningu")}${it("edit-done", ic('<path d="M4 20h4L19 9l-4-4L4 16z"/>'), "Popraw wynik")}
       <i class="menu-sep"></i>${it("undo-ask", ic('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>'), "Nie zrobiłem tego treningu", "", true)}</div></div>`;
   }
-  if (sh.type === "day-menu"){
-    const on = noEqOn(sh.date);
-    const it = (act, icon, t, sub) => `<button class="menu-it" data-act="${act}" data-date="${esc(sh.date)}">${icon}<span><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</span></button>`;
-    const ic = p => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-    return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(shortDate(sh.date))}">${SHEET_X}
-      <div class="menu">${it("move", ic('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M10 15h6M13 12l3 3-3 3"/>'), "Przenieś na inny dzień")}
-      ${it("noeq-menu", ic('<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>' + (on ? "" : '<path d="M3 3l18 18"/>')), on ? "Wróć do sprzętu" : "Bez sprzętu", on ? "Teraz: wersja tylko na podłogę" : "Tylko podłoga. Ten sam bodziec, inne ćwiczenia.")}</div></div>`;
-  }
+  if (sh.type === "day-menu") return changeSheetHtml(sh.date);
   if (sh.type === "confirm"){
     return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(sh.title)}">${SHEET_X}
       <header><h2>${esc(sh.title)}</h2><p class="sub">${esc(sh.text)}</p></header>
@@ -136,13 +129,14 @@ function renderSheet(){
 function render(){
   const v = S.view;
   const html = !S.loaded || v === "home" ? renderHome() : v === "note" ? renderNote() : v === "detail" ? (S.sessions[S.detail?.id] ? doneScreen(S.sessions[S.detail.id]) : renderHome()) : v === "plan" ? planScreen(S.detail.date, S.detail.kind) : v === "progress" ? renderProgress() : v === "cat" ? renderCat() : v === "ex" ? renderExHistory() : v === "coverage" ? renderCoverage()
-    : v === "settings" ? renderSettings() : v === "week" ? renderWeek() : v === "anim" ? renderAnimLab() : v === "donedet" && String(S.detId).startsWith("h:") ? renderHistDay(S.detId) : v === "donedet" ? (S.sessions[S.detId] ? doneDetails(S.sessions[S.detId]) : renderHome()) : renderPrep();
+    : v === "settings" ? renderSettings() : v === "week" ? renderWeek() : v === "board" ? renderBoard() : v === "anim" ? renderAnimLab() : v === "donedet" && String(S.detId).startsWith("h:") ? renderHistDay(S.detId) : v === "donedet" ? (S.sessions[S.detId] ? doneDetails(S.sessions[S.detId]) : renderHome()) : renderPrep();
   $("#app").innerHTML = html;
   S.shownDay = today();
   fitDayTitle();
   renderSheet();
   bindEff();
   afterRender();
+  document.body.classList.toggle("on-board", v === "board"); bdRun();
 }
 // Moments that play once per occasion, started in the same frame as the render so nothing flashes in its final state first.
 const played = new Set();
@@ -204,7 +198,7 @@ function fitDayTitle(){
 }
 window.addEventListener("resize", fitDayTitle);
 // Screens have a depth; going deeper slides the new screen in from the right over the old one, going back slides the old one away (like the back swipe).
-const DEPTH = {coverage:1, anim:2, donedet:2, home:0, prep:1, detail:1, plan:1, settings:1, week:2, progress:1, note:2, cat:2, ex:2};
+const DEPTH = {coverage:1, anim:2, donedet:2, home:0, prep:1, detail:1, plan:1, settings:1, board:2, week:2, progress:1, note:2, cat:2, ex:2};
 let noAnim = false;
 // J5: the save button springs into a circle, the tick draws, a ring ripples out, then the action runs.
 function saveMorph(b, then){
@@ -254,7 +248,7 @@ function slide({layer, shade}, kind){
 // Opening the app shows today: always after the date changed, and after a break of 30 min or more unless a workout or its note is open.
 let hiddenAt = 0;
 function backToToday(force){
-  if (!force && (S.view === "prep" || S.view === "note")) return;
+  if (!force && ["prep", "note", "board"].includes(S.view)) return;
   Object.assign(S, {view:"home", sel:null, weekOff:0, sheet:null, kind:null}); render(); window.scrollTo(0, 0);
 }
 document.addEventListener("visibilitychange", () => {
@@ -416,6 +410,13 @@ document.addEventListener("click", e => {
     case "mic": { S.micHint = true; render(); const t = $("#sessionNote"); if (t) t.focus(); break; }
     case "mday": { const d = Number(b.dataset.d), sc = S.profile.mobSchedule || [0,1,2,3,4,5,6]; S.profile.mobSchedule = sc.includes(d) ? sc.filter(x => x !== d) : [...sc, d].sort(); commitProfile(); render(); break; }
     case "cday": { const d = Number(b.dataset.d), sc = S.profile.condSchedule || []; S.profile.condSchedule = sc.includes(d) ? sc.filter(x => x !== d) : [...sc, d].sort(); commitProfile(); render(); break; }
+    case "board": S.bdWarm = !bdActive(s); go("board"); break;
+    case "bd-x": go("prep"); break;
+    case "bd-warm": S.bdWarm = !S.bdWarm; render(); break;
+    case "bd-tap": if (B && B.ph === "ready" && S.bdWarm){ S.bdWarm = false; render(); break; } bdTap(s); break;
+    case "bd-undo": { const p = B.prev, m = bdMode(s, B.pi); Object.assign(B, {ph:p.ph, t0:p.t0, i:p.i, marks:p.marks, prev:null}); if (m.k === "int" || m.k === "sets") B.i--; if (m.k === "int") B.marks.pop(); bdSave(); render(); break; }
+    case "adapt": S.sheet = null; renderSheet(); Adapter.run(b.dataset.date, b.dataset.k); break;
+    case "adapt-reset": S.sheet = null; renderSheet(); Adapter.reset(b.dataset.date); break;
     case "tday": { const d = Number(b.dataset.d), sc = trainDays(); const nx = sc.includes(d) ? sc.filter(x => x !== d) : [...sc, d].sort(); if (!nx.length) return; S.profile.trainDays = nx; commitProfile(); render(); break; }
     case "plan-make": Planner.generate(weekTarget()); break;
     case "plan-redo": Planner.generate(weekTarget(), (S.planNote || "").trim()); break;
@@ -645,7 +646,7 @@ function moveDay(from, to){
   if (to === a) delete m[to]; else m[to] = a;
   if (z){ if (from === z) delete m[from]; else m[from] = z; } else if (from !== a) delete m[from];
   if (from === a && !m[from] && !z) { /* original day now empty: movedAway() marks it */ }
-  for (const key of ["over", "noeq"]){ const o = S.profile[key] || (S.profile[key] = {}); const x = o[from], y = o[to]; delete o[from]; delete o[to]; if (x) o[to] = x; if (y && z) o[from] = y; }
+  for (const key of ["over", "noeq", "adapt"]){ const o = S.profile[key] || (S.profile[key] = {}); const x = o[from], y = o[to]; delete o[from]; delete o[to]; if (x) o[to] = x; if (y && z) o[from] = y; }
   Object.keys(m).forEach(k => { if (m[k] === k) delete m[k]; });
   commitProfile();
   // Today's unfinished session follows the plan.

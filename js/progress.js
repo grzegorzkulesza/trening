@@ -207,22 +207,35 @@ function gapLine(H, ov){
   const need = t => Math.max(1, Math.ceil((t - 0.5) * n - 1e-9) - sum), g = nextGroup(groupOf(ov));
   return `<p class="note gap">Poziom ogólny ${ov + 1}: brakuje <b>${need(ov + 1)}</b> ${plural(need(ov + 1), "poziomu", "poziomów", "poziomów")} w kategoriach.${g ? ` ${g.name} (${g.min}): <b>${need(g.min)}</b>.` : ""} Każdy krok poniżej daje co najmniej 1.</p>`;
 }
+// His best before the break, from BTWB, on the same scale (an estimate: lifts done as prescribed and Row 2 km tests).
+function peakLevels(){
+  const out = {}, up = (id, v) => { if (v != null && toLv(v) > (out[id] || 0)) out[id] = toLv(v); };
+  for (const x of histSessions()) for (const q of x.posts){
+    const m = /^Row (?:2 km|2000 m) TT/.test(q.p.w) && q.p.r.match(/(\d+) mins?(?: (\d+) secs?)?/); if (m) up("cond", LEVEL_CATS.find(c => c.bench).scoreBench(+m[1] * 60 + +(m[2] || 0)));
+    if (!q.p.rx && !q.sets) continue;
+    for (const l of q.lines) if (l.kg && l.reps <= 10 && /^bb-(dl|front-squat|back-squat|push-press)$/.test(l.ex || "")) for (const c of LEVEL_CATS) if (!c.bench) up(c.id, c.score({ex:l.ex, load:"bb" + bbNear(l.kg), reps:l.reps === 1 ? -2 : l.reps - 2}));
+  }
+  return out;
+}
 function renderProgress(){
-  const H = levelHistory(), O = overallSeries(H), ov = O.length ? O[O.length - 1].level : null;
-  // Areas as bars on one scale, weakest first, with a line at the overall level: those left of it pull it down.
+  const H = levelHistory(), O = overallSeries(H), ov = O.length ? O[O.length - 1].level : null, P = peakLevels();
   const cats = LEVEL_CATS.map(c => { const h = H[c.id], last = h[h.length - 1]; return {c, last, open:unlocked(c, h), got:last ? last.n || h.length : 0}; });
   const openC = cats.filter(x => x.open).sort((a, b) => a.last.level - b.last.level), locked = cats.filter(x => !x.open);
-  const mx = Math.max(30, ...openC.map(x => x.last.level + 3)), pos = v => (v / mx * 100).toFixed(1) + "%";
-  const bar = x => { const low = ov != null && x.last.level < ov;
-    return `<button class="area${low ? " low" : ""}" data-act="area" data-c="${x.c.id}"><span class="a-n">${x.c.name}</span><span class="a-bar"><i style="width:${pos(x.last.level)}"></i>${ov != null ? `<em style="left:${pos(ov)}"></em>` : ""}</span><b class="a-lv">${x.last.level}</b></button>`; };
+  const mx = Math.max(30, ...openC.map(x => Math.max(x.last.level, P[x.c.id] || 0) + 4)), pos = v => (v / mx * 100).toFixed(1) + "%";
+  const peak = Object.keys(P).length && openC.length ? Math.round(openC.reduce((a, x) => a + Math.max(x.last.level, P[x.c.id] || 0), 0) / openC.length) : null;
+  const bar = x => { const g = groupOf(x.last.level), pk = P[x.c.id];
+    return `<button class="area zoo" data-act="area" data-c="${x.c.id}" aria-label="${x.c.name}: ${g.name}, poziom ${x.last.level}"><span class="a-n">${x.c.name}</span><span class="a-bar"><i style="width:${pos(x.last.level)};background:${g.color}"></i>${pk > x.last.level ? `<em style="left:${pos(pk)}"></em>` : ""}</span>${badge(g, 32)}</button>`; };
   const lockRow = x => `<div class="area off"><span class="a-n">${x.c.name}</span><span class="a-wait">${x.c.bench ? "po teście Row 2000 m" : "po 2 treningach (" + x.got + " z 2)"}</span><b class="a-lv"></b></div>`;
-  const areas = `<section class="sec"><h2 class="sec-h">Obszary</h2><div class="card areas">${ov != null && openC.length ? `<div class="area a-head"><span></span><span class="a-bar"><small style="left:${pos(ov)}">Poziom ${ov}</small></span><span></span></div>` : ""}${openC.map(bar).join("")}${locked.map(lockRow).join("")}</div></section>`;
+  const anyPeak = openC.some(x => P[x.c.id] > x.last.level);
+  const areas = `<section class="sec"><div class="card areas">${openC.map(bar).join("")}${locked.map(lockRow).join("")}</div>${anyPeak ? `<p class="note zoo-key"><i></i>tu byłeś przed przerwą</p>` : ""}</section>`;
   let hero;
-  if (ov == null) hero = `<section class="lvl"><p class="lead">Poziom pojawi się, gdy pierwszy obszar będzie miał 2 treningi.</p></section>`;
-  else { const g = groupOf(ov), ng = nextGroup(g);
-    hero = `<section class="p-hero"><button class="p-top" data-act="scale" aria-label="${g.name}, poziom ${ov} na 100. Pokaż całą skalę">${badge(g, 88)}<div class="p-t"><h2>${g.name}</h2><p><b>${ov}</b><span>/ 100</span></p></div>${CHEV}</button>
-      ${ng ? `<div class="p-track" role="img" aria-label="${g.name} od ${g.min}, ${ng.name} od ${ng.min}, teraz ${ov}"><div>${badge(g, 24)}<span class="bar"><em style="left:${Math.max(0, Math.min(100, (ov - g.min) / (ng.min - g.min) * 100))}%;background:${g.color}"></em></span>${badge(ng, 24, true)}</div><p><span>${ov}</span><span>${ng.min}</span></p></div>` : ""}</section>`; }
-  return `<section class="screen"><header class="head"><div style="flex-direction:row;align-items:center;gap:12px;flex:1"><button class="icon-btn" data-act="home" aria-label="Wróć">${BACK}</button><h1 class="title" style="font-size:28px;flex:1">Progres</h1><button class="icon-btn" data-act="go" data-v="settings" aria-label="Sprzęt i plan">${GEAR}</button></div></header>${hero}${areas}</section>`;
+  if (ov == null) hero = `<section class="lvl"><p class="lead">Pierwsze zwierzę pojawi się po 2 treningach.</p></section>`;
+  else { const g = groupOf(ov), ng = nextGroup(g), pg = peak != null && peak > ov ? groupOf(peak) : null;
+    const frac = ng ? Math.max(3, Math.min(100, (ov - g.min) / (ng.min - g.min) * 100)) : 100;
+    hero = `<section class="zoo-h"><button data-act="scale" aria-label="${g.name}, poziom ${ov} na 100. Pokaż całą skalę"><span class="zoo-big" style="background:${g.color}">${badge(g, 220)}</span><h2>${g.name}</h2></button>
+      <div class="zoo-path" role="img" aria-label="${g.name}${ng ? ", następny " + ng.name : ""}${pg && pg !== g ? ", przed przerwą " + pg.name : ""}">${GROUPS.map(x => `<span class="${x === g ? "on" : x.min > ov ? "ahead" : ""}${pg === x && pg !== g ? " peak" : ""}">${badge(x, 34, x.min > ov && x !== pg)}${x === g && ng ? `<i><b style="width:${frac}%;background:${g.color}"></b></i>` : ""}</span>`).join("")}</div>
+      ${pg && pg !== g ? `<p class="zoo-was">Przed przerwą: ${pg.name}</p>` : ""}</section>`; }
+  return `<section class="screen"><header class="head"><div style="flex-direction:row;align-items:center;gap:12px;flex:1"><button class="icon-btn" data-act="home" aria-label="Wróć">${BACK}</button><h1 class="title" style="font-size:28px;flex:1">Progres</h1><button class="icon-btn" data-act="go" data-v="settings" aria-label="Ustawienia">${GEAR}</button></div></header>${hero}${areas}</section>`;
 }
 // What a next result changes against the current one, in plain words.
 function stepDiff(a, b){
@@ -275,6 +288,7 @@ function areaSheetHtml(id){
   return `<div class="sheet area-sheet" role="dialog" aria-modal="true" aria-label="${esc(c.name)}">${SHEET_X}
     <header class="as-head"><h2>${esc(c.name)}</h2><b class="${ov != null && last && last.level < ov ? "low" : ""}">${last ? last.level : "–"}</b></header>
     ${nx ? `<section class="as-sec"><p class="kicker">Następny wynik</p><div class="as-next"><b>${esc(nx.text)}</b><span>→ ${nx.level}</span></div>${nx.diff ? `<small>${esc(nx.diff)}</small>` : ""}</section>` : ""}
+    ${(() => { const re = {hinge:"Deadlift", legs:"Back Squat", press:"Push Press"}[id], r = re && histRecords().find(x => x.n === re); return r ? `<section class="as-sec"><p class="kicker">Przed przerwą</p><button class="as-h on as-go" data-act="done-det" data-id="${r.id}"><span>${r.n} ${plKg(r.kg)} kg × ${r.reps}</span><small>${histDate(r.date)}</small>${CHEV}</button></section>` : ""; })()}
     ${hist.length ? `<section class="as-sec"><p class="kicker">Historia</p>${hist.map(r => `<div class="as-h${r.counts ? " on" : ""}"><span>${esc(r.text)}</span><small>${ddmm(r.date)}</small><b>${r.level}</b></div>`).join("")}</section>` : ""}
   </div>`;
 }
@@ -384,11 +398,11 @@ function covMonths(c){
   return `<div class="cm">${rows.map(r => `<button class="cm-r" data-act="cov-month" data-date="${r.u.to}" ${r.n ? "" : "disabled"} aria-label="${name(r.u)}, ${r.n} ${plural(r.n, "trening", "treningi", "treningów")}"><span>${name(r.u)}</span><span class="cm-b"><span style="width:${r.n / mx * 100}%">${["W", "G", "M"].filter(k => r.m[k]).map(k => `<i style="flex:${r.m[k]};background:${MOD_COLORS[k]}"></i>`).join("")}</span></span><b>${r.n}</b></button>`).join("")}</div>`;
 }
 function renderCoverage(){
-  const c = coverageData(), w = c.w, r = covRange(), n = covCount(c.done), rec = w.R.a ? histRecords() : [], goal = Math.max(1, Math.round(c.days / 7 * 2)), min = Math.floor(c.days / 7);
+  const c = coverageData(), w = c.w, r = covRange(), n = covCount(c.done), rec = w.R.a ? histRecords() : [], goal = Math.max(1, Math.round(c.days / 7 * 2));
   const top = Math.max(1, ...c.P.flatMap(p => p.per));
   const tone = (k, u) => { if (w.R.a) return k ? Math.max(.2, k / top) : 0; const q = k / (w.R.m ? u.days / 7 : 1); return !k ? 0 : q >= 1.75 ? 1 : q >= .75 ? .55 : .3; };
-  const patRow = (p, i) => `<button class="area pat-r${w.R.m ? " yr" : ""}${!w.R.a && p.c < min ? " low" : ""}" data-act="pat" data-i="${i}"><span class="a-n">${p.n}</span><span class="p-wk" aria-hidden="true">${p.per.map((k, j) => { const o = tone(k, c.units[j]); return `<i>${o ? `<em style="background:${MOD_COLORS[p.m]};opacity:${o}"></em>` : ""}</i>`; }).join("")}</span><span class="p-cnt">${p.c}${w.R.a ? "" : "/" + goal}</span></button>`;
-  return `<section class="screen">${backHead("Pokrycie")}
+  const patRow = (p, i) => `<button class="area pat-r${w.R.m ? " yr" : ""}" data-act="pat" data-i="${i}"><span class="a-n">${p.n}</span><span class="p-wk" aria-hidden="true">${p.per.map((k, j) => { const o = tone(k, c.units[j]); return `<i>${o ? `<em style="background:${MOD_COLORS[p.m]};opacity:${o}"></em>` : ""}</i>`; }).join("")}</span><span class="p-cnt">${p.c}${w.R.a ? "" : "/" + goal}</span></button>`;
+  return `<section class="screen">${backHead("Historia")}
     <div class="rng" role="group" aria-label="Zakres">${Object.entries(COV).map(([k, v]) => `<button class="${k === r ? "on" : ""}" data-act="cov-r" data-r="${k}" aria-pressed="${k === r}">${v.label}</button>`).join("")}</div>
     <div class="wk-nav cov-nav"><h2 class="sec-h">${esc(covLabel(w))}</h2><span class="wk-arrows">
       <button data-act="cov-go" data-d="-1" aria-label="Wcześniej" ${w.prev ? "" : "disabled"}>${BACK}</button>
@@ -396,22 +410,23 @@ function renderCoverage(){
     <section class="sec"><div class="card sb"><div class="sb-n"><b>${n}</b><span>${plural(n, "trening", "treningi", "treningów")}${n !== c.total ? " · " + c.total + " od początku" : ""}</span></div>
       ${w.R.m ? covMonths(c) : covWeeks(c)}
       ${c.tot ? `<div class="legend sb-mod">${[["W", "Weightlifting"], ["G", "Gymnastics"], ["M", "Monostructural"]].map(([k, nm]) => `<span><i style="background:${MOD_COLORS[k]}"></i><em>${nm}</em><b>${c.pct(k)}%</b></span>`).join("")}</div>` : ""}
-      ${w.R.m ? "" : `<div class="sb-key"><span><i class="miss"></i>opuszczony</span><span><i class="off"></i>bez planu</span></div>`}</div></section>
+      </div></section>
     ${rec.length ? `<section class="sec"><h2 class="sec-h">Rekordy z BTWB</h2><div class="card">${rec.map(x => `<button class="row" data-act="done-det" data-id="${x.id}"><span class="main"><span class="name">${x.n}</span><span class="sub">${histDate(x.date)}</span></span><b class="cm-k">${plKg(x.kg)} kg × ${x.reps}</b>${CHEV}</button>`).join("")}</div></section>` : ""}
     <section class="sec"><h2 class="sec-h">Wzorce ruchu</h2><div class="card areas">${c.P.map(patRow).join("")}</div>
-      <p class="note">${w.R.a ? "Kratka to rok. Im pełniejszy kolor, tym więcej treningów z tym wzorcem." : `Kratka to ${w.R.m ? "miesiąc" : "tydzień"}. Pełny kolor: cel, 2 razy w tygodniu. Na czerwono: rzadziej niż raz w tygodniu.`}</p></section>
+      <p class="note">${w.R.a ? "Kratka to rok. Im pełniejszy kolor, tym więcej treningów z tym wzorcem." : `Kratka to ${w.R.m ? "miesiąc" : "tydzień"}. Pełny kolor: cel, 2 razy w tygodniu.`}</p></section>
   </section>`;
 }
+const fold = (id, t, sub, body) => `<details class="fold" data-fold="${id}" ${(S.folds || {})[id] ? "open" : ""}><summary><span><b>${t}</b><small>${sub}</small></span>${CHEV}</summary><div class="fold-b">${body}</div></details>`;
+document.addEventListener("toggle", e => { const k = e.target && e.target.dataset && e.target.dataset.fold; if (k) (S.folds || (S.folds = {}))[k] = e.target.open; }, true);
 function renderSettings(){
-  const p = S.profile;
-  return `<section class="screen">${backHead("Sprzęt i plan")}
-    <section class="sec"><h2 class="sec-h">Sprzęt</h2><div class="card">${EQUIP.map(e => `<div class="opt"><label for="eq-${e.id}">${esc(e.label)}${e.note ? `<small>${esc(e.note)}</small>` : ""}</label><input type="checkbox" class="sw" id="eq-${e.id}" data-eq="${e.id}" ${p.equip[e.id] ? "checked" : ""}></div>`).join("")}</div></section>
+  const p = S.profile, off = EQUIP.filter(e => !p.equip[e.id]).length;
+  return `<section class="screen">${backHead("Ustawienia")}
     <section class="sec"><h2 class="sec-h">Dni treningowe</h2><div class="days">${[1,2,3,4,5,6,0].map(d => `<button class="choice ${trainDays().includes(d) ? "on" : ""}" data-act="tday" data-d="${d}" aria-pressed="${trainDays().includes(d)}">${DAYS_SHORT[d]}</button>`).join("")}</div>
-      <p class="note">Trener układa tydzień pod te dni. Zmiana działa od następnego ułożonego tygodnia.</p>
-      <button class="btn outline" data-act="go" data-v="week">Plan na następny tydzień</button></section>
-    
+      <div class="card"><button class="row" data-act="go" data-v="week" style="min-height:60px"><span class="main"><span class="name">Plan tygodnia od ${ddmm(weekTarget())}</span></span>${CHEV}</button></div></section>
     <section class="sec"><h2 class="sec-h">Wygląd</h2><div class="choices" style="grid-template-columns:1fr 1fr 1fr">${[["auto", "Jak telefon"], ["light", "Jasny"], ["dark", "Ciemny"]].map(([v, n]) => `<button class="choice ${themeOf() === v ? "on" : ""}" data-act="theme" data-v="${v}" aria-pressed="${themeOf() === v}">${n}</button>`).join("")}</div></section>
-    <section class="sec"><h2 class="sec-h">Arkusz Google</h2>${Sync.url
+    ${S.notice ? `<p class="note">${esc(S.notice)}</p>` : ""}
+    <div class="folds">${fold("eq", "Sprzęt", off ? "Wyłączone: " + off : "Wszystko włączone", `<div class="card">${EQUIP.map(e => `<div class="opt"><label for="eq-${e.id}">${esc(e.label)}${e.note ? `<small>${esc(e.note)}</small>` : ""}</label><input type="checkbox" class="sw" id="eq-${e.id}" data-eq="${e.id}" ${p.equip[e.id] ? "checked" : ""}></div>`).join("")}</div>`)}
+    ${fold("data", "Dane i trener", Sync.url ? "Arkusz połączony" : "Arkusz niepołączony", `<section class="sec"><h2 class="sec-h">Arkusz Google</h2>${Sync.url
       ? `<p class="note">Połączono. Każda sesja i zmiana planu trafia do arkusza.${Sync.last ? " Ostatnia synchronizacja: " + new Date(Sync.last).toLocaleTimeString("pl-PL", {hour:"2-digit", minute:"2-digit"}) + "." : ""}${Sync.q.size ? " Czeka na wysłanie: " + Sync.q.size + "." : ""}</p>${Sync.err ? `<p class="banner">${esc(Sync.err)}</p>` : ""}
          <button class="btn outline" data-act="sync-now">Synchronizuj teraz</button><button class="btn plain" data-act="sync-off">Odłącz arkusz</button>`
       : `<p class="note">Wklej adres aplikacji internetowej z Apps Script (kończy się na /exec). Dane będą zapisywać się w arkuszu na Twoim Dysku.</p>
@@ -420,18 +435,14 @@ function renderSettings(){
     ${Sync.url ? `<section class="sec"><h2 class="sec-h">Podgląd ocen</h2><p class="note">Przelicza oceny wszystkich zapisanych treningów obecnymi zasadami. Nic nie zmienia w planie ani w arkuszu.</p>
       <button class="btn outline" data-act="preview-all" ${S.previewing ? "disabled" : ""}>${S.previewing ? "Liczę…" : "Przelicz oceny"}</button>
       ${Object.keys(S.previews || {}).sort().map(id => { const r = S.previews[id], old = S.reviews[id]; return `<div class="card" style="padding:14px 16px;margin-top:10px"><p class="kicker" style="margin:0">${esc(shortDate(String(id).slice(0, 10)))}${/cond/.test(id) ? " · cond" : ""}</p><p style="margin:4px 0;font-weight:600">${esc(r.title)}</p>${r.text ? `<p style="margin:4px 0">${esc(r.text)}</p>` : ""}${r.changes ? `<p class="note" style="margin:4px 0">Zmiany: ${esc(r.changes)}</p>` : ""}${old ? `<p class="note" style="margin:8px 0 0;opacity:.7">Było: ${esc(old.title || "")}</p>` : ""}</div>`; }).join("")}</section>` : ""}
-    ${sysCalm() ? `<section class="sec"><h2 class="sec-h">Animacje</h2><div class="card"><label class="lab-row"><span>Animacje mimo „Ogranicz ruch”<small>iOS ma włączone ograniczenie ruchu, więc aplikacja nic nie animuje.</small></span><input type="checkbox" class="sw" data-motion="1" ${localStorage.getItem(KEY_MOTION) === "on" ? "checked" : ""} aria-label="Animacje mimo ograniczenia ruchu"></label></div></section>` : ""}
-    <div class="card"><button class="row" data-act="go" data-v="anim" style="min-height:64px"><span class="main"><span class="name">Test animacji</span><span class="sub">Wszystkie animacje do obejrzenia na przykładowych danych</span></span>${CHEV}</button></div>
-    <section class="sec"><h2 class="sec-h">Dane</h2><p class="note">${Sync.url ? "Dane są w telefonie i w arkuszu." : "Wszystko jest zapisane tylko w tej aplikacji na tym telefonie. Usunięcie ikony z ekranu głównego usuwa też dane."} ${backupAgeDays() === null ? "Nie masz jeszcze kopii zapasowej." : "Ostatnia kopia: " + (backupAgeDays() === 0 ? "dziś" : backupAgeDays() + " " + plural(backupAgeDays(), "dzień", "dni", "dni") + " temu") + "."}</p>
+    ${sysCalm() ? `<section class="sec"><h2 class="sec-h">Animacje</h2><div class="card"><label class="lab-row"><span>Animacje mimo „Ogranicz ruch”<small>iOS ma włączone ograniczenie ruchu, więc aplikacja nic nie animuje.</small></span><input type="checkbox" class="sw" data-motion="1" ${localStorage.getItem(KEY_MOTION) === "on" ? "checked" : ""} aria-label="Animacje mimo ograniczenia ruchu"></label></div></section>` : ""}<section class="sec"><h2 class="sec-h">Dane</h2><p class="note">${Sync.url ? "Dane są w telefonie i w arkuszu." : "Wszystko jest zapisane tylko w tej aplikacji na tym telefonie. Usunięcie ikony z ekranu głównego usuwa też dane."} ${backupAgeDays() === null ? "Nie masz jeszcze kopii zapasowej." : "Ostatnia kopia: " + (backupAgeDays() === 0 ? "dziś" : backupAgeDays() + " " + plural(backupAgeDays(), "dzień", "dni", "dni") + " temu") + "."}</p>
       <button class="btn outline" data-act="backup">Zapisz kopię zapasową</button>
       <label class="btn plain" for="importFile" style="cursor:pointer">Wczytaj kopię zapasową</label><input type="file" id="importFile" accept="application/json,.json" hidden>
       <label class="btn plain" for="histFile" style="cursor:pointer">${loadHist().length ? "Wczytaj ponownie historię z BTWB" : "Wczytaj historię z BTWB"}</label><input type="file" id="histFile" accept=".csv,text/csv,text/comma-separated-values" hidden>
       <p class="note">${loadHist().length ? loadHist().length + " " + plural(loadHist().length, "trening", "treningi", "treningów") + " z BTWB, tylko w tym telefonie." : "Plik CSV z eksportu BTWB. Zostaje tylko w tym telefonie."}</p>
-      ${S.notice ? `<p class="note">${esc(S.notice)}</p>` : ""}
-      <button class="btn plain" data-act="reset">Przywróć plan startowy</button>
-      <p class="note" style="text-align:center">Wersja ${APP_VERSION} · ruch: ${calm() ? "wyłączony (Ogranicz ruch w iOS)" : "włączony"} · blokada ekranu: ${esc(wakeState)}</p></section></section>`;
+      <button class="btn plain" data-act="reset">Przywróć plan startowy</button></section>`)}</div>
+    <p class="note" style="text-align:center">Wersja ${APP_VERSION}</p></section>`;
 }
-
 
 /* ---------- Ideas from Strong: last time, exercise history, what's new after a workout ---------- */
 const exKey = id => EX_ALIAS[id] || id;
@@ -475,6 +486,12 @@ function newsOf(s){
   for (const it of s.items || []){ const me = itemScore(it); if (!me) continue;
     const prev = Math.max(-1, ...before.flatMap(x => (x.items || []).filter(i => exKey(i.ex) === exKey(it.ex)).map(i => (itemScore(i) || {v:-1}).v)));
     if (prev >= 0 && me.v > prev + 1e-9) out.push({k:"Rekord", t:exOf(it.ex).name + " " + doseText(it.ex, it.load, it.reps), big:doseText(it.ex, it.load, it.reps), lab:exOf(it.ex).name + " · PR", icon:"bar"}); }
+  // Place among everything since 2015: the last time this lift was at least as heavy for at least as many reps.
+  for (const it of s.items || []){ const kg = LOADS[it.load] && LOADS[it.load].bb; if (!kg || kg <= BAR || out.length > 3) continue;
+    const old = histSessions().filter(x => x.date < s.date && x.posts.some(q => q.lines.some(l => l.ex === it.ex && l.kg >= kg && l.reps >= it.reps))).pop();
+    const mine = before.some(x => (x.items || []).some(i => i.ex === it.ex && LOADS[i.load] && LOADS[i.load].bb >= kg && i.reps >= it.reps));
+    if (old && !mine && (parseYmd(s.date) - parseYmd(old.date)) / 86400000 > 120){ const pr = out.findIndex(o => o.k === "Rekord" && o.lab.startsWith(exOf(it.ex).name)); if (pr >= 0) out.splice(pr, 1);   // not a record: he has lifted more before
+      out.push({k:"Powrót", t:exOf(it.ex).name, big:doseText(it.ex, it.load, it.reps), lab:exOf(it.ex).name + " · najciężej od " + ddmm(old.date) + "." + old.date.slice(0, 4), icon:"up"}); } }
   const sig = sigOf(s), last = sig && before.filter(x => sigOf(x) === sig).sort((a, b) => b.date.localeCompare(a.date))[0];
   const a = benchVal(s), b = last && benchVal(last);
   if (a && b && (a.hi ? a.v > b.v : a.v < b.v)) out.push({k:"Benchmark", t:scoreText(s) + " (poprzednio " + scoreText(last) + ")", big:scoreText(s), lab:"Benchmark · było " + scoreText(last), icon:"up"});

@@ -5,7 +5,7 @@ function partCount(fmt){
   let m;
   if ((m = fmt.match(/^(\d+) rounds?/))) return {n:+m[1], label:"Rundy", unit:""};
   // A fixed scheme with changing reps (15-10-5) has no round count to edit: each set has its own row instead.
-  if ((m = fmt.match(/^(\d+(?:-\d+)+)(?: · .*)?$/))){ const a = m[1].split("-"); return a.every(x => x === a[0]) ? {n:a.length, label:"Rundy", unit:""} : null; }
+  if ((m = fmt.match(/^(\d+(?:-\d+)+)(?: · .*)?$/))){ const a = m[1].split("-"); return a.every(x => x === a[0]) ? {n:a.length, label:"Serie", unit:""} : null; }
   if ((m = fmt.match(/EMOM (\d+) min/))) return {n:+m[1], label:"Rundy", unit:"", emom:true};
   return null;
 }
@@ -36,7 +36,7 @@ function perfRow(it, i){
 function rxHtml(s){
   if (s.kind === "mobility") return "";
   const mod = s.rx === false;
-  return `<section class="sec"><h2 class="sec-h">Jak wykonałeś?</h2><div class="choices" style="grid-template-columns:1fr 1fr"><button class="choice ${s.rx === true ? "on" : ""}" data-act="rx" data-v="1" aria-pressed="${s.rx === true}"><b>Rx</b><small>Jak w planie</small></button><button class="choice ${mod ? "on" : ""}" data-act="rx" data-v="0" aria-pressed="${mod}"><b>Modified</b><small>Coś zmieniłem</small></button></div></section>`
+  return `<section class="sec"><h2 class="sec-h">Wersja</h2><div class="choices" style="grid-template-columns:1fr 1fr"><button class="choice ${s.rx === true ? "on" : ""}" data-act="rx" data-v="1" aria-pressed="${s.rx === true}"><b>Rx</b><small>Jak w planie</small></button><button class="choice ${mod ? "on" : ""}" data-act="rx" data-v="0" aria-pressed="${mod}"><b>Modified</b><small>Coś zmieniłem</small></button></div></section>`
     + (mod ? (s.block ? blockSections(s.block, s.items || [], perfRow, "Wykonane", (pi, p) => partRow(s, pi, p)) : `<section class="sec"><h2 class="sec-h">Wykonane</h2><div class="card">${(s.items || []).map((it, i) => perfRow(it, s.kind === "strength" ? i : null)).join("")}</div></section>`) : rxPlan(s));
 }
 // Rx (or nothing picked yet): the planned workout, read-only, to check against what he did.
@@ -80,20 +80,14 @@ function doneSub(x){
 const doneTime = x => { const t = sessTime(x); return t && t !== "—" ? t : ""; };
 function dayBoard(date, b, done){
   const its = done ? done.items : blockItems(date), raw = String(b.parts[0].fmt).split(" · ")[0];
-  let m, f = raw;
-  if ((m = raw.match(/^(\d+)(?:-\1)+$/))) f = raw.split("-").length + " × " + m[1];
-  else if ((m = raw.match(/^(AMRAP|EMOM)\s*(\d+)/i))) f = m[1].toUpperCase() + " " + m[2];
-  else if ((m = raw.match(/^(\d+) rounds,? not for time/i))) f = m[1] + " rounds";
-  else if ((m = raw.match(/^(\d+) rounds for time/i))) f = m[1] + " RFT";
-  else if ((m = raw.match(/^([\d-]+) for time/i))) f = m[1];
-  else if ((m = raw.match(/^(\d+) intervals/i))) f = m[1] + " intervals";
-  else if (/^steady/i.test(raw)) f = "Steady " + its[0].reps + " min";
-  else if (/^for time/i.test(raw) && its.length === 1) f = exOf(its[0].ex).name;
-  if (/^część\s*\d/i.test(raw)) f = b.parts.length + " części";
-  const rows = its.map(it => { const ex = exOf(it.ex), d = it.sets && it.scheme ? {r:it.setReps ? it.setReps.join("-") : "", rest:setLoadsText(it)} : boardText(doseText(it.ex, it.load, it.reps));
+  const f = fmtKind(raw).k === "part" ? b.parts.length + " części" : shortFmt(raw, its.filter(it => (it.part || 0) === 0));
+  // One movement (a lift, row intervals): its name is the title, so the row keeps only the load.
+  const p0 = its.filter(it => (it.part || 0) === 0), k0 = fmtKind(raw).k, solo = p0.length === 1 && (k0 === "load" || k0 === "intervals") ? p0[0] : null;
+  const rows = its.map(it => { if (it === solo){ const e = exOf(it.ex), l = it.sets && it.scheme ? setLoadsText(it) : LOADS[it.load] && it.load !== "bw" ? loadLabel(e, it.load) : ""; return l ? `<span class="db-row db-one">${esc(l)}</span>` : ""; }
+    const ex = exOf(it.ex), d = it.sets && it.scheme ? {r:it.setReps ? it.setReps.join("-") : "", rest:setLoadsText(it)} : boardText(doseText(it.ex, it.load, it.reps));
     if (!d.r && /^\d+ (m|cal)$/.test(d.rest)){ d.r = d.rest; d.rest = ""; }
     return `<span class="db-row">${it.sets && it.scheme && !d.r ? "" : `<b>${esc(d.r.replace(/ ×$/, ""))}</b>`}<span>${esc(ex.name)}</span>${d.rest ? `<i>${esc(d.rest)}</i>` : ""}</span>`; }).join("");
-  return {kick:[BLOCK_SUB[b.type], done ? doneTime(done) : blockTime(b)].filter(Boolean).join(" · "), title:f + (b.parts.length > 1 && !/^część/i.test(raw) ? " +" + (b.parts.length - 1) : ""), rows};
+  return {kick:[BLOCK_SUB[b.type], done ? doneTime(done) : blockTime(b)].filter(Boolean).join(" · "), title:(solo ? exOf(solo.ex).name + " " : "") + f + (b.parts.length > 1 && !/^część/i.test(raw) ? " +" + (b.parts.length - 1) : ""), rows};
 }
 // The same cards for every day: today they open the plan, a done session opens its details, a future day its plan.
 function dayCardsHtml(date){
@@ -104,7 +98,7 @@ function dayCardsHtml(date){
     const done = isDone(x), off = past && !done;
     // Every card shows its state the same way, as a chip next to the title; a missed one only has nothing to open.
     // Planned cards need no label; a done one gets a check in the corner, a missed or optional one keeps its chip.
-    const chip = done ? `<span class="done-ic" aria-label="Zrobione"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>` : missed || off ? `<span class="status">Pominięte</span>` : optional ? `<span class="status">Opcjonalnie</span>` : "";
+    const chip = done ? `<span class="done-ic" aria-label="Zrobione"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>` : optional ? `<span class="status">Opcjonalnie</span>` : "";
     // T4: a planned block day shows type · time above, the format as the title and the movements like a small whiteboard.
     const inner = board && (done || !past)
       ? `<span class="day-main"><span class="day-kick">${esc(board.kick)}</span><span class="day-top"><span class="day-title">${esc(board.title)}</span>${chip}</span><span class="day-board">${board.rows}</span></span>`
@@ -114,7 +108,7 @@ function dayCardsHtml(date){
     return act ? `<button class="day-card${just}" ${act}>${inner}${CHEV}</button>` : `<div class="day-card off">${inner}<span style="width:16px;flex:none" aria-hidden="true"></span></div>`;
   };
   const out = [];
-  if (strengthDay || isDone(st)){
+  if (isDone(st) || (strengthDay && !past)){
     let sub;
     if (isDone(st)) sub = doneSub(st);
     else if (past) sub = "";
@@ -122,16 +116,16 @@ function dayCardsHtml(date){
     else if (isToday && st && st.status === "prep") sub = estText("strength", st.items, st.rounds, st.fin);
     else sub = estText("strength", dayPlanItems(day && day.kind === "strength" ? day : {date, kind:"strength", plan:null}), S.profile.rounds, finFor(date));
     const sb = isDone(st) ? (st.block && st.block.parts && st.block.parts.length ? st.block : null) : !past && blockFor(date, "strength");
-    out.push(card("strength", "Strength", sub, st, past && !isDone(st), false, sb ? dayBoard(date, sb, isDone(st) ? st : null) : null));
+    out.push(card("strength", "Circuit", sub, st, past && !isDone(st), false, sb ? dayBoard(date, sb, isDone(st) ? st : null) : null));
   }
   if (isDone(cs) || (!past && condDay && !strengthDay)){
     const ck = condKey(date), sl = slotByKey(ck);
     const cb = blockFor(date, "cond"), sub = isDone(cs) ? doneSub(cs) : cb ? [BLOCK_SUB[cb.type], blockTime(cb)].filter(Boolean).join(" · ") : sl ? estText("cond", [sl]) : "";
-    out.push(card("cond", "Conditioning", sub, cs, false, !condDay && !isDone(cs), isDone(cs) ? (cs.block && cs.block.parts && cs.block.parts.length ? dayBoard(date, cs.block, cs) : null) : cb ? dayBoard(date, cb) : null));
+    out.push(card("cond", isDone(cs) ? sessTitle(cs) : "Conditioning", sub, cs, false, !condDay && !isDone(cs), isDone(cs) ? (cs.block && cs.block.parts && cs.block.parts.length ? dayBoard(date, cs.block, cs) : null) : cb ? dayBoard(date, cb) : null));
   }
   // Mobility is the cool-down of each workout since 10.12; old Mobility sessions stay visible in history.
   if (isDone(mb)) out.push(card("mobility", "Mobility", "Zrobione.", mb, false, false));
-  if (!out.length) out.push(`<p class="rest-day">Odpoczynek</p>`);
+  if (!out.length) out.push(`<p class="rest-day">${past ? "Bez treningu" : "Odpoczynek"}</p>`);
   return `<div class="day-list">${out.join("")}</div>`;
 }
 const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return ymd(d); };

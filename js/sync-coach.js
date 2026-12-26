@@ -179,8 +179,9 @@ const Coach = {
       d[c.key] = {...(d[c.key] || {}), load, reps, note:String(c.reason || "").slice(0, 200), at:now};
       changes.push(ddmm(date) + " " + ex.name + ": " + doseText(it.ex, it.load, it.reps) + " → " + doseText(it.ex, load, reps));
     });
+    // What he entered by hand is final: the review never rewrites sets, loads or reps (Dec 2026).
     let fixed = false;
-    (Array.isArray(out.done) ? out.done : []).forEach(c => {
+    (s.rx == null && Array.isArray(out.done) ? out.done : []).forEach(c => {
       const it = (s.items || []).find(x => x.key === c.key); if (!it || !EX[c.ex] || exOf(it.ex).test) return;
       if (c.ex !== it.ex && exOf(c.ex).pattern !== exOf(it.ex).pattern) return;
       const loads = loadsOf(EX[c.ex]), load = loads.includes(c.load) ? c.load : it.load, reps = storedReps(EX[c.ex], Math.max(1, Math.min(120, parseInt(c.reps, 10) || shownReps(EX[c.ex], it.reps))));
@@ -196,7 +197,7 @@ const Coach = {
     if (pm){ s.pm5 = pm; commitSession(s); }
     const m = String(out.row2000 || "").match(/^(\d{1,2}):(\d{2})(?:[.,]\d)?$/);
     if (m){ const sec = +m[1] * 60 + +m[2]; if (sec >= 300 && sec <= 900){ s.bench = {...(s.bench || {}), row2000:sec}; commitSession(s); } }
-    if (fillScore(s, out.wynik, pm)) commitSession(s);
+    if (pm && fillScore(s, null, pm)) commitSession(s);   // only a photo of the PM5 fills empty fields
     return {id:s.id, date:s.date, title:String(out.title || "Sesja zapisana.").slice(0, 120), text:String(out.text || "").slice(0, 1500), changes:changes.join("; ") || "bez zmian"};
   },
   apply(s, out){
