@@ -129,8 +129,16 @@ function dayCardsHtml(date){
   }
   // Mobility is the cool-down of each workout since 10.12; old Mobility sessions stay visible in history.
   if (isDone(mb)) out.push(card("mobility", "Mobility", "Zrobione.", mb, false, false));
-  if (!out.length) out.push(`<p class="rest-day">${past ? "Bez treningu" : "Odpoczynek"}</p>`);
+  if (!out.length) out.push(`<p class="rest-day">${past ? "Bez treningu" : "Odpoczynek"}</p>${lateB(date) ? `<button class="note-row" data-act="late" data-date="${date}"><span><small>${esc(wodTitle(lateB(date), blockItems(date)))}</small>Wpisz wynik</span>${CHEV}</button>` : ""}`);
   return `<div class="day-list">${out.join("")}</div>`;
+}
+// A planned day of the last two weeks without a result: it can still be entered.
+const lateB = date => date < today() && date >= addDays(today(), -14) ? blockDay(date) : null;
+function lateSession(date){
+  const b = lateB(date); if (!b) return null;
+  const kind = blockKind(b), id = kind === "strength" ? date : date + "-cond", old = S.sessions[id];
+  if (old && old.v === 2) return old;
+  return S.sessions[id] = {v:2, id, date, kind, status:"prep", touched:false, rounds:1, plan:null, fin:null, block:blockInfo(b), finishedAt:null, note:"", items:blockItems(date).map(it => ({...it, swap:null, done:0}))};
 }
 const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return ymd(d); };
 // Row 2000 m test: not a plan slot. It takes the place of a Conditioning session when a test is due (none yet, or 8 weeks since the last).

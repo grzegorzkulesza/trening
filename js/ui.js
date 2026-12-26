@@ -353,9 +353,11 @@ document.addEventListener("click", e => {
       { const o = $(".wk-c.on .n"); if (o) S.wrapFrom = {r:o.getBoundingClientRect(), dir:Math.sign(Number(b.dataset.d))}; } render(); break; }
     case "wk-today": S.weekOff = 0; S.sel = null; render(); break;
     case "theme": try { if (b.dataset.v === "auto") localStorage.removeItem(KEY_THEME); else localStorage.setItem(KEY_THEME, b.dataset.v); } catch(e2){} applyTheme(); render(); break;
-    case "back-prep": if (S.editId){ S.detail = {id:S.editId}; S.editId = null; go("detail"); } else go("prep"); break;
+    case "late": { const x = lateSession(b.dataset.date); if (x){ S.editId = x.id; go("note"); } break; }
+    case "note-now": S.kind = b.dataset.kind; S.noteFrom = "home"; go("note"); break;
+    case "back-prep": if (S.noteFrom || S.editId && !isDone(S.sessions[S.editId])){ S.noteFrom = null; S.editId = null; go("home"); } else if (S.editId){ S.detail = {id:S.editId}; S.editId = null; go("detail"); } else go("prep"); break;
     case "edit-done": S.editId = b.dataset.id; S.sheet = null; renderSheet(); go("note"); break;
-    case "note": go("note"); break;
+    case "note": S.noteFrom = null; go("note"); break;
     case "photo-del": setPhoto(current().id, null); render(); break;
     case "finish": saveMorph(b, finishSession); break;
     case "lab": labRun(b.dataset.v, b); break;

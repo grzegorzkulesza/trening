@@ -855,6 +855,8 @@ html.skin2.dark .eff-bar span.on{background:var(--acc)}
 .ln .ld{color:var(--muted)}
 .home-go{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 71px);margin:auto -24px 0;padding:20px 24px 12px;background:linear-gradient(to bottom,transparent,var(--bg) 20px);z-index:4}
 .screen.tabbed.home{padding-bottom:calc(env(safe-area-inset-bottom) + 71px)}
+.home-go{display:grid;grid-template-columns:1fr auto;gap:10px}
+.home-go .btn.outline{width:auto;height:100%;padding:0 18px;font-family:Barlow,sans-serif;font-size:17px;font-weight:600;white-space:nowrap;background:var(--bg)}
 .note-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:64px;padding:12px 0;border:0;border-top:1px solid var(--line);background:none;color:inherit;font-size:18px;font-weight:600;text-align:left;cursor:pointer}
 .note-row small{display:block;font-size:15px;font-weight:500;color:var(--muted)}
 .fin-stats{display:flex}

@@ -108,7 +108,7 @@ function renderHome(){
   return `<section class="screen tabbed home">${head}
     ${S.syncErr ? `<p class="banner">${esc(S.syncErr)}</p>` : ""}
     ${weekStripHtml()}
-    <div class="day-body"><div class="day-track"><div class="day-page">${dayPageHtml(sel)}</div></div></div>${planCard()}${go1 ? `<div class="home-go"><button class="btn" data-act="start-now" data-kind="${go1}">${S.sessions[sessionId(go1)] && bdActive(S.sessions[sessionId(go1)]) ? "Wróć do tablicy" : "Zaczynam"}</button></div>` : ""}</section>`;
+    <div class="day-body"><div class="day-track"><div class="day-page">${dayPageHtml(sel)}</div></div></div>${planCard()}${go1 ? `<div class="home-go"><button class="btn" data-act="start-now" data-kind="${go1}">${S.sessions[sessionId(go1)] && bdActive(S.sessions[sessionId(go1)]) ? "Wróć do tablicy" : "Zaczynam"}</button><button class="btn outline" data-act="note-now" data-kind="${go1}">Wpisz wynik</button></div>` : ""}</section>`;
 }
 function reviewBlock(s, r){
   if (S.reviewing === s.id) return `<section class="verdict"><div class="wait"><i></i><p class="t" style="margin:0">Trener ocenia trening…</p></div></section>`;
