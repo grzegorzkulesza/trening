@@ -118,7 +118,7 @@ function renderSheet(){
 function render(){
   const v = S.view;
   const html = !S.loaded || v === "home" ? renderHome() : v === "note" ? renderNote() : v === "detail" ? (S.sessions[S.detail?.id] ? doneScreen(S.sessions[S.detail.id]) : renderHome()) : v === "plan" ? planScreen(S.detail.date, S.detail.kind) : v === "progress" ? renderProgress() : v === "cat" ? renderCat() : v === "ex" ? renderExHistory() : v === "coverage" ? renderCoverage()
-    : v === "settings" ? renderSettings() : v === "week" ? renderWeek() : v === "board" ? renderBoard() : v === "anim" ? renderAnimLab() : v === "donedet" && String(S.detId).startsWith("h:") ? renderHistDay(S.detId) : v === "donedet" ? (S.sessions[S.detId] ? doneScreen(S.sessions[S.detId], S.detBack || "home") : renderHome()) : renderPrep();
+    : v === "settings" ? renderSettings() : v === "week" ? renderWeek() : v === "anim" ? renderAnimLab() : v === "donedet" && String(S.detId).startsWith("h:") ? renderHistDay(S.detId) : v === "donedet" ? (S.sessions[S.detId] ? doneScreen(S.sessions[S.detId], S.detBack || "home") : renderHome()) : renderPrep();
   const g = applyAccent();
   $("#app").innerHTML = html + (S.loaded && TAB_VIEWS.includes(v) ? tabsHtml(g) : "");
   S.shownDay = today();
@@ -126,7 +126,6 @@ function render(){
   renderSheet();
   bindEff();
   afterRender();
-  document.body.classList.toggle("on-board", v === "board"); fitWall(); wallAwake();
 }
 // Moments that play once per occasion, started in the same frame as the render so nothing flashes in its final state first.
 const played = new Set();
@@ -238,7 +237,7 @@ function slide({layer, shade}, kind){
 // Opening the app shows today: always after the date changed, and after a break of 30 min or more unless a workout or its note is open.
 let hiddenAt = 0;
 function backToToday(force){
-  if (!force && ["prep", "note", "board"].includes(S.view)) return;
+  if (!force && ["prep", "note"].includes(S.view)) return;
   Object.assign(S, {view:"home", sel:null, weekOff:0, sheet:null, kind:null}); render(); window.scrollTo(0, 0);
 }
 document.addEventListener("visibilitychange", () => {
@@ -401,8 +400,6 @@ document.addEventListener("click", e => {
     case "mic": { S.micHint = true; render(); const t = $("#sessionNote"); if (t) t.focus(); break; }
     case "mday": { const d = Number(b.dataset.d), sc = S.profile.mobSchedule || [0,1,2,3,4,5,6]; S.profile.mobSchedule = sc.includes(d) ? sc.filter(x => x !== d) : [...sc, d].sort(); commitProfile(); render(); break; }
     case "cday": { const d = Number(b.dataset.d), sc = S.profile.condSchedule || []; S.profile.condSchedule = sc.includes(d) ? sc.filter(x => x !== d) : [...sc, d].sort(); commitProfile(); render(); break; }
-    case "wall": S.kind = b.dataset.kind; S.wallFrom = S.view; go("board"); break;
-    case "wall-x": go(S.wallFrom || "home"); break;
     case "adapt": S.sheet = null; renderSheet(); Adapter.run(b.dataset.date, b.dataset.k); break;
     case "adapt-reset": S.sheet = null; renderSheet(); Adapter.reset(b.dataset.date); break;
     case "tday": { const d = Number(b.dataset.d), sc = trainDays(); const nx = sc.includes(d) ? sc.filter(x => x !== d) : [...sc, d].sort(); if (!nx.length) return; S.profile.trainDays = nx; commitProfile(); render(); break; }

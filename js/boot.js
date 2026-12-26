@@ -27,7 +27,7 @@ async function checkForUpdate(){
   try {
     const html = await (await fetch("index.html", {cache:"no-store"})).text();
     const m = html.match(/const APP_VERSION = "([^"]+)"/);
-    if (m && m[1] !== APP_VERSION && S.view !== "note" && S.view !== "board" && !S.adapting && !S.planning && !S.sheet && !S.reviewing) location.reload();
+    if (m && m[1] !== APP_VERSION && S.view !== "note" && !S.adapting && !S.planning && !S.sheet && !S.reviewing) location.reload();
   } catch(e){}
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden){ checkForUpdate(); Planner.auto(); } });

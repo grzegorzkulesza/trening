@@ -741,7 +741,6 @@ html.skin2 .day-card .day-title{font-size:52px}
 .zoo-key{display:flex;align-items:center;gap:10px}
 .zoo-key i{width:3px;height:16px;background:var(--ink)}
 /* Board */
-body.on-board{overflow:hidden}
 .sheet .chips .pill{background:var(--raised);min-height:48px}
 .sheet .chips .pill.on{background:var(--ink);color:var(--bg)}
 
@@ -885,36 +884,17 @@ html.skin2 .pf,html.skin2 .pf input,html.skin2 select.pf{border-radius:0}
 .home-go .btn{height:64px!important}
 .done-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto}
 .done-acts .btn.outline{padding:0 8px;font-family:Barlow,sans-serif;font-size:17px;font-weight:600}
-/* today: start on its own line, the two quieter choices under it */
-.home-go.now,.stick.now{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.now .btn:first-child{grid-column:1/-1}
-.now .btn.outline{width:100%!important;height:52px!important;padding:0 8px;font-family:Barlow,sans-serif;font-size:17px;font-weight:600;background:var(--bg)}
-/* the wall: everything to copy, on one screen */
-.wall{position:fixed;inset:0;z-index:30;background:var(--bg);color:var(--ink);padding:calc(env(safe-area-inset-top) + 16px) calc(env(safe-area-inset-right) + 20px) calc(env(safe-area-inset-bottom) + 16px) calc(env(safe-area-inset-left) + 20px)}
-.wall .icon-btn{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:calc(env(safe-area-inset-right) + 12px);z-index:1}
-.w-in{height:100%;overflow:auto;display:flex;flex-direction:column;justify-content:space-between;font-size:20px;line-height:1.3}
-.w-s{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:.6em;row-gap:.12em;align-items:baseline}
-.w-s>*{grid-column:1/3;margin:0}
-.w-s p{display:grid;grid-template-columns:subgrid;font-weight:500}
-.w-s p.one{display:block}
-.w-s p b{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-.w-s:first-child:not(.w-main){padding-bottom:.35em}
-.w-main+.w-s{padding-top:.35em}
-.w-main:first-child{border-top:0;padding-top:0}
-.w-s h1.part{font-size:1.7em;margin-top:.35em}
-.w-s h1.part small{font:500 1em/1 Barlow,sans-serif;font-size:.6em;text-transform:none}
-.w-main:has(.part) p{font-size:1.15em}
-.w-s i{font-style:normal;color:var(--muted);white-space:nowrap}
-.w-s h2{font-size:1em;font-weight:600;color:var(--acc-t)}
-.w-s:first-child h2,.w-s:first-child h1{padding-right:52px}
-.w-s h1{font:700 2.3em/1 "Barlow Condensed",Barlow,sans-serif;text-transform:uppercase}
-.w-s small{font-size:1em;color:var(--muted)}
-.w-main{padding:.7em 0;border:solid var(--line);border-width:1px 0;row-gap:.2em}
-.w-main p{font-size:1.4em;font-weight:600;line-height:1.2}
-.w-main h1+p,.w-main small+p{margin-top:.2em}
-.w-main .w-sep{margin-top:.6em}
-@media (orientation:landscape){
-  .w-in{flex-direction:row;gap:28px;justify-content:flex-start}
-  .w-s{flex:1 1 0;min-width:0;align-content:start}
-  .w-main{flex-grow:1.35;border-width:0 1px;padding:0 28px}
-}
+/* warm-up, workout and cool-down are one list to copy: same type, same columns */
+.lines .ln,.lines .row{align-items:center;min-height:44px;padding:6px 0;font-size:18px;text-align:left}
+.lines .row .name,.lines .ln .name{font-size:18px;font-weight:500}
+.lines .row .ld,.lines .ln .ld{font-size:18px;font-weight:400;color:var(--muted)}
+.lines .row .rp,.lines .ln .rp{font-size:18px;font-weight:600;min-width:56px}
+.lines .row .main,.lines .ln .main{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;flex:1}
+.lines .row .prev{flex-basis:100%}
+.stick.two .btn{height:64px!important}
+.lines .row.cool-row{min-height:44px}
+.lines .row>svg{flex:none;margin:0 0 0 auto;color:var(--muted)}
+.lines .row .sc-v{flex:none;max-width:75%;margin-left:auto}
+/* nothing covers the list while he copies it */
+.stick.two{position:static}
+.lines .ln{min-height:40px;padding:4px 0}

@@ -43,7 +43,7 @@ function rxHtml(s){
 function rxPlan(s){
   const plan = (s.items || []).map(it => Object.assign({}, it, {ex:it.planEx, load:it.planLoad, reps:it.planReps, sets:it.planSets || it.sets, setReps:null, swap:null, claudeAt:null}));
   plan.forEach(it => { const cur = (s.items || []).find(i => i.key === it.key); if (cur && !cur.planSets && cur.part != null && ensureSets(Object.assign({}, s), it)) it.load = it.planLoad; });
-  const row = (it, i) => itemRow(it, i, false, s.date, true);
+  const row = (it, i) => itemRow(it, i, false, s.date);
   return s.block ? blockSections(s.block, plan, row, null) : `<section class="sec"><div class="card">${plan.map((it, i) => row(it, s.kind === "strength" ? i : null)).join("")}</div></section>`;
 }
 const doneRow = it => { const b = it.sets && it.scheme ? {r:setReps(it).join("-"), rest:setLoadsText(it)} : boardDose(it.ex, it.load, it.reps);

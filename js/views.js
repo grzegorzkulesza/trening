@@ -3,15 +3,13 @@
 const CLAUDE_TAG_DAYS = 7;
 // Plan slot behind an item; a block item gets one made from its own plan, so edits stay with today's session.
 const slotOfItem = it => it.part != null ? {key:it.key, pattern:exOf(it.planEx).pattern, ex:it.planEx, load:it.planLoad, reps:it.planReps, block:true} : slotByKey(it.key);
-function itemRow(it, i, tappable, date, plain){
+function itemRow(it, i, tappable, date){
   const ex = exOf(it.ex), sl = it.part != null ? null : slotByKey(it.key);
   const changed = it.ex !== it.planEx || it.load !== it.planLoad || it.reps !== it.planReps;
   const byClaude = it.claudeAt ? Date.now() - it.claudeAt < CLAUDE_TAG_DAYS * 86400000 && !changed : sl && sl.claudeAt && Date.now() - sl.claudeAt < CLAUDE_TAG_DAYS * 86400000 && sl.ex === it.ex && sl.load === it.load && sl.reps === it.reps;
   const tag = it.swap ? `<span class="tag">zamiana</span>` : changed || it.userEdit ? `<span class="tag">zmienione</span>` : byClaude ? `<span class="tag up">od trenera</span>` : "";
-  const b = it.sets && it.scheme ? {r:setReps(it).join("-"), rest:setLoadsText(it)} : boardDose(it.ex, it.load, it.reps), last = lastPerf(it.ex, date || today());
-  // Like Strong's "Previous" column: what he did last time with this exercise.
-  const prev = last && !plain ? `<span class="prev">ostatnio ${esc(doseText(last.it.ex, last.it.load, last.it.reps))} · ${ddmm(last.date)}</span>` : "";
-  const inner = `${boardRow(b.r, ex.name, b.rest, dotHtml(it.load), prev)}${tag}${tappable ? CHEV : ""}`;
+  const b = it.sets && it.scheme ? {r:setReps(it).join("-"), rest:setLoadsText(it)} : boardDose(it.ex, it.load, it.reps);
+  const inner = `${boardRow(b.r, ex.name, b.rest, dotHtml(it.load))}${tag}${tappable ? CHEV : ""}`;
   const act = tappable === "future" ? `data-act="fedit" data-date="${date}"` : `data-act="edit"`;
   return tappable ? `<button class="row" ${act} data-key="${it.key}">${inner}</button>` : `<div class="row">${inner}</div>`;
 }
@@ -36,9 +34,15 @@ function fmtPartsRaw(f){
   return {main:f, rest:""};
 }
 // A block day as cards, one per part: its format as the first row, then the items. rowFn draws one item.
+// Every list of a training looks like the warm-up: a heading and quiet lines. Only the form for a changed workout uses cards.
+// A part's heading is its format; the break before it stands next to it.
 function blockSections(b, items, rowFn, head = "Workout", partFn = null, headFn = null){
-  return b.parts.map((p, pi) => { const its = items.filter(it => (it.part || 0) === pi), many = its.length > 1, f = fmtParts(p.fmt, pi);
-    return `${f.before && pi ? `<p class="fmt-sep"><i></i>${esc(f.before)}<i></i></p>` : ""}<section class="sec">${pi === 0 && head ? `<h2 class="sec-h">${esc(head)}${b.parts.length === 1 && !headFn && f.rest ? `<small>${esc(f.rest)}</small>` : ""}</h2>` : ""}<div class="card">${b.parts.length === 1 && !(headFn && headFn(pi, p, f, true)) ? "" : `<div class="fmt-h">${headFn ? headFn(pi, p, f) : `<b>${esc(f.main)}</b>${f.rest && (head || !/^zapas/i.test(f.rest)) ? `<span>${esc(f.rest)}</span>` : ""}`}</div>`}${partFn ? partFn(pi, p) : ""}${its.map((it, i) => rowFn(it, many ? i : null)).join("")}</div></section>`; }).join("");
+  const many = b.parts.length > 1;
+  return b.parts.map((p, pi) => { const its = items.filter(it => (it.part || 0) === pi), f = fmtParts(p.fmt, pi), mod = headFn && headFn(pi, p, f, true), before = f.before && pi ? f.before : "";
+    const rest = f.rest && !/^zapas/i.test(f.rest) && !headFn ? f.rest : "";
+    const k = fmtKind(p.fmt).k, all = !mod && its.length === 1 && !its[0].sets && (k === "load" || k === "intervals") && /×/.test(shortFmt(p.fmt, its)) ? shortFmt(p.fmt, its) : "";
+    const h = mod ? headFn(pi, p, f) : many ? esc(/^Część/.test(p.fmt) ? f.main : all && pi === 0 ? head || "" : all ? "Potem" : shortFmt(p.fmt, its)) : head ? esc(head) : "", sub = [before, rest].filter(Boolean).join(" · ");
+    return `<section class="sec">${h ? `<h2 class="sec-h">${h}${sub ? `<small>${esc(sub)}</small>` : ""}</h2>` : ""}<div class="${partFn ? "card" : "lines"}">${partFn ? partFn(pi, p) : ""}${its.map((it, i) => rowFn(it, its.length > 1 ? i : null)).join("").replace(/(<span class="rp">)[^<]*/, all ? (_, a) => a + esc(all) : "$&")}</div></section>`; }).join("");
 }
 // Every training screen: title = the name on the day list (Strength / Conditioning / Mobility); date, type and status in the line above.
 const kickerOf = (kind, date, b, extra) => [b ? BLOCK_SUB[b.type] : null, b && b.noeq ? "Bez sprzętu" : null, ...(extra || [])].filter(Boolean).join(" · ");
@@ -112,7 +116,7 @@ function renderHome(){
   return `<section class="screen tabbed home">${head}
     ${S.syncErr ? `<p class="banner">${esc(S.syncErr)}</p>` : ""}
     ${weekStripHtml()}
-    <div class="day-body"><div class="day-track"><div class="day-page">${dayPageHtml(sel)}</div></div></div>${planCard()}${go1 ? `<div class="home-go now">${nowBtns({date:today(), block:blockInfo(blockDay(today())), items:(S.sessions[sessionId(go1)] || {}).items || blockItems(today())}, go1)}</div>` : aheadBtns(sel) ? `<div class="home-go">${aheadBtns(sel)}</div>` : ""}</section>`;
+    <div class="day-body"><div class="day-track"><div class="day-page">${dayPageHtml(sel)}</div></div></div>${planCard()}${go1 ? `<div class="home-go">${nowBtns(today(), go1)}</div>` : aheadBtns(sel) ? `<div class="home-go">${aheadBtns(sel)}</div>` : ""}</section>`;
 }
 function reviewBlock(s, r){
   if (S.reviewing === s.id) return `<section class="verdict"><div class="wait"><i></i><p class="t" style="margin:0">Trener ocenia trening…</p></div></section>`;
@@ -130,7 +134,7 @@ function renderPrep(){
       ${warmCard(s.items)}
       ${blockSections(s.block, s.items, (it, i) => itemRow(it, i, true))}
       ${coolCard(s.items, s.date)}
-      <div class="stick now">${nowBtns(s, s.kind)}</div></section>`;
+      <div class="stick two">${nowBtns(s.date, s.kind)}</div></section>`;
   }
   if (strength){
     return `<section class="screen">${head("Plan na dziś")}
@@ -140,7 +144,7 @@ function renderPrep(){
         <div class="card">${s.items.map((it, i) => itemRow(it, i, true)).join("")}</div>
         ${bbWarmNote(s.items)}</section>
       ${finRow(s.fin)}${coolCard(s.items, s.date)}
-      <div class="push"><button class="btn" data-act="note">Wpisz wynik</button></div></section>`;
+      <div class="push"><button class="btn" data-act="note">Zrobione</button></div></section>`;
   }
   if (cond){
     const it = s.items[0], intervals = it && exOf(it.ex).interval, test = it && exOf(it.ex).test;
@@ -148,7 +152,7 @@ function renderPrep(){
       <section class="sec"><h2 class="sec-h">${cap(estText("cond", s.items))}${intervals || test ? "" : " · tempo rozmowy"}</h2><div class="card">${s.items.map(x => itemRow(x, null, !test)).join("")}</div>
         <p class="note">${test ? "Najpierw 5 minut spokojnie." : intervals ? "Najpierw 5 minut spokojnie, na koniec 4 minuty spokojnie." : "Masz więcej czasu? Wydłuż do 45 minut."}</p></section>
       ${test ? "" : coolCard(s.items, s.date)}
-      <div class="push"><button class="btn" data-act="note">Wpisz wynik</button></div></section>`;
+      <div class="push"><button class="btn" data-act="note">Zrobione</button></div></section>`;
   }
   return `<section class="screen">${head("Plan na dziś")}
     <section class="sec"><h2 class="sec-h">${cap(estText("mobility", s.items))}</h2><div class="card">${s.items.map(it => itemRow(it, null, true)).join("")}</div></section>
@@ -197,7 +201,7 @@ function doneScreen(s, back){
   const newsSec = news.length ? `<section class="sec"><h2 class="sec-h">Nowe</h2><div class="card fin-news">${news.map(x => `<div class="fin-row"><span class="fin-ic">${x.group ? badge(x.group, 36) : x.icon === "bar" ? IC_BARS : IC_UPS}</span><span class="fin-t"><b>${esc(nb(x.big || x.t))}</b><small>${esc(x.lab || x.k)}</small></span></div>`).join("")}</div></section>` : "";
   // What was done, right under the result. The score is repeated only for intervals, where it is a list.
   const row = (n, v) => `<div class="row"><span class="main"><span class="name">${n}</span></span><b class="sc-v">${esc(v)}</b></div>`;
-  const splits = scoreText(s) && scoreType(s).k === "intervals" && scoreMode(s) !== "total" ? row("Czasy", scoreText(s)) : "", pm5 = s.pm5 ? row("PM5", pm5Text(s.pm5)) : "", extra = splits || pm5 ? `<section class="sec"><div class="card">${splits}${pm5}</div></section>` : "";
+  const splits = scoreText(s) && scoreType(s).k === "intervals" && scoreMode(s) !== "total" ? row("Czasy", scoreText(s)) : "", pm5 = s.pm5 ? row("PM5", pm5Text(s.pm5)) : "", extra = splits || pm5 ? `<section class="sec"><div class="lines">${splits}${pm5}</div></section>` : "";
   const done = s.block ? blockSections(s.block, s.items || [], doneRow, null, null, doneHead(s)) + extra
     : `<section class="sec">${strength ? `<h2 class="sec-h">${roundsText(s.rounds)}</h2>` : ""}<div class="card">${(s.items || []).map(doneRow).join("")}${pm5}</div></section>${strength && s.fin ? finRow(s.fin) : ""}`;
   const ev = tr && S.justDone === s.id && levelUpOf(news) ? levelUpHtml(news, true) : "";
@@ -231,7 +235,7 @@ function howSheetHtml(id, dose){
     <img class="how-img" src="img/cool/${id}.jpg" alt="" onerror="this.remove()" width="800" height="503">
     <ol class="how-steps">${h.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>`;
 }
-const warmCard = items => { const W = warmupFor(items); return !W.length ? "" : `<section class="sec"><h2 class="sec-h">Warm-up${W.rounds ? `<small>${W.rounds} rundy</small>` : W.note ? `<small>${esc(W.note)}</small>` : ""}</h2><div class="lines">${W.map(w => { const b = boardText(w.dose); return `<div class="ln">${boardRow(b.r, w.name, b.rest)}</div>`; }).join("")}</div>${W.after ? `<p class="hint">${esc(W.after)}</p>` : ""}</section>`; };
+const warmCard = items => { const W = warmupFor(items); return !W.length ? "" : `<section class="sec"><h2 class="sec-h">Warm-up${W.rounds ? `<small>${W.rounds} rundy</small>` : W.note ? `<small>${esc(W.note)}</small>` : ""}</h2><div class="lines">${W.map(w => { const b = boardText(w.dose); return `<div class="ln">${boardRow(b.r, w.name, b.rest)}</div>`; }).join("")}${W.ramp ? `<div class="ln">${boardRow("potem", W.ramp.name, W.ramp.sets)}</div>` : ""}</div></section>`; };
 function planScreen(date, kind){
   const b = blockFor(date, kind);
   if (b){ const its = blockItems(date);

@@ -137,3 +137,6 @@ function changeSheetHtml(date){
       ${ad ? `<button class="row" data-act="adapt-reset" data-date="${esc(date)}"><span class="main"><span class="name">Wróć do planu</span></span>${CHEV}</button>` : ""}</div></div>`;
 }
 const adaptBar = date => S.adapting === date ? `<section class="verdict"><div class="wait"><i></i><p class="t" style="margin:0">Trener zmienia trening…</p></div></section>` : S.adaptErr ? `<p class="banner">${esc(S.adaptErr)}</p>` : "";
+
+// The workout screen is copied onto the whiteboard and he trains without the phone, so the only thing left to do is to finish it.
+const nowBtns = (date, kind) => `<button class="btn" data-act="note-now" data-kind="${kind}">Zrobione</button><button class="btn outline" data-act="move" data-date="${esc(date)}">Przenieś</button>`;
