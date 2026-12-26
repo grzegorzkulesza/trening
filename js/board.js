@@ -1,111 +1,60 @@
 "use strict";
-/* ---------- board: the workout on one screen for the garage, with the clock its format needs ----------
-   All times are kept as start moments, so locking the phone or reloading does not lose the clock. */
-const KEY_B = "trening:board", LEAD = 10;
-let B = null, bdTimer = null, bdCtx = null, bdLast = "";
-const bdSave = () => { try { B ? localStorage.setItem(KEY_B, JSON.stringify(B)) : localStorage.removeItem(KEY_B); } catch(e){} };
-function bdLoad(){ if (!B) try { B = JSON.parse(localStorage.getItem(KEY_B) || "null"); } catch(e){} if (B && B.day !== today()) B = null; return B; }
-const bdActive = s => { const b = bdLoad(); return !!(b && b.id === s.id && b.ph !== "ready"); };
-const restOf = f => { const m = String(f || "").match(/(?:przerwa|po) (\d+):(\d\d)/); return m ? +m[1] * 60 + +m[2] : null; };
-// What the clock does for this part.
-function bdMode(s, pi){
-  const parts = s.block.parts, k = fmtKind(parts[pi].fmt);
-  if (k.k === "part") return {k:"int", n:parts.length, all:true, rest:i => parts[i + 1] ? restOf(parts[i + 1].fmt) : null};
-  if (k.k === "intervals") return {k:"int", n:k.n, rest:() => restOf(parts[pi].fmt)};
-  if (k.k === "amrap") return {k:"down", sec:k.min * 60, amrap:true};
-  if (k.k === "steady"){ const it = s.items.find(x => (x.part || 0) === pi); return {k:"down", sec:(it ? it.reps : 30) * 60}; }
-  if (k.k === "emom") return {k:"emom", n:k.min};
-  if (k.k === "deathby") return {k:"emom", n:null};
-  if (k.k === "load") return {k:"sets", n:String(parts[pi].fmt).split(" · ")[0].split("-").length};
-  return {k:"up"};
+/* ---------- wall: the whole workout on one screen, to copy onto the whiteboard at home ----------
+   He trains without the phone. So: no clock and no taps, everything that has to be on the wall at once, as large as it fits. */
+const wallKey = s => s.date + "|" + wodTitle(s.block, s.items);
+const wallSeen = s => { try { return localStorage.getItem("trening:wall") === wallKey(s); } catch(e){ return false; } };
+// Reps, movement and load of one item. In "21-15-9" the title already holds the reps.
+function wallRow(it, scheme){
+  const e = exOf(it.ex); let d = boardText(doseText(it.ex, it.load, it.reps));
+  if (scheme) d.r = "";
+  if (!d.r && /^\d+ (m|cal|min)$/.test(d.rest)){ d.r = d.rest; d.rest = ""; }
+  if (e.deathby) d = {r:"+1", rest:"cal co minutę"};
+  return wallLine(d.r, e.name, d.rest);
 }
-function bdBeep(long){
-  try { const o = bdCtx.createOscillator(), g = bdCtx.createGain(), t = bdCtx.currentTime; o.frequency.value = long ? 1040 : 700; g.gain.setValueAtTime(.35, t); g.gain.exponentialRampToValueAtTime(.001, t + (long ? .7 : .18)); o.connect(g); g.connect(bdCtx.destination); o.start(t); o.stop(t + (long ? .75 : .2)); } catch(e){}
-  if (long){ const c = $(".brd"); if (c && !calm()) c.animate([{background:"var(--hot)"}, {background:"var(--bg)"}], {duration:500}); }
-}
-const bdSec = () => (Date.now() - B.t0) / 1000;
-const bdPhase = (ph, t0 = Date.now()) => { B.ph = ph; B.t0 = t0; bdLast = ""; bdSave(); };
-// Moves phases that ended by themselves (also while the phone was asleep) and gives the clock text.
-function bdState(s){
-  const m = bdMode(s, B.pi);
-  for (let g = 0; g < 60; g++){ const e = bdSec();
-    if (B.ph === "count" && e >= LEAD){ bdPhase("work", B.t0 + LEAD * 1000); bdBeep(true); continue; }
-    if (B.ph === "work" && m.k === "down" && e >= m.sec){ bdBeep(true); bdFinish(s, m.sec); break; }
-    if (B.ph === "work" && m.k === "emom" && m.n && e >= m.n * 60){ bdBeep(true); bdFinish(s, m.n * 60); break; }
-    if (B.ph === "rest"){ const r = m.rest(B.i - 1); if (r != null && e >= r){ bdPhase("work", B.t0 + r * 1000); bdBeep(true); continue; } }
-    break; }
-  const e = bdSec(), up = x => mmss(Math.max(0, Math.floor(x))), dn = x => mmss(Math.max(0, Math.ceil(x)));
-  if (B.ph === "count") return {t:String(Math.max(1, Math.ceil(LEAD - e))), l:"Przygotuj się", left:LEAD - e};
-  if (B.ph === "rest"){ const r = m.rest(B.i - 1); return r != null ? {t:dn(r - e), l:"Przerwa", left:r - e, rest:true} : {t:up(e), l:"Przerwa", rest:true}; }
-  if (B.ph === "work"){
-    if (m.k === "down") return {t:dn(m.sec - e), l:m.amrap && B.r ? roundsText(B.r) : "", left:m.sec - e};
-    if (m.k === "emom"){ const n = Math.floor(e / 60); return {t:dn(60 - e % 60), l:"Minuta " + (n + 1) + (m.n ? " z " + m.n : ""), left:60 - e % 60, min:n}; }
-    if (m.k === "int") return {t:up(e), l:(B.i + 1) + " z " + m.n};
-    if (m.k === "sets") return {t:B.i ? up(e) : "", l:"Seria " + (B.i + 1) + " z " + m.n + (B.i ? " · przerwa" : "")};
-    return {t:up(e), l:""};
-  }
-  if (B.ph === "done") return {t:m.k === "up" ? up(B.total) : m.k === "int" ? up(B.marks.reduce((a, b) => a + b, 0)) : "", l:"Koniec"};
-  return {t:m.k === "down" ? mmss(m.sec) : m.k === "emom" && m.n ? mmss(m.n * 60) : m.k === "sets" ? "" : "0:00", l:""};
-}
-function bdFinish(s, total){
-  const m = bdMode(s, B.pi), t = scoreType(s), sc = s.score || (s.score = {});
-  B.prev = {ph:"work", t0:B.t0, i:B.i, marks:(B.marks || []).slice()}; B.total = Math.round(total);
-  if (t && (B.pi === 0 || m.all)){
-    if (m.k === "up" && ["fortime", "ftornot", "nft"].includes(t.k)){ sc.time = B.total; sc.ft = true; }
-    if (m.amrap && B.r) sc.rounds = B.r;
-    if (m.k === "emom" && t.k === "deathby") sc.rounds = Math.floor(total / 60);
-    if (m.k === "int"){ sc.mode = "split"; B.marks.forEach((v, i) => { sc["t" + i] = v; }); }
-    commitSession(s);
-  }
-  bdPhase("done");
-}
-function bdTap(s){
-  const m = bdMode(s, B.pi);
-  if (B.ph === "ready"){ try { const C = window.AudioContext || window.webkitAudioContext; bdCtx = bdCtx || new C(); bdCtx.resume(); } catch(e){}
-    B.i = 0; B.r = 0; B.marks = []; bdPhase(m.k === "sets" ? "work" : "count"); }
-  else if (B.ph === "work"){
-    if (m.k === "int"){ B.marks.push(Math.round(bdSec())); B.i++; if (B.i >= m.n) bdFinish(s, 0); else bdPhase("rest"); }
-    else if (m.k === "sets"){ B.i++; if (B.i >= m.n) bdFinish(s, 0); else bdPhase("work"); }
-    else if (m.amrap){ B.r++; bdSave(); }
-    else bdFinish(s, bdSec()); }
-  else if (B.ph === "rest") bdPhase("work");
-  else if (B.ph === "done"){
-    if (!m.all && s.block.parts[B.pi + 1]) Object.assign(B, {pi:B.pi + 1, ph:"ready", prev:null});
-    else { B = null; bdSave(); go("note"); return; }
-    bdSave(); }
-  render();
-}
-function bdRows(s, m){
-  const pi = m.all ? Math.min(B.i || 0, m.n - 1) : B.pi, its = s.items.filter(it => (it.part || 0) === pi), sch = /^\d+(-\d+)+/.test(s.block.parts[pi].fmt);
-  return its.map(it => { const e = exOf(it.ex);
-    let d = boardText(doseText(it.ex, it.load, it.reps));
-    if (it.sets && it.scheme){ const k = Math.min(B.i || 0, it.sets.length - 1); d = {r:String(setReps(it)[k]), rest:plKg(LOADS[it.sets[k]].bb) + " kg"}; }
-    else if (sch && m.k !== "sets") d.r = "";
-    if (!d.r && /^\d+ (m|cal|s|min)$/.test(d.rest)){ d.r = d.rest; d.rest = ""; }
-    if (e.deathby) d = {r:"+1", rest:"cal co minutę"};
-    return `<p><b>${esc(d.r.replace(/ ×$/, ""))}</b><span>${esc(e.name)}${d.rest ? ` <i>${esc(d.rest.replace(/ kg/g, "\u00a0kg"))}</i>` : ""}</span></p>`; }).join("");
+const wallLine = (r, name, rest) => `<p><b>${esc(/^\d+ s$/.test(rest || "") ? r : String(r).replace(/ ×$/, ""))}</b><span>${esc(name)}${rest ? ` <i>${esc(nb(rest).replace(/ kg/g, "\u00a0kg"))}</i>` : ""}</span></p>`;
+function wallPart(s, p, pi){
+  const its = s.items.filter(it => (it.part || 0) === pi).map(it => ({...it, part:0})), k = fmtKind(p.fmt).k, f = fmtParts(p.fmt, pi);
+  const title = k === "part" ? f.main : wodTitle({parts:[p]}, its), solo = its.length === 1 && (k === "load" || k === "intervals") ? its[0] : null;
+  const goal = pi ? "" : goalText(s.block, s.items);
+  // Rests and tempo have to be on the wall too; "for time" only when the title does not say it.
+  const sub = [/RFT/.test(title) ? f.rest.replace(/^for time(, or not)?( · )?/, "") : f.rest, goal ? "cel: " + goal[0].toLowerCase() + goal.slice(1) : ""].filter(x => x && !(goal && /^zapas/i.test(x) && /^zapas/i.test(goal))).join(" · ");
+  let rows;
+  if (solo && solo.sets && solo.scheme) rows = solo.sets.map((l, i) => wallLine(String(setReps(solo)[i]), plKg(LOADS[l].bb) + "\u00a0kg", "")).join("");
+  else if (solo){ const l = LOADS[solo.load] && solo.load !== "bw" ? loadLabel(exOf(solo.ex), solo.load) : ""; rows = l ? `<p class="one">${esc(l)}</p>` : ""; }
+  else if (k === "steady" && its.length === 1) rows = "";
+  else rows = its.map(it => wallRow(it, k !== "load" && /^\d+(-\d+)+/.test(p.fmt))).join("");
+  // A day of several short parts: break, name and "for time" on one line.
+  if (k === "part") return `<h1 class="part">${esc(title)} <small>${esc([f.rest, f.before && pi ? "po " + f.before.replace("przerwa ", "") + " przerwy" : ""].filter(Boolean).join(", "))}</small></h1>${rows}`;
+  return `${f.before && pi ? `<small class="w-sep">${esc(f.before)}</small>` : ""}<h1>${esc(title)}</h1>${sub ? `<small>${esc(sub)}</small>` : ""}${rows}`;
 }
 function renderBoard(){
   const s = current(); if (!s.block || s.status === "done") return renderHome();
-  if (!bdLoad() || B.id !== s.id) B = {id:s.id, day:today(), pi:0, ph:"ready", t0:0, i:0, r:0, marks:[]};
-  const st = bdState(s), m = bdMode(s, B.pi), next = !m.all && s.block.parts[B.pi + 1], its = s.items.filter(it => (it.part || 0) === B.pi);
-  const title = m.all ? "Część " + (Math.min(B.i, m.n - 1) + 1) : B.pi ? fmtParts(s.block.parts[B.pi].fmt).main : wodTitle(s.block, s.items), goal = B.pi === 0 && !m.all ? goalText(s.block, s.items) : "";
-  const btn = B.ph === "ready" ? (S.bdWarm ? "Rozgrzany" : "Start") : B.ph === "count" ? "" : B.ph === "rest" ? "Zacznij teraz" : B.ph === "done" ? (next ? "Dalej: " + fmtParts(next.fmt).main : "Wpisz wynik") : m.k === "int" ? "Koniec odcinka" : m.k === "sets" ? "Seria zrobiona" : m.amrap ? "+ runda" : m.k === "down" ? "" : "Koniec";
-  const warm = B.ph === "ready" && B.pi === 0 ? warmupFor(s.items) : [];
-  const list = S.bdWarm && warm.length ? warm.map(w => { const d = boardText(w.dose); return `<p><b>${esc(d.r.replace(/ ×$/, ""))}</b><span>${esc(w.name)}${d.rest ? ` <i>${esc(d.rest.replace(/ kg/g, "\u00a0kg"))}</i>` : ""}</span></p>`; }).join("") : bdRows(s, m);
-  return `<section class="brd ph-${B.ph}${st.rest ? " rest" : ""}"><header><h1>${S.bdWarm && warm.length ? "Warm-up" + (warm.rounds ? " × " + warm.rounds : "") : esc(title)}</h1><button class="icon-btn" data-act="bd-x" aria-label="Zamknij">${SHEET_X.match(/<svg.*<\/svg>/)[0]}</button></header>
-    <div class="bd-l${S.bdWarm && warm.length ? " w" : ""}" style="--n:${Math.max(3, S.bdWarm && warm.length ? warm.length : its.length)}">${goal && !S.bdWarm ? `<p class="bd-g">${esc(goal)}</p>` : ""}${list}</div>
-    <div class="bd-c"><small id="bdL">${esc(st.l)}</small><div class="bd-t" id="bdT" aria-live="off">${S.bdWarm && warm.length ? "" : st.t}</div>
-      ${warm.length && !S.bdWarm ? `<button class="bd-s" data-act="bd-warm">${S.bdWarm ? "Pomiń" : "Warm-up"}</button>` : B.ph === "done" && B.prev && m.k !== "down" && !(m.k === "emom" && m.n && B.total >= m.n * 60) ? `<button class="bd-s" data-act="bd-undo">Cofnij, jeszcze trwa</button>` : ""}
-      ${btn ? `<button class="btn" data-act="bd-tap">${esc(btn)}</button>` : ""}</div></section>`;
+  try { localStorage.setItem("trening:wall", wallKey(s)); } catch(e){}
+  const W = warmupFor(s.items), line = w => { const d = boardText(w.dose.replace(/, (coraz szybciej|łatwo|mocniej)$/, "").replace(/ · tempo [\d-]+$/, "")); return wallLine(d.r, w.name, d.rest); };
+  const cool = cooldownFor(s.items, s.date);
+  return `<section class="wall"><button class="icon-btn" data-act="wall-x" aria-label="Zamknij">${SHEET_X.match(/<svg.*<\/svg>/)[0]}</button><div class="w-in">
+    ${W.length ? `<div class="w-s"><h2>Warm-up${W.rounds ? " × " + W.rounds : ""}</h2>${W.map(line).join("")}${W.ramp ? `<p class="one">potem ${esc(W.ramp)}</p>` : ""}</div>` : ""}
+    <div class="w-s w-main">${s.block.parts.map((p, pi) => wallPart(s, p, pi)).join("")}</div>
+    ${cool.length ? `<div class="w-s"><h2>Cool-down</h2>${cool.map(line).join("")}</div>` : ""}</div></section>`;
 }
-function bdTick(){
-  if (S.view !== "board" || !B){ clearInterval(bdTimer); bdTimer = null; return; }
-  const s = current(), ph = B.ph + B.i, st = bdState(s);
-  if (B.ph + B.i !== ph){ render(); return; }
-  const t = $("#bdT"), l = $("#bdL"); const tt = S.bdWarm && B.ph === "ready" && $(".bd-l.w") ? "" : st.t; if (t && t.textContent !== tt) t.textContent = tt; if (l && l.textContent !== st.l) l.textContent = st.l;
-  // 3, 2, 1 before every change; a long one at each new minute.
-  const n = st.left != null ? Math.ceil(st.left) : null, key = B.ph + B.i + ":" + (st.min || 0) + ":" + n;
-  if (key !== bdLast){ const was = bdLast; bdLast = key; if (n >= 1 && n <= 3) bdBeep(false); else if (st.min && n === 60 && was) bdBeep(true); }
+// The largest type at which the whole thing fits the screen without scrolling.
+function fitWall(){
+  const w = $(".wall"), x = $(".w-in"); if (!w || !x) return;
+  const ok = u => { x.style.fontSize = u + "px"; return x.scrollHeight <= x.clientHeight + 1 && x.scrollWidth <= x.clientWidth + 1; };
+  let a = 11, b = 34; if (ok(b)) return;
+  for (let i = 0; i < 8; i++){ const m = (a + b) / 2; if (ok(m)) a = m; else b = m; }
+  ok(a);
 }
-function bdRun(){ if (S.view === "board" && !bdTimer) bdTimer = setInterval(bdTick, 200); }
+window.addEventListener("resize", fitWall);
+// The screen stays on while he writes.
+let wallLock = null;
+async function wallAwake(){
+  if (S.view === "board" && !wallLock){ try { wallLock = await navigator.wakeLock.request("screen"); wallLock.addEventListener("release", () => { wallLock = null; }); if (S.view !== "board" && wallLock) wallLock.release(); } catch(e){} }
+  else if (S.view !== "board" && wallLock){ try { wallLock.release(); } catch(e){} wallLock = null; }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") wallAwake(); });
+// Before training: copy it to the wall. Once copied, the next thing to do is the result.
+function nowBtns(s, kind){
+  const wall = p => `<button class="btn${p ? "" : " outline"}" data-act="wall" data-kind="${kind}">Na tablicę</button>`, note = p => `<button class="btn${p ? "" : " outline"}" data-act="note-now" data-kind="${kind}">Wpisz wynik</button>`;
+  return (wallSeen(s) ? note(1) + wall(0) : wall(1) + note(0)) + `<button class="btn outline" data-act="move" data-date="${esc(s.date)}">Przenieś</button>`;
+}

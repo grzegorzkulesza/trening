@@ -126,7 +126,7 @@ function render(){
   renderSheet();
   bindEff();
   afterRender();
-  document.body.classList.toggle("on-board", v === "board"); bdRun();
+  document.body.classList.toggle("on-board", v === "board"); fitWall(); wallAwake();
 }
 // Moments that play once per occasion, started in the same frame as the render so nothing flashes in its final state first.
 const played = new Set();
@@ -346,7 +346,7 @@ document.addEventListener("click", e => {
     case "wk-today": S.weekOff = 0; S.sel = null; render(); break;
     case "theme": try { if (b.dataset.v === "auto") localStorage.removeItem(KEY_THEME); else localStorage.setItem(KEY_THEME, b.dataset.v); } catch(e2){} applyTheme(); render(); break;
     case "late": { const x = lateSession(b.dataset.date); if (x){ S.editId = x.id; go("note"); } break; }
-    case "note-now": S.kind = b.dataset.kind; S.noteFrom = "home"; go("note"); break;
+    case "note-now": S.kind = b.dataset.kind; S.noteFrom = S.view === "home" ? "home" : null; go("note"); break;
     case "back-prep": if (S.noteFrom || S.editId && !isDone(S.sessions[S.editId])){ S.noteFrom = null; S.editId = null; go("home"); } else if (S.editId){ S.detail = {id:S.editId}; S.editId = null; go("detail"); } else go("prep"); break;
     case "edit-done": S.editId = b.dataset.id; S.sheet = null; renderSheet(); go("note"); break;
     case "note": S.noteFrom = null; go("note"); break;
@@ -401,12 +401,8 @@ document.addEventListener("click", e => {
     case "mic": { S.micHint = true; render(); const t = $("#sessionNote"); if (t) t.focus(); break; }
     case "mday": { const d = Number(b.dataset.d), sc = S.profile.mobSchedule || [0,1,2,3,4,5,6]; S.profile.mobSchedule = sc.includes(d) ? sc.filter(x => x !== d) : [...sc, d].sort(); commitProfile(); render(); break; }
     case "cday": { const d = Number(b.dataset.d), sc = S.profile.condSchedule || []; S.profile.condSchedule = sc.includes(d) ? sc.filter(x => x !== d) : [...sc, d].sort(); commitProfile(); render(); break; }
-    case "start-now": S.kind = b.dataset.kind; S.bdFrom = "home"; S.bdWarm = !bdActive(current()); go("board"); break;
-    case "board": S.bdFrom = "prep"; S.bdWarm = !bdActive(s); go("board"); break;
-    case "bd-x": go(S.bdFrom || "prep"); break;
-    case "bd-warm": S.bdWarm = !S.bdWarm; render(); break;
-    case "bd-tap": if (B && B.ph === "ready" && S.bdWarm){ S.bdWarm = false; render(); break; } bdTap(s); break;
-    case "bd-undo": { const p = B.prev, m = bdMode(s, B.pi); Object.assign(B, {ph:p.ph, t0:p.t0, i:p.i, marks:p.marks, prev:null}); if (m.k === "int" || m.k === "sets") B.i--; if (m.k === "int") B.marks.pop(); bdSave(); render(); break; }
+    case "wall": S.kind = b.dataset.kind; S.wallFrom = S.view; go("board"); break;
+    case "wall-x": go(S.wallFrom || "home"); break;
     case "adapt": S.sheet = null; renderSheet(); Adapter.run(b.dataset.date, b.dataset.k); break;
     case "adapt-reset": S.sheet = null; renderSheet(); Adapter.reset(b.dataset.date); break;
     case "tday": { const d = Number(b.dataset.d), sc = trainDays(); const nx = sc.includes(d) ? sc.filter(x => x !== d) : [...sc, d].sort(); if (!nx.length) return; S.profile.trainDays = nx; commitProfile(); render(); break; }
@@ -643,7 +639,7 @@ function moveDay(from, to){
   commitProfile();
   // Today's unfinished session follows the plan.
   if (from === today() || to === today()) Object.values(S.sessions).filter(x => x.v === 2 && x.date === today() && x.status !== "done" && x.block).forEach(x => {
-    const nb = blockDay(today()); if (nb && blockKind(nb) === x.kind) clearSession(x); else { delete S.sessions[x.id]; Store.deleteSession(x.id); if (B && B.id === x.id) B = null; } });
+    const nb = blockDay(today()); if (nb && blockKind(nb) === x.kind) clearSession(x); else { delete S.sessions[x.id]; Store.deleteSession(x.id); } });
   S.detail = {date:to, kind:blockKind(blockDayRaw(to))}; S.weekOff = Math.round((mondayOf(to) - mondayOf(today())) / (7 * 86400000)); S.sel = to === today() ? null : to;
   go(to === today() ? "home" : "plan");
 }
@@ -655,7 +651,7 @@ function setNoEq(date, on){
   if (s && date === today()){ const fresh = buildSession(s.kind); if (fresh) { Object.assign(s, {items:fresh.items, block:fresh.block}); commitSession(s); } }
   render();
 }
-// Back to the plan: no result, no note, the workout as it was planned. The board starts from zero too.
+// Back to the plan: no result, no note, the workout as it was planned. 
 function clearSession(s){
   const fresh = s.date === today() && blockDay(today()) ? buildSession(s.kind) : null;
   Object.assign(s, {status:"prep", note:"", finishedAt:null, eff:undefined, rpe:undefined, rx:undefined, dur:undefined, pm5:undefined});
@@ -663,7 +659,6 @@ function clearSession(s){
   else (s.items || []).forEach(it => { Object.assign(it, {ex:it.planEx, load:it.planLoad, reps:it.planReps, swap:null, done:0}); ["sets", "setReps", "planSets"].forEach(k => delete it[k]); });
   ["score", "pfmt", "photoLost", "reviewedKey", "reviewedNote", "reviewedDur", "reviewedScore", "reviewedMods"].forEach(k => delete s[k]);
   delete S.reviews[s.id]; delete TM[s.id]; setPhoto(s.id, null); commitSession(s);
-  if (B && B.id === s.id){ B = null; try { localStorage.removeItem("trening:board"); } catch(e){} }
 }
 function undoDone(id){
   const s = S.sessions[id]; if (!s) return;

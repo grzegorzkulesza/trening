@@ -112,7 +112,7 @@ function renderHome(){
   return `<section class="screen tabbed home">${head}
     ${S.syncErr ? `<p class="banner">${esc(S.syncErr)}</p>` : ""}
     ${weekStripHtml()}
-    <div class="day-body"><div class="day-track"><div class="day-page">${dayPageHtml(sel)}</div></div></div>${planCard()}${go1 ? `<div class="home-go now"><button class="btn" data-act="start-now" data-kind="${go1}">${S.sessions[sessionId(go1)] && bdActive(S.sessions[sessionId(go1)]) ? "Wróć do tablicy" : "Zaczynam"}</button><button class="btn outline" data-act="note-now" data-kind="${go1}">Wpisz wynik</button><button class="btn outline" data-act="move" data-date="${today()}">Przenieś</button></div>` : aheadBtns(sel) ? `<div class="home-go">${aheadBtns(sel)}</div>` : ""}</section>`;
+    <div class="day-body"><div class="day-track"><div class="day-page">${dayPageHtml(sel)}</div></div></div>${planCard()}${go1 ? `<div class="home-go now">${nowBtns({date:today(), block:blockInfo(blockDay(today())), items:(S.sessions[sessionId(go1)] || {}).items || blockItems(today())}, go1)}</div>` : aheadBtns(sel) ? `<div class="home-go">${aheadBtns(sel)}</div>` : ""}</section>`;
 }
 function reviewBlock(s, r){
   if (S.reviewing === s.id) return `<section class="verdict"><div class="wait"><i></i><p class="t" style="margin:0">Trener ocenia trening…</p></div></section>`;
@@ -130,7 +130,7 @@ function renderPrep(){
       ${warmCard(s.items)}
       ${blockSections(s.block, s.items, (it, i) => itemRow(it, i, true))}
       ${coolCard(s.items, s.date)}
-      <div class="stick now"><button class="btn" data-act="board">${bdActive(s) ? "Wróć do tablicy" : "Zaczynam"}</button><button class="btn outline" data-act="note">Wpisz wynik</button><button class="btn outline" data-act="move" data-date="${s.date}">Przenieś</button></div></section>`;
+      <div class="stick now">${nowBtns(s, s.kind)}</div></section>`;
   }
   if (strength){
     return `<section class="screen">${head("Plan na dziś")}
