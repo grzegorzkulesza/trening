@@ -873,17 +873,9 @@ html.skin2 .pf,html.skin2 .pf input,html.skin2 select.pf{border-radius:0}
 /* nothing covers the list while he copies it */
 .stick.two{position:static}
 .lines .ln{min-height:40px;padding:4px 0}
-/* Progres: a mosaic of areas that fills the screen */
-.screen.prog{gap:20px;padding-bottom:calc(env(safe-area-inset-bottom) + 71px)}
-.title-btn{flex:1;border:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.fields{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(94px,1fr);gap:2px;margin:0 -24px}
-.field{position:relative;overflow:hidden;border:0;padding:14px 16px;text-align:left;font:inherit;cursor:pointer;min-width:0}
-.field:last-child:nth-child(odd){grid-column:1/-1}
-.field b{position:relative;font-size:20px;font-weight:700;line-height:1.1}
-.field svg{position:absolute;right:10px;bottom:14px;height:calc(100% - 52px);max-height:130px;width:auto;aspect-ratio:1}
-.field:last-child:nth-child(odd) svg{right:24px}
-.field i{position:absolute;left:0;bottom:0;height:6px;background:currentColor}
-.field.off{background:var(--card);color:var(--muted);cursor:default;display:flex;flex-direction:column;justify-content:space-between}
-.field.off small{font-size:15px}
-.field:focus-visible{outline:3px solid var(--ink);outline-offset:-5px}
-@media (max-width:350px){.field{padding:10px 12px}.field b{font-size:19px}.field svg{bottom:10px;height:calc(100% - 42px)}}
+.area.zoo{grid-template-columns:104px minmax(0,1fr) 32px;padding:8px 0}
+.area.zoo .a-n{color:var(--ink)}
+.area.zoo .a-bar{height:12px}.area.zoo .a-bar i{height:12px}
+.area.zoo .a-bar em{width:3px;top:-4px;bottom:-4px;background:var(--ink)}
+.title-btn{flex:1;display:flex;align-items:center;gap:14px;border:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.title-btn+.icon-btn,.home-head>.title+.icon-btn{margin-right:0}
