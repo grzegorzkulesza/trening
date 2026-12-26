@@ -134,7 +134,6 @@ function changeSheetHtml(date){
     ${chips("Mam tylko", ["t10", "t15", "t20"])}${chips("Czuję się", ["lzej", "mocniej", "inny"])}${chips("Boli", ["bark", "plecy", "kolano", "reka"])}
     <p class="note">Ostry, drętwiejący albo wracający ból: przerwij i idź do fizjoterapeuty.</p>
     <div class="card"><button class="row" data-act="noeq-menu" data-date="${esc(date)}"><span class="main"><span class="name">${on ? "Wróć do sprzętu" : "Bez sprzętu"}</span></span>${CHEV}</button>
-      ${date > today() ? "" : `<button class="row" data-act="move" data-date="${esc(date)}"><span class="main"><span class="name">Przenieś na inny dzień</span></span>${CHEV}</button>`}
       ${ad ? `<button class="row" data-act="adapt-reset" data-date="${esc(date)}"><span class="main"><span class="name">Wróć do planu</span></span>${CHEV}</button>` : ""}</div></div>`;
 }
 const adaptBar = date => S.adapting === date ? `<section class="verdict"><div class="wait"><i></i><p class="t" style="margin:0">Trener zmienia trening…</p></div></section>` : S.adaptErr ? `<p class="banner">${esc(S.adaptErr)}</p>` : "";

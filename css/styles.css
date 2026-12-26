@@ -912,3 +912,7 @@ html.skin2 .pf,html.skin2 .pf input,html.skin2 select.pf{border-radius:0}
 .home-go .btn{height:64px!important}
 .done-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto}
 .done-acts .btn.outline{padding:0 8px;font-family:Barlow,sans-serif;font-size:17px;font-weight:600}
+/* today: start on its own line, the two quieter choices under it */
+.home-go.now,.stick.now{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.now .btn:first-child{grid-column:1/-1}
+.now .btn.outline{width:100%!important;height:52px!important;padding:0 8px;font-family:Barlow,sans-serif;font-size:17px;font-weight:600;background:var(--bg)}
