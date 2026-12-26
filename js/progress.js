@@ -231,12 +231,12 @@ function peakLevels(){
   return out;
 }
 function renderProgress(){
-  const H = levelHistory(), O = overallSeries(H), ov = O.length ? O[O.length - 1].level : null, P = peakLevels();
+  const H = levelHistory(), O = overallSeries(H), ov = O.length ? O[O.length - 1].level : null;
   const cats = LEVEL_CATS.map(c => { const h = H[c.id], last = h[h.length - 1]; return {c, last, open:unlocked(c, h), got:last ? last.n || h.length : 0}; });
   const openC = cats.filter(x => x.open).sort((a, b) => a.last.level - b.last.level), locked = cats.filter(x => !x.open);
-  const mx = Math.max(30, ...openC.map(x => Math.max(x.last.level, P[x.c.id] || 0) + 4)), pos = v => (v / mx * 100).toFixed(1) + "%";
-  const bar = x => { const g = groupOf(x.last.level), pk = P[x.c.id];
-    return `<button class="area zoo" data-act="area" data-c="${x.c.id}" aria-label="${x.c.name}: ${g.name}, poziom ${x.last.level}"><span class="a-n">${x.c.name}</span><span class="a-bar"><i style="width:${pos(x.last.level)};background:${g.color}"></i>${pk > x.last.level ? `<em style="left:${pos(pk)}"></em>` : ""}</span>${badge(g, 32)}</button>`; };
+  // A full bar is the next animal.
+  const bar = x => { const g = groupOf(x.last.level), n = nextGroup(g), way = n ? Math.max(3, Math.min(97, (x.last.level - g.min) / (n.min - g.min) * 100)) : 100;
+    return `<button class="area zoo" data-act="area" data-c="${x.c.id}" aria-label="${x.c.name}: ${g.name}${n ? ", " + Math.round(way) + "% drogi do " + n.name : ""}"><span class="a-n">${x.c.name}</span><span class="a-bar"><i style="width:${way.toFixed(0)}%;background:${g.color}"></i></span>${badge(g, 32)}</button>`; };
   const lockRow = x => `<div class="area off"><span class="a-n">${x.c.name}</span><span class="a-wait">${x.c.bench ? "po teście Row 2000 m" : "po 2 treningach (" + x.got + " z 2)"}</span><b class="a-lv"></b></div>`;
   const areas = `<section class="sec"><div class="card areas">${openC.map(bar).join("")}${locked.map(lockRow).join("")}</div></section>`;
   const g = ov == null ? null : groupOf(ov);
