@@ -230,27 +230,19 @@ function peakLevels(){
   }
   return out;
 }
+// Progres is one picture: every area of fitness is a field in the colour of its animal, always in the same place.
+// The field changes colour when he moves up; the line along its bottom edge is the way to the next animal.
+const FIELD_ORDER = ["legs", "hinge", "push", "pull", "press", "carry", "bench"];
 function renderProgress(){
-  const H = levelHistory(), O = overallSeries(H), ov = O.length ? O[O.length - 1].level : null, P = peakLevels();
-  const cats = LEVEL_CATS.map(c => { const h = H[c.id], last = h[h.length - 1]; return {c, last, open:unlocked(c, h), got:last ? last.n || h.length : 0}; });
-  const openC = cats.filter(x => x.open).sort((a, b) => a.last.level - b.last.level), locked = cats.filter(x => !x.open);
-  const mx = Math.max(30, ...openC.map(x => Math.max(x.last.level, P[x.c.id] || 0) + 4)), pos = v => (v / mx * 100).toFixed(1) + "%";
-  const peak = Object.keys(P).length && openC.length ? Math.round(openC.reduce((a, x) => a + Math.max(x.last.level, P[x.c.id] || 0), 0) / openC.length) : null;
-  const bar = x => { const g = groupOf(x.last.level), pk = P[x.c.id];
-    return `<button class="area zoo" data-act="area" data-c="${x.c.id}" aria-label="${x.c.name}: ${g.name}, poziom ${x.last.level}"><span class="a-n">${x.c.name}</span><span class="a-bar"><i style="width:${pos(x.last.level)};background:${g.color}"></i>${pk > x.last.level ? `<em style="left:${pos(pk)}"></em>` : ""}</span>${badge(g, 32)}</button>`; };
-  const lockRow = x => `<div class="area off"><span class="a-n">${x.c.name}</span><span class="a-wait">${x.c.bench ? "po teście Row 2000 m" : "po 2 treningach (" + x.got + " z 2)"}</span><b class="a-lv"></b></div>`;
-  const anyPeak = openC.some(x => P[x.c.id] > x.last.level);
-  const areas = `<section class="sec"><div class="card areas">${openC.map(bar).join("")}${locked.map(lockRow).join("")}</div></section>`;
-  const gear = c => `<button class="icon-btn zoo-set" style="${c ? "color:" + c : ""}" data-act="go" data-v="settings" aria-label="Ustawienia">${GEAR}</button>`;
-  let hero;
-  if (ov == null) hero = `<header class="head home-head"><h1 class="title">Progres</h1>${gear()}</header><section class="lvl"><p class="lead">Pierwsze zwierzę pojawi się po 2 treningach.</p></section>`;
-  else { const g = groupOf(ov), ng = nextGroup(g), pg = peak != null && peak > ov ? groupOf(peak) : null;
-    // One picture: the animal he is, large, and the next one ahead of him, filling up from the ground as he gets closer.
-    const frac = ng ? Math.max(4, Math.min(96, (ov - g.min) / (ng.min - g.min) * 100)) : 0, face = (a, st) => `<svg viewBox="0 0 64 64" aria-hidden="true"${st ? ` style="${st}"` : ""}>${ANIMAL[a.id](g.color)}</svg>`;
-    hero = `<section class="hero" style="background:${g.color};color:${ACC[g.id][4]}">${gear(ACC[g.id][4])}<button data-act="scale" aria-label="${g.name}, poziom ${ov} na 100${ng ? ", " + Math.round(frac) + "% drogi do " + ng.name : ""}. Pokaż całą skalę">
-      <span class="h-now">${face(g)}</span>${ng ? `<span class="h-next">${face(ng, "opacity:.28")}${face(ng, `clip-path:inset(${(84 - frac * .68).toFixed(1)}% 0 0 0)`)}</span>` : ""}<h1${g.name.length > 6 ? ' class="long"' : ""}>${g.name}</h1>${ng ? `<b>${ng.name}</b>` : ""}</button></section>
-      ${pg || anyPeak ? `<p class="zoo-was"><i></i>Przed przerwą${pg && pg !== g ? ": " + pg.name : ""}</p>` : ""}`; }
-  return `<section class="screen tabbed">${hero}${areas}</section>`;
+  const H = levelHistory(), O = overallSeries(H), ov = O.length ? O[O.length - 1].level : null, g0 = ov == null ? null : groupOf(ov);
+  const rank = c => { const i = FIELD_ORDER.indexOf(c.bench ? "bench" : c.id); return i < 0 ? 9 : i; };
+  const fields = LEVEL_CATS.slice().sort((a, b) => rank(a) - rank(b)).map(c => {
+    const h = H[c.id], last = h[h.length - 1];
+    if (!unlocked(c, h)) return `<div class="field off"><b>${c.name}</b><small>${c.bench ? "po teście Row 2000 m" : (last ? last.n || h.length : 0) + " z 2 treningów"}</small></div>`;
+    const g = groupOf(last.level), n = nextGroup(g), way = n ? Math.max(3, Math.min(97, (last.level - g.min) / (n.min - g.min) * 100)) : 100;
+    return `<button class="field" data-act="area" data-c="${c.id}" style="background:${g.color};color:${ACC[g.id][4]}" aria-label="${c.name}: ${g.name}${n ? ", " + Math.round(way) + "% drogi do " + n.name : ""}"><b>${c.name}</b><svg viewBox="4 4 56 56" aria-hidden="true">${ANIMAL[g.id](g.color)}</svg><i style="width:${way.toFixed(0)}%"></i></button>`; }).join("");
+  return `<section class="screen tabbed prog"><header class="head home-head">${g0 ? `<button class="title-btn" data-act="scale" aria-label="${g0.name}, poziom ${ov} na 100. Pokaż całą skalę"><h1 class="title">${g0.name}</h1></button>` : `<h1 class="title">Progres</h1>`}<button class="icon-btn" data-act="go" data-v="settings" aria-label="Ustawienia">${GEAR}</button></header>
+    <div class="fields">${fields}</div></section>`;
 }
 // What a next result changes against the current one, in plain words.
 function stepDiff(a, b){

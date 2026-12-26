@@ -724,11 +724,6 @@ html.skin2 .day-card .day-title{font-size:52px}
 .fold-b{padding:4px 16px 20px;display:flex;flex-direction:column;gap:20px}
 .fold-b .card{background:transparent;padding:0;border:0}
 /* Progress: the animal first */
-.zoo-was{margin:0;font-size:15px;color:var(--muted)}
-.area.zoo{grid-template-columns:104px minmax(0,1fr) 32px;padding:8px 0}
-.area.zoo .a-n{color:var(--ink)}
-.area.zoo .a-bar{height:12px}.area.zoo .a-bar i{height:12px}
-.area.zoo .a-bar em{width:3px;top:-4px;bottom:-4px;background:var(--ink)}
 /* Board */
 .sheet .chips .pill{background:var(--raised);min-height:48px}
 .sheet .chips .pill.on{background:var(--ink);color:var(--bg)}
@@ -804,7 +799,6 @@ html.skin2.dark .choice.on,html.skin2.dark .pill.on{box-shadow:inset 0 0 0 2px v
 .fin-stats b{font-size:30px}
 /* Progress */
 .area .a-n{font-size:17px}
-.zoo-was{font-size:17px}
 .rng button{font-size:16px}
 @media (max-width:350px){html.skin2 .title{font-size:44px}}
 .day-card .db-row b{text-align:left}
@@ -849,9 +843,6 @@ html.skin2.dark .rng button.on{background:var(--raised);color:var(--ink)}
 .wk{margin-top:0}
 .cov-t{font-size:38px!important;white-space:nowrap}
 .cov-t.long{font-size:27px!important}
-.zoo-set{position:absolute;top:8px;right:8px;background:transparent!important;z-index:1}
-.zoo-was{display:flex;align-items:center;gap:10px}
-.zoo-was i{width:3px;height:18px;background:var(--ink)}
 .done-note{margin:0;font-size:17px;line-height:1.5;color:var(--muted);white-space:pre-line}
 .sc-v{font-size:18px;font-variant-numeric:tabular-nums;text-align:right}
 .hp{padding:0;gap:12px}
@@ -882,20 +873,17 @@ html.skin2 .pf,html.skin2 .pf input,html.skin2 select.pf{border-radius:0}
 /* nothing covers the list while he copies it */
 .stick.two{position:static}
 .lines .ln{min-height:40px;padding:4px 0}
-/* Progres: the animal is a poster from edge to edge */
-.hero{position:relative;margin:calc(-1*(env(safe-area-inset-top) + 24px)) -24px 0;padding-top:env(safe-area-inset-top)}
-.hero>button:not(.zoo-set){display:grid;grid-template-columns:minmax(0,1fr) 27%;column-gap:16px;align-items:end;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:20px 24px 18px;cursor:pointer}
-.hero svg{display:block}
-.h-now{grid-area:1/1}
-.hero h1{grid-area:2/1}
-.hero b{grid-area:2/2;align-self:end}
-.h-now svg{width:min(64vw,290px);height:auto;margin:-4% 0 -6% -7%}
-.h-next{grid-area:1/2;position:relative;margin-bottom:-14px}
-.h-next svg{width:100%;height:auto}
-.h-next svg+svg{position:absolute;inset:0}
-.hero h1{margin:0;font:700 min(22vw,92px)/.8 "Barlow Condensed",Barlow,sans-serif;text-transform:uppercase}
-.hero b{font-size:20px;font-weight:700;line-height:1;text-align:center}
-.zoo-set{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:12px;background:transparent!important;z-index:1}
-.zoo-set svg{width:24px}
-.zoo-was{margin-bottom:-10px}
-.hero h1.long{font-size:min(17vw,70px)}
+/* Progres: a mosaic of areas that fills the screen */
+.screen.prog{gap:20px;padding-bottom:calc(env(safe-area-inset-bottom) + 71px)}
+.title-btn{flex:1;border:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.fields{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(94px,1fr);gap:2px;margin:0 -24px}
+.field{position:relative;overflow:hidden;border:0;padding:14px 16px;text-align:left;font:inherit;cursor:pointer;min-width:0}
+.field:last-child:nth-child(odd){grid-column:1/-1}
+.field b{position:relative;font-size:20px;font-weight:700;line-height:1.1}
+.field svg{position:absolute;right:10px;bottom:14px;height:calc(100% - 52px);max-height:130px;width:auto;aspect-ratio:1}
+.field:last-child:nth-child(odd) svg{right:24px}
+.field i{position:absolute;left:0;bottom:0;height:6px;background:currentColor}
+.field.off{background:var(--card);color:var(--muted);cursor:default;display:flex;flex-direction:column;justify-content:space-between}
+.field.off small{font-size:15px}
+.field:focus-visible{outline:3px solid var(--ink);outline-offset:-5px}
+@media (max-width:350px){.field{padding:10px 12px}.field b{font-size:19px}.field svg{bottom:10px;height:calc(100% - 42px)}}
