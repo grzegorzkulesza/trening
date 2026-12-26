@@ -724,22 +724,11 @@ html.skin2 .day-card .day-title{font-size:52px}
 .fold-b{padding:4px 16px 20px;display:flex;flex-direction:column;gap:20px}
 .fold-b .card{background:transparent;padding:0;border:0}
 /* Progress: the animal first */
-.zoo-h{display:flex;flex-direction:column;gap:18px}
-.zoo-h>button{display:flex;flex-direction:column;gap:14px;border:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.zoo-big{display:grid;place-items:center;width:100%;height:236px}
-.zoo-h h1,.zoo-h h2{margin:0;font:700 84px/.82 "Barlow Condensed",Barlow,sans-serif;text-transform:uppercase}
-.zoo-path{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;align-items:start}
-.zoo-path span{display:flex;flex-direction:column;gap:6px;width:34px}
-.zoo-path i{display:block;height:4px;background:var(--raised)}
-.zoo-path i b{display:block;height:4px}
-.zoo-path .peak .badge{outline:2px solid var(--ink);outline-offset:2px}
 .zoo-was{margin:0;font-size:15px;color:var(--muted)}
 .area.zoo{grid-template-columns:104px minmax(0,1fr) 32px;padding:8px 0}
 .area.zoo .a-n{color:var(--ink)}
 .area.zoo .a-bar{height:12px}.area.zoo .a-bar i{height:12px}
 .area.zoo .a-bar em{width:3px;top:-4px;bottom:-4px;background:var(--ink)}
-.zoo-key{display:flex;align-items:center;gap:10px}
-.zoo-key i{width:3px;height:16px;background:var(--ink)}
 /* Board */
 .sheet .chips .pill{background:var(--raised);min-height:48px}
 .sheet .chips .pill.on{background:var(--ink);color:var(--bg)}
@@ -814,12 +803,10 @@ html.skin2.dark .choice.on,html.skin2.dark .pill.on{box-shadow:inset 0 0 0 2px v
 .eff-bar{height:64px}
 .fin-stats b{font-size:30px}
 /* Progress */
-.zoo-big{height:264px}
-.zoo-h h1,.zoo-h h2{font-size:104px}
 .area .a-n{font-size:17px}
 .zoo-was{font-size:17px}
 .rng button{font-size:16px}
-@media (max-width:350px){html.skin2 .title{font-size:44px}.zoo-h h1,.zoo-h h2{font-size:84px}}
+@media (max-width:350px){html.skin2 .title{font-size:44px}}
 .day-card .db-row b{text-align:left}
 html.skin2.dark .eff-bar span.on{background:var(--acc)}
 .ln .rp{flex:none;min-width:44px;font-variant-numeric:tabular-nums}
@@ -845,8 +832,6 @@ html.skin2.dark .fin-news .fin-ic svg{stroke:var(--acc-t)}
 .sb-d{min-height:40px}
 .rng button.on{background:var(--ink);color:var(--on-ink)}
 html.skin2.dark .rng button.on{background:var(--raised);color:var(--ink)}
-.zoo-path span{width:100%;max-width:34px}
-.zoo-path .badge{width:100%!important;height:auto!important;aspect-ratio:1}
 .day-card .db-row:not(.db-one){display:grid;grid-template-columns:52px minmax(0,auto) 1fr;column-gap:14px;align-items:baseline}
 .day-card .db-row:not(.db-one)>span:first-child{grid-column:1/3}
 @media (max-width:350px){.day-card .db-row:not(.db-one) i{grid-column:2/4}}
@@ -864,7 +849,6 @@ html.skin2.dark .rng button.on{background:var(--raised);color:var(--ink)}
 .wk{margin-top:0}
 .cov-t{font-size:38px!important;white-space:nowrap}
 .cov-t.long{font-size:27px!important}
-.zoo-h{position:relative}
 .zoo-set{position:absolute;top:8px;right:8px;background:transparent!important;z-index:1}
 .zoo-was{display:flex;align-items:center;gap:10px}
 .zoo-was i{width:3px;height:18px;background:var(--ink)}
@@ -898,3 +882,20 @@ html.skin2 .pf,html.skin2 .pf input,html.skin2 select.pf{border-radius:0}
 /* nothing covers the list while he copies it */
 .stick.two{position:static}
 .lines .ln{min-height:40px;padding:4px 0}
+/* Progres: the animal is a poster from edge to edge */
+.hero{position:relative;margin:calc(-1*(env(safe-area-inset-top) + 24px)) -24px 0;padding-top:env(safe-area-inset-top)}
+.hero>button:not(.zoo-set){display:grid;grid-template-columns:minmax(0,1fr) 27%;column-gap:16px;align-items:end;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:20px 24px 18px;cursor:pointer}
+.hero svg{display:block}
+.h-now{grid-area:1/1}
+.hero h1{grid-area:2/1}
+.hero b{grid-area:2/2;align-self:end}
+.h-now svg{width:min(64vw,290px);height:auto;margin:-4% 0 -6% -7%}
+.h-next{grid-area:1/2;position:relative;margin-bottom:-14px}
+.h-next svg{width:100%;height:auto}
+.h-next svg+svg{position:absolute;inset:0}
+.hero h1{margin:0;font:700 min(22vw,92px)/.8 "Barlow Condensed",Barlow,sans-serif;text-transform:uppercase}
+.hero b{font-size:20px;font-weight:700;line-height:1;text-align:center}
+.zoo-set{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:12px;background:transparent!important;z-index:1}
+.zoo-set svg{width:24px}
+.zoo-was{margin-bottom:-10px}
+.hero h1.long{font-size:min(17vw,70px)}

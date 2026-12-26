@@ -245,10 +245,11 @@ function renderProgress(){
   let hero;
   if (ov == null) hero = `<header class="head home-head"><h1 class="title">Progres</h1>${gear()}</header><section class="lvl"><p class="lead">Pierwsze zwierzę pojawi się po 2 treningach.</p></section>`;
   else { const g = groupOf(ov), ng = nextGroup(g), pg = peak != null && peak > ov ? groupOf(peak) : null;
-    const frac = ng ? Math.max(3, Math.min(100, (ov - g.min) / (ng.min - g.min) * 100)) : 100;
-    hero = `<section class="zoo-h">${gear(ACC[g.id][4])}<button data-act="scale" aria-label="${g.name}, poziom ${ov} na 100. Pokaż całą skalę"><span class="zoo-big" style="background:${g.color}">${badge(g, 220)}</span><h1>${g.name}</h1></button>
-      <div class="zoo-path" role="img" aria-label="${g.name}${ng ? ", następny " + ng.name : ""}${pg && pg !== g ? ", przed przerwą " + pg.name : ""}">${GROUPS.map(x => `<span class="${x === g ? "on" : x.min > ov ? "ahead" : ""}${pg === x && pg !== g ? " peak" : ""}">${badge(x, 34, x.min > ov && x !== pg)}${x === g && ng ? `<i><b style="width:${frac}%;background:${g.color}"></b></i>` : ""}</span>`).join("")}</div>
-      ${pg || anyPeak ? `<p class="zoo-was"><i></i>Przed przerwą${pg && pg !== g ? ": " + pg.name : ""}</p>` : ""}</section>`; }
+    // One picture: the animal he is, large, and the next one ahead of him, filling up from the ground as he gets closer.
+    const frac = ng ? Math.max(4, Math.min(96, (ov - g.min) / (ng.min - g.min) * 100)) : 0, face = (a, st) => `<svg viewBox="0 0 64 64" aria-hidden="true"${st ? ` style="${st}"` : ""}>${ANIMAL[a.id](g.color)}</svg>`;
+    hero = `<section class="hero" style="background:${g.color};color:${ACC[g.id][4]}">${gear(ACC[g.id][4])}<button data-act="scale" aria-label="${g.name}, poziom ${ov} na 100${ng ? ", " + Math.round(frac) + "% drogi do " + ng.name : ""}. Pokaż całą skalę">
+      <span class="h-now">${face(g)}</span>${ng ? `<span class="h-next">${face(ng, "opacity:.28")}${face(ng, `clip-path:inset(${(84 - frac * .68).toFixed(1)}% 0 0 0)`)}</span>` : ""}<h1${g.name.length > 6 ? ' class="long"' : ""}>${g.name}</h1>${ng ? `<b>${ng.name}</b>` : ""}</button></section>
+      ${pg || anyPeak ? `<p class="zoo-was"><i></i>Przed przerwą${pg && pg !== g ? ": " + pg.name : ""}</p>` : ""}`; }
   return `<section class="screen tabbed">${hero}${areas}</section>`;
 }
 // What a next result changes against the current one, in plain words.
