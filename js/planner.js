@@ -49,14 +49,14 @@ target: krótki cel po polsku, najwyżej 40 znaków, realny dla jego obecnego te
 
 /* Tests: the same thing done the same way, so progress is measured and not guessed. The coach books them himself. */
 const TESTS = [
-  {n:"Pull-up strict", how:'"Max reps · strict", pullup', every:28, hit:s => maxItems(s).find(it => it.ex === "pullup"), res:(s, it) => it.reps + " reps"},
-  {n:"Band-assisted Pull-up, czerwona guma", how:'"Max reps · czerwona guma", band-pullup', every:28, hit:s => maxItems(s).find(it => it.ex === "band-pullup"), res:(s, it) => it.reps + " reps"},
-  {n:"Push-up", how:'"Max reps", pushup', every:28, hit:s => maxItems(s).find(it => it.ex === "pushup"), res:(s, it) => it.reps + " reps"},
-  {n:"Row 2000 m", how:'"For time", row-2k, reps 2000', every:28, hit:s => (s.items || []).find(it => it.ex === "row-2k"), res:s => scoreText(s) || (s.bench && s.bench.row2000 ? mmss(s.bench.row2000) : "bez czasu")},
-  {n:"Row 30 min na dystans", how:'"Steady · na dystans", row-steady, reps 30', every:42, hit:s => (s.items || []).find(it => it.ex === "row-steady" && it.reps === 30), res:s => scoreText(s)},
-  {n:"Row 10 × 250 m, przerwa 1:00", how:'"10 × 250 m · przerwa 1:00", row-m, reps 250', every:42, hit:s => s.block && /^10 × 250 m/.test(s.block.parts[0].fmt) && s.items[0], res:s => scoreText(s)}
+  {n:"Pull-up strict", cat:"pull", how:'"Max reps · strict", pullup', every:28, hit:s => maxItems(s).find(it => it.ex === "pullup"), res:(s, it) => it.reps + " reps"},
+  {n:"Band-assisted Pull-up, czerwona guma", cat:"pull", how:'"Max reps · czerwona guma", band-pullup', every:28, hit:s => maxItems(s).find(it => it.ex === "band-pullup"), res:(s, it) => it.reps + " reps"},
+  {n:"Push-up max", cat:"push", how:'"Max reps", pushup', every:28, hit:s => maxItems(s).find(it => it.ex === "pushup"), res:(s, it) => it.reps + " reps"},
+  {n:"Row 2000 m", cat:"cond", how:'"For time", row-2k, reps 2000', every:28, hit:s => (s.items || []).find(it => it.ex === "row-2k") || (s.bench && s.bench.row2000 ? {} : null), res:s => scoreText(s) || (s.bench && s.bench.row2000 ? mmss(s.bench.row2000) : "bez czasu")},
+  {n:"Row 30 min", cat:"cond", how:'"Steady · na dystans", row-steady, reps 30', every:42, hit:s => (s.items || []).find(it => it.ex === "row-steady" && it.reps === 30), res:s => scoreText(s)},
+  {n:"Row 10 × 250 m", cat:"cond", how:'"10 × 250 m · przerwa 1:00", row-m, reps 250', every:42, hit:s => s.block && /^10 × 250 m/.test(s.block.parts[0].fmt) && s.items[0], res:s => scoreText(s), show:s => { const a = [...Array(10)].map((_, i) => (s.score || {})["t" + i]).filter(Boolean); return a.length ? "śr. " + mmss(Math.round(a.reduce((x, y) => x + y, 0) / a.length)) : ""; }}
 ];
-function testResults(t){ return Object.values(S.sessions).filter(s => s.v === 2 && isDone(s) && t.hit(s)).sort((a, b) => a.date.localeCompare(b.date)).map(s => ({date:s.date, r:t.res(s, t.hit(s))})); }
+function testResults(t){ return Object.values(S.sessions).filter(s => s.v === 2 && isDone(s) && t.hit(s)).sort((a, b) => a.date.localeCompare(b.date)).map(s => ({date:s.date, r:t.res(s, t.hit(s)), show:(t.show || t.res)(s, t.hit(s))})); }
 function testsBrief(mon){
   const end = addDays(mon, 6), planned = d => { for (let x = today(); x < mon; x = addDays(x, 1)){ const b = isDone(S.sessions[x]) || isDone(S.sessions[x + "-cond"]) ? null : blockDay(x); if (b && d.hit({block:b, score:{}, items:blockItems(x)})) return x; } return null; };
   return TESTS.map(t => { const a = testResults(t), last = a[a.length - 1], p = planned(t), at = p || (last && last.date), due = !at || at <= addDays(end, -t.every);

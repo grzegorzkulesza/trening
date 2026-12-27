@@ -254,25 +254,24 @@ function stepDiff(a, b){
     out.push(e.dist ? (d > 0 ? "+" : "−") + Math.abs(d) + " m" : (d > 0 ? "+" : "−") + Math.abs(d) + " " + plural(Math.abs(d), "powtórzenie", "powtórzenia", "powtórzeń")); }
   return out.join(", ") + (kb !== ka && b.reps === a.reps ? " przy tych samych powtórzeniach" : "");
 }
+// Tests of an area: the last result and the one before it, only from the same test.
+function areaTestsHtml(id){
+  const rows = TESTS.filter(t => t.cat === id).map(t => ({t, a:testResults(t).filter(x => x.show)})).filter(x => x.a.length);
+  return rows.length ? `<section class="as-sec"><p class="kicker">Testy</p>${rows.map(({t, a}) => { const l = a[a.length - 1], p = a[a.length - 2];
+    return `<div class="as-t"><span>${esc(t.n)}</span><b>${esc(l.show)}</b><small>${p ? `poprzednio ${esc(p.show)}, ${ddmm(p.date)}` : ""}</small><small>${ddmm(l.date)}</small></div>`; }).join("")}</section>` : "";
+}
 // Every scored result in an area, newest first; the ones that set the level now are marked.
 function areaHistory(c){
-  if (c.bench) return levelHistory()[c.id].slice().reverse().map(r => ({date:r.date, text:r.text, level:r.level, counts:false}));
+  if (c.bench) return [];
   const sess = Object.values(S.sessions).filter(x => x.v === 2 && x.status === "done" && (x.kind === "strength" || x.kind === "cond")).sort((a, b) => b.date.localeCompare(a.date));
   const out = [];
-  for (const x of sess){ const best = {};
-    for (const it0 of x.items || []){ const it = {...it0, ex:EX_ALIAS[it0.ex] || it0.ex}; const v = c.score(it); if (v == null) continue; const l = toLv(v); if (!best[it.ex] || l > best[it.ex].level) best[it.ex] = {date:x.date, text:resText(it), level:l}; }
+  for (const x of sess){ const best = {}, tests = maxItems(x);   // tests have their own list above
+    for (const it0 of x.items || []){ if (tests.includes(it0)) continue; const it = {...it0, ex:EX_ALIAS[it0.ex] || it0.ex}; const v = c.score(it); if (v == null) continue; const l = toLv(v); if (!best[it.ex] || l > best[it.ex].level) best[it.ex] = {date:x.date, text:resText(it), level:l}; }
     for (const r of Object.values(best)) out.push(r); }
   // The one result that sets the level now: the best within the last 6 weeks.
   const top = out.filter(r => (parseYmd(today()) - parseYmd(r.date)) / 86400000 <= FRESH_DAYS).sort((a, b) => b.level - a.level || b.date.localeCompare(a.date))[0];
   out.forEach(r => r.counts = r === top);
   return out;
-}
-function patSheetHtml(i){
-  const c = coverageData(), p = c.P[i]; if (!p) return "";
-  return `<div class="sheet area-sheet" role="dialog" aria-modal="true" aria-label="${esc(p.n)}">${SHEET_X}
-    <header class="as-head"><h2>${esc(p.n)}</h2><b class="${p.c ? "" : "low"}">${p.c}</b></header>
-    <section class="as-sec"><p class="kicker">${esc(covLabel(c.w))}</p>
-    ${p.list.length ? p.list.slice(0, 100).map(r => `<button class="as-h on as-go" data-act="done-det" data-id="${esc(r.id)}"><span>${esc(r.text)}</span><small>${c.w.R.a ? histDate(r.date) : ddmm(r.date)}</small>${CHEV}</button>`).join("") + (p.list.length > 100 ? `<small>i ${p.list.length - 100} wcześniejszych</small>` : "") : `<small>Brak w tym okresie</small>`}</section></div>`;
 }
 // The whole 0–100 ladder: one bar with every animal's share, then the list with each range.
 function scaleSheetHtml(){
@@ -296,7 +295,8 @@ function areaSheetHtml(id){
     <header class="as-head"><h2>${esc(c.name)}</h2><b class="${ov != null && last && last.level < ov ? "low" : ""}">${last ? last.level : "–"}</b></header>
     ${nx ? `<section class="as-sec"><p class="kicker">Następny wynik</p><div class="as-next"><b>${esc(nx.text)}</b></div></section>` : ""}
     ${(() => { const re = {hinge:"Deadlift", legs:"Back Squat", press:"Push Press"}[id], r = re && histRecords().find(x => x.n === re); return r ? `<section class="as-sec"><p class="kicker">Przed przerwą</p><button class="as-h on as-go" data-act="done-det" data-id="${r.id}"><span>${r.n} ${plKg(r.kg)} kg × ${r.reps}</span><small>${histDate(r.date)}</small>${CHEV}</button></section>` : ""; })()}
-    ${hist.length ? `<section class="as-sec"><p class="kicker">Historia</p>${hist.map(r => `<div class="as-h${r.counts ? " on" : ""}"><span>${esc(r.text)}</span><small>${ddmm(r.date)}</small><b>${r.level}</b></div>`).join("")}</section>` : ""}
+    ${areaTestsHtml(id)}
+    ${hist.length ? `<section class="as-sec"><p class="kicker">Treningi</p>${hist.map(r => `<div class="as-h${r.counts ? " on" : ""}"><span>${esc(r.text)}</span><small>${ddmm(r.date)}</small><b>${r.level}</b></div>`).join("")}</section>` : ""}
   </div>`;
 }
 const CHECK_W = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>`;
@@ -361,29 +361,7 @@ function coverageData(){
   const daysIn = u => Math.max(1, Math.round((parseYmd(u.to < t ? u.to : t) - parseYmd(u.from > first ? u.from : first)) / 86400000) + 1);
   const units = w.units.map(u => ({...u, days:daysIn(u)})), days = units.reduce((a, u) => a + u.days, 0);
   const done = all.filter(x => x.date >= w.from && x.date <= w.to).sort((a, b) => b.date.localeCompare(a.date));
-  const mins = {W:0, G:0, M:0};
-  for (const x of done){ const m = covMix(x); mins.W += m.W; mins.G += m.G; mins.M += m.M; }
-  const tot = mins.W + mins.G + mins.M, pct = k => tot ? Math.round(mins[k] / tot * 100) : 0;
-  // Sessions that hit the pattern, newest first, and how many of them fell in each week (month).
-  const row = (n, m, test, hp) => { const list = [];
-    for (const x of done){ if (x.hist){ if (hp === "cond" ? x.mono : x.pats.has(hp)) list.push({id:x.id, date:x.date, text:histText(x, hp)}); continue; }
-      const its = (x.items || []).map(it => ({...it, ex:EX_ALIAS[it.ex] || it.ex})).filter(it => test(it, x)); if (!its.length) continue;
-      list.push({id:x.id, date:x.date, text:[...new Set(its.map(it => resText(it)))].join(" · ")}); }
-    return {n, m, c:list.length, list, per:units.map(u => list.filter(r => r.date >= u.from && r.date <= u.to).length)}; };
-  const pat = (...ps) => it => ps.includes(exOf(it.ex).pattern);
-  const P = [
-    row("Horizontal Push", "G", pat("hpush"), "hpush"),
-    row("Vertical Push", "W", pat("vpush"), "vpush"),
-    row("Horizontal Pull", "G", it => ["ring-row", "ring-row-box", "archer-ring-row", "sa-ring-row", "bb-row", "db-row", "sa-db-row", "sa-kb-row", "band-row"].includes(it.ex), "hpull"),
-    row("Vertical Pull", "G", it => ["pullup-negative", "band-pullup", "pullup", "neg-chinup"].includes(it.ex), "vpull"),
-    row("Hinge", "W", pat("hinge"), "hinge"),
-    row("Single Leg", "W", pat("lunge"), "single"),
-    row("Squat", "W", pat("squat"), "squat"),
-    // Midline counts too (Linchpin: sit-ups and the like are midline work), not only carries.
-    row("Core & Carry", "W", pat("carry", "core"), "core"),
-    row("Conditioning", "M", (it, x) => x.kind === "cond", "cond")
-  ];
-  return {w, units, days, done, pct, tot, P, total:covCount(all)};
+  return {w, units, days, done, total:covCount(all)};
 }
 const covLabel = w => { const y = d => parseYmd(d).getFullYear(), now = parseYmd(today()).getFullYear(), a = w.from, z = w.to > today() ? today() : w.to;
   if (w.R.m) return y(a) === y(z) ? String(y(a)) : y(a) + " – " + y(z);
@@ -391,10 +369,8 @@ const covLabel = w => { const y = d => parseYmd(d).getFullYear(), now = parseYmd
 // Weeks as rows of days; a trained day opens that workout.
 function covWeeks(c){
   const byDay = {}; c.done.forEach(x => { const m = covMix(x), d = byDay[x.date] || (byDay[x.date] = {W:0, G:0, M:0, id:x.id}); d.W += m.W; d.G += m.G; d.M += m.M; });
-  const fill = m => { const t = m.W + m.G + m.M || 1; let a0 = 0;
-    return `conic-gradient(${["W", "G", "M"].filter(k => m[k]).map(k => { const a1 = a0 + m[k] / t * 360, s = `${MOD_COLORS[k]} ${a0.toFixed(0)}deg ${a1.toFixed(0)}deg`; a0 = a1; return s; }).join(",")})`; };
   const cell = d => { const m = byDay[d], dt = parseYmd(d);
-    return m ? `<button class="sb-d" data-act="done-det" data-id="${esc(m.id)}" aria-label="${dayLabel(dt)}, pokaż trening"><i class="on" style="background:${m.W + m.G + m.M ? fill(m) : "var(--muted)"}"></i></button>` : `<span class="sb-d"><i class="${dayState(d, false)}"></i></span>`; };
+    return m ? `<button class="sb-d" data-act="done-det" data-id="${esc(m.id)}" aria-label="${dayLabel(dt)}, pokaż trening"><i class="on" style="background:var(--acc)"></i></button>` : `<span class="sb-d"><i class="${dayState(d, false)}"></i></span>`; };
   return `<div class="sb-grid${c.units.length > 6 ? " long" : ""}"><span></span>${["P", "W", "Ś", "C", "P", "S", "N"].map(l => `<span class="sb-l">${l}</span>`).join("")}${c.units.map(u => `<span class="sb-wk">${ddmm(u.from)}</span>${[...Array(7)].map((_, i) => cell(addDays(u.from, i))).join("")}`).join("")}</div>`;
 }
 // Months as bars, newest last like the weeks; a month opens its weeks.
@@ -402,22 +378,16 @@ function covMonths(c){
   const rows = c.units.map(u => { const xs = c.done.filter(x => x.date >= u.from && x.date <= u.to), m = {W:0, G:0, M:0}; xs.forEach(x => { const k = covMix(x); m.W += k.W; m.G += k.G; m.M += k.M; }); return {u, n:covCount(xs), m}; });
   const name = u => c.w.R.a ? u.from.slice(0, 4) : MON3[parseYmd(u.from).getMonth()];
   const mx = Math.max(1, ...rows.map(r => r.n));
-  return `<div class="cm">${rows.map(r => `<button class="cm-r" data-act="cov-month" data-date="${r.u.to}" ${r.n ? "" : "disabled"} aria-label="${name(r.u)}, ${r.n} ${plural(r.n, "trening", "treningi", "treningów")}"><span>${name(r.u)}</span><span class="cm-b"><span style="width:${r.n / mx * 100}%">${["W", "G", "M"].filter(k => r.m[k]).map(k => `<i style="flex:${r.m[k]};background:${MOD_COLORS[k]}"></i>`).join("")}</span></span><b>${r.n}</b></button>`).join("")}</div>`;
+  return `<div class="cm">${rows.map(r => `<button class="cm-r" data-act="cov-month" data-date="${r.u.to}" ${r.n ? "" : "disabled"} aria-label="${name(r.u)}, ${r.n} ${plural(r.n, "trening", "treningi", "treningów")}"><span>${name(r.u)}</span><span class="cm-b"><span style="width:${r.n / mx * 100}%"><i style="flex:1;background:var(--acc)"></i></span></span><b>${r.n}</b></button>`).join("")}</div>`;
 }
 function renderCoverage(){
   const c = coverageData(), w = c.w, r = covRange(), n = covCount(c.done), rec = w.R.a ? histRecords() : [];
-  const top = Math.max(1, ...c.P.flatMap(p => p.per));
-  const tone = (k, u) => { if (w.R.a) return k ? Math.max(.2, k / top) : 0; const q = k / (w.R.m ? u.days / 7 : 1); return !k ? 0 : q >= 1.75 ? 1 : q >= .75 ? .55 : .3; };
-  const patRow = (p, i) => `<button class="area pat-r${w.R.m ? " yr" : ""}" data-act="pat" data-i="${i}"><span class="a-n">${p.n}</span><span class="p-wk" aria-hidden="true">${p.per.map((k, j) => { const o = tone(k, c.units[j]); return `<i>${o ? `<em style="background:${MOD_COLORS[p.m]};opacity:${o}"></em>` : ""}</i>`; }).join("")}</span><span class="p-cnt">${p.c}</span></button>`;
   return `<section class="screen tabbed"><header class="head home-head cov-nav"><h1 class="title cov-t${covLabel(w).length > 15 ? " long" : ""}">${esc(covLabel(w))}</h1>${w.R.a ? "" : `<span class="wk-arrows"><button data-act="cov-go" data-d="-1" aria-label="Wcześniej" ${w.prev ? "" : "disabled"}>${BACK}</button><button data-act="cov-go" data-d="1" aria-label="Później" ${w.next ? "" : "disabled"}><span style="display:inline-flex;transform:scaleX(-1)">${BACK}</span></button></span>`}</header>
     <div class="rng" role="group" aria-label="Zakres">${Object.entries(COV).map(([k, v]) => `<button class="${k === r ? "on" : ""}" data-act="cov-r" data-r="${k}" aria-pressed="${k === r}">${v.label}</button>`).join("")}</div>
     <section class="sec"><div class="card sb"><div class="sb-n"><b>${n}</b><span>${plural(n, "trening", "treningi", "treningów")}</span></div>
       ${w.R.m ? covMonths(c) : covWeeks(c)}
-      ${c.tot ? `<div class="legend sb-mod">${[["W", "Weightlifting"], ["G", "Gymnastics"], ["M", "Monostructural"]].map(([k, nm]) => `<span><i style="background:${MOD_COLORS[k]}"></i><em>${nm}</em><b>${c.pct(k)}%</b></span>`).join("")}</div>` : ""}
       </div></section>
     ${rec.length ? `<section class="sec"><h2 class="sec-h">Rekordy z BTWB</h2><div class="card">${rec.map(x => `<button class="row" data-act="done-det" data-id="${x.id}"><span class="main"><span class="name">${x.n}</span><span class="sub">${histDate(x.date)}</span></span><b class="cm-k">${plKg(x.kg)} kg × ${x.reps}</b>${CHEV}</button>`).join("")}</div></section>` : ""}
-    <section class="sec"><h2 class="sec-h">Wzorce ruchu</h2><div class="card areas">${c.P.map(patRow).join("")}</div>
-      <p class="note">${w.R.a ? "Kratka to rok." : `Kratka to ${w.R.m ? "miesiąc" : "tydzień"}, pełna przy 2 treningach w tygodniu.`}</p></section>
   </section>`;
 }
 const fold = (id, t, sub, body) => `<details class="fold" data-fold="${id}" ${(S.folds || {})[id] ? "open" : ""}><summary><span><b>${t}</b><small>${sub}</small></span>${CHEV}</summary><div class="fold-b">${body}</div></details>`;

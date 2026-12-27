@@ -894,3 +894,11 @@ html.skin2 .pf,html.skin2 .pf input,html.skin2 select.pf{border-radius:0}
 .w-back{z-index:-1}
 .w-front{z-index:16}
 html.winter-on body{background:transparent}
+
+/* Tests in an area: name and last result, under them the previous one. */
+.as-t{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;padding:12px 0}
+.as-t+.as-t{border-top:1px solid var(--line)}
+.as-t span{font-size:16px;color:var(--ink)}
+.as-t b{font:700 26px/1 "Barlow Condensed",Barlow,sans-serif;text-align:right;white-space:nowrap}
+.as-t small{font-size:14px;color:var(--muted)}
+.as-t small:last-child{text-align:right}

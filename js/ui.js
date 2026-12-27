@@ -72,7 +72,6 @@ const chg = it.ex !== it.planEx || it.load !== it.planLoad || it.reps !== it.pla
   if (sh.type === "how") return howSheetHtml(sh.ex, sh.dose);
   if (sh.type === "move") return moveSheetHtml(sh.date);
   if (sh.type === "scale") return scaleSheetHtml();
-  if (sh.type === "pat") return patSheetHtml(+sh.i);
   if (sh.type === "day-menu") return changeSheetHtml(sh.date);
   if (sh.type === "confirm"){
     return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(sh.title)}">${SHEET_X}
@@ -334,7 +333,6 @@ document.addEventListener("click", e => {
     case "cov-r": { const w = covWindow(), z = w.to; S.covR = b.dataset.r; S.covEnd = w.next ? z : null; render(); break; }
     case "cov-go": { const w = covWindow(), i = Number(b.dataset.d); if (i < 0 && w.prev) S.covEnd = w.prev; else if (i > 0) S.covEnd = w.next; render(); break; }
     case "cov-month": S.covR = covRange() === "all" ? "y" : "6"; S.covEnd = b.dataset.date < today() ? b.dataset.date : null; render(); window.scrollTo(0, 0); break;
-    case "pat": S.sheet = {type:"pat", i:b.dataset.i}; renderSheet(); break;
     case "home": go("home"); break;
     case "open": S.kind = b.dataset.kind; go("prep"); break;
     case "detail": try { localStorage.setItem("trening:seen-review", b.dataset.id); } catch(e2){} S.detail = {id:b.dataset.id}; go("detail"); break;
