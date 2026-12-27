@@ -53,9 +53,11 @@ const badge = (g, size, dim) => { const sq = skinOf() === "2";
    100 points = stronger than 90% of the men of 40–49 in his weight class who log their training; the median man has about 75. Points grow in step with the weight, so every added kilo shows.
    Top-10% results (1RM, kg) for the 83–93 kg class: FitnessVolt Strength Standards API, self-reported gym population, June 2026; another weight class is asked for live (world.js).
    Barbell row: from the Pendlay row median, scaled like the other lifts. Row 2000 m: 6:48, the 90th percentile of the Concept2 ranking for men 40–49, compared in watts (speed cubed).
+   Push-up: US Navy Guide 5A (public document), men 45–49: 21, 32, 52 and 63 reps are the 10th, 25th, 75th and 90th percentile. 22 points plus 1.24 a rep puts them where the lifts have them.
    Pull-up: the data is total load (body plus added weight). One strict rep is worth 40 points and each next one 3.6, which puts the percentiles at the same points as for the
-   barbell lifts (10 reps = median, 18 = top 10%); counting reps from zero would punish the first pull-up. */
-const TOP = {"bb-back-squat":177, "bb-front-squat":130, "bb-dl":203, "power-clean":97, "hang-power-clean":97, "bb-strict-press":79, "bb-push-press":101, "bb-row":109, pullup:18, "row-2k":408};
+   barbell lifts (10 reps = median, 18 = top 10%); counting reps from zero would punish the first pull-up.
+   The US Marine Corps gives men of 46–50 its full score for 19, which agrees. */
+const TOP = {"bb-back-squat":177, "bb-front-squat":130, "bb-dl":203, "power-clean":97, "hang-power-clean":97, "bb-strict-press":79, "bb-push-press":101, "bb-row":109, pullup:18, pushup:63, "row-2k":408};
 const KGS0 = {bw:0, kb4:4, kb8:8, kb16:16, kb20:20, db15x2:30, db225x2:45};
 const KGS = new Proxy(KGS0, {get:(t, k) => k in t ? t[k] : LOADS[k] && LOADS[k].bb ? LOADS[k].bb : undefined});
 // Max of a set: the weight for a single, Epley up to 10 reps, nothing added for reps in reserve.
@@ -63,9 +65,9 @@ const oneRm = (kg, reps) => reps === 1 ? kg : kg * (1 + Math.min(10, reps) / 30)
 const topKg = ex => World.top10(ex) || TOP[ex];
 const ptsKg = (ex, kg, reps) => oneRm(kg, reps) / topKg(ex) * 100;
 const ptsRow = sec => Math.pow(TOP["row-2k"] / sec, 3) * 100;
-function ptsOf(it){ if (!TOP[it.ex]) return null; if (it.ex === "pullup") return it.reps ? 36.4 + it.reps * 3.6 : 0; const kg = KGS[it.load]; return kg ? ptsKg(it.ex, kg, it.reps) : null; }
+function ptsOf(it){ if (!TOP[it.ex]) return null; if (it.ex === "pullup") return it.reps ? 36.4 + it.reps * 3.6 : 0; if (it.ex === "pushup") return it.reps ? 22 + it.reps * 1.24 : 0; const kg = KGS[it.load]; return kg ? ptsKg(it.ex, kg, it.reps) : null; }
 /* Overall = the mean of five areas, each its best exercise. Two squats do not count twice and one new, weak lift never pulls the total down. */
-const AREAS = [{id:"squat", name:"Squat", ex:["bb-back-squat", "bb-front-squat"]}, {id:"hinge", name:"Hinge", ex:["bb-dl", "power-clean", "hang-power-clean"]}, {id:"press", name:"Press", ex:["bb-strict-press", "bb-push-press"]},
+const AREAS = [{id:"squat", name:"Squat", ex:["bb-back-squat", "bb-front-squat"]}, {id:"hinge", name:"Hinge", ex:["bb-dl", "power-clean", "hang-power-clean"]}, {id:"press", name:"Press", ex:["bb-strict-press", "bb-push-press", "pushup"]},
   {id:"pull", name:"Pull", ex:["pullup", "bb-row"]}, {id:"engine", name:"Engine", ex:["row-2k"]}];
 const ddmm = d => { const x = parseYmd(d); return x.getDate() + "." + (x.getMonth() + 1); };
 const exLabel = id => { const ex = exOf(id); return ex.name + (ex.tag ? " (" + ex.tag + ")" : ""); };
@@ -272,7 +274,7 @@ const peakOf = id => { const a = seriesOf(id); return {now:topOf(a.filter(r => d
 // What the next animal takes, as a set of 5 (the way he trains), a time or reps.
 function nextText(ex, lv){
   const n = nextGroup(groupOf(lv)); if (!n) return ""; const q = n.min / 100;
-  const t = ex === "row-2k" ? fmtTime(Math.floor(TOP["row-2k"] / Math.cbrt(q))) : ex === "pullup" ? Math.max(1, Math.ceil((n.min - 36.4) / 3.6)) + " reps" : plKg(BB_LOADS.map(l => LOADS[l].bb).find(k => ptsKg(ex, k, 5) >= n.min) || Math.ceil(q * topKg(ex) / (1 + 5 / 30))) + " kg × 5";
+  const t = ex === "row-2k" ? fmtTime(Math.floor(TOP["row-2k"] / Math.cbrt(q))) : ex === "pullup" ? perfText({ex, reps:Math.max(1, Math.ceil((n.min - 36.4) / 3.6))}) : ex === "pushup" ? Math.ceil((n.min - 22) / 1.24) + " reps" : plKg(BB_LOADS.map(l => LOADS[l].bb).find(k => ptsKg(ex, k, 5) >= n.min) || Math.ceil(q * topKg(ex) / (1 + 5 / 30))) + " kg × 5";
   return `<p class="ex-nx">${badge(n, 28)}<span>${n.name}</span><b>${t}</b></p>`;
 }
 const exHead = (ex, v) => { if (v == null) return ""; const lv = toLv(v), g = groupOf(lv); return `<div class="ex-pt">${badge(g, 48)}<b>${lv}</b>${nextText(ex, lv)}</div>`; };
@@ -296,7 +298,7 @@ function resultsHtml(rows, open){
 function renderTestHistory(t){
   const a = testResults(t).filter(x => x.show).reverse(), is2k = t.n === "Row 2000 m", s = is2k ? seriesRow() : [], now = topOf(s.filter(r => daysApart(r.d, today()) <= FRESH_DAYS)) || s[s.length - 1];
   const mine = new Set(a.map(r => r.date)), old = s.filter(r => !mine.has(r.d)).reverse();
-  return `<section class="screen">${topBar("", `data-act="go" data-v="${S.exFrom || "home"}"`)}<header class="head"><div><h1 class="title">${esc(t.n)}</h1></div></header>${is2k && now ? exHead("row-2k", now.p) + lineHtml(s) : ""}
+  return `<section class="screen">${topBar("", `data-act="go" data-v="${S.exFrom || "home"}"`)}<header class="head"><div><h1 class="title">${esc(t.n)}</h1></div></header>${is2k && now ? exHead("row-2k", now.p) + lineHtml(s) + normHtml("row-2k", Math.round(1 / now.v), Math.round(1 / topOf(s).v), topOf(s).d.slice(0, 4)) : ""}
     ${resultsHtml(a.map(r => ({d:r.date, id:r.id, t:r.show})).concat(old.map(r => ({d:r.d, t:r.t}))), !is2k)}</section>`;
 }
 function renderExHistory(){
@@ -308,7 +310,7 @@ function renderExHistory(){
     .filter(r => { const k = r.d + r.t; return !seen.has(k) && seen.add(k); }).sort((x, y) => y.d.localeCompare(x.d));
   return `<section class="screen">${topBar("", `data-act="go" data-v="${S.exFrom || "home"}"`)}
     <header class="head"><div><h1 class="title">${esc(ex.name)}</h1></div></header>${b ? exHead(id, b.v) : ""}
-    ${ex.bb ? lineHtml(seriesOf(id)) : ""}${World.lifts[id] ? worldHtml(id) : ""}${resultsHtml(rows, !ex.bb)}</section>`;
+    ${ex.bb ? lineHtml(seriesOf(id)) : ""}${World.lifts[id] ? worldHtml(id) : id === "pullup" ? pullHtml(b ? b.it.reps : null) : NORMS[id] && b && b.v ? normHtml(id, b.it.reps) : ""}${resultsHtml(rows, !ex.bb && !NORMS[id])}</section>`;
 }
 // Benchmark value of a session's score: bigger is better, or smaller for times.
 function benchVal(x){

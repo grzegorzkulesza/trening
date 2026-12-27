@@ -42,17 +42,40 @@ const World = {
 // Percent → place on the bell curve, by bisection of the normal distribution.
 const phi = z => { const t = 1 / (1 + .2316419 * Math.abs(z)), d = .3989423 * Math.exp(-z * z / 2), q = d * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - q : q; };
 const zOf = p => { p = Math.max(.5, Math.min(99.5, p)); let a = -3, b = 3; for (let i = 0; i < 40; i++){ const m = (a + b) / 2; if (phi(m) * 100 < p) a = m; else b = m; } return (a + b) / 2; };
+// One curve for every exercise: now, the old peak, and what each percentile takes.
+const wX = z => 171 + z * 66, wY = z => 124 - 108 * Math.exp(-z * z / 2);
+function curveSvg(label, d){
+  const line = (a, b) => [...Array(61)].map((_, i) => { const z = a + (b - a) * i / 60; return wX(z).toFixed(1) + "," + wY(z).toFixed(1); }).join(" "), base = `<polyline points="${line(-2.58, 2.58)}" fill="none" style="stroke:var(--muted)" stroke-width="2"/><line x1="0" y1="124" x2="342" y2="124" style="stroke:var(--line)"/>`;
+  if (!d) return `<svg viewBox="0 0 342 168" role="img" aria-label="${label}">${base}</svg>`;
+  const z = Math.max(-2.4, Math.min(2.4, d.z)), x = wX(z).toFixed(1), y = wY(z), next = d.t.find(q => zOf(q[0]) > z), left = z > -1.8;
+  return `<svg viewBox="0 0 342 168" role="img" aria-label="${label}"><polygon points="${wX(-2.58).toFixed(1)},124 ${line(-2.58, z)} ${x},124" style="fill:var(--acc)" opacity=".35"/>${base}
+    ${d.t.map(([p, t]) => { const q = zOf(p), X = wX(q).toFixed(1); return `<line x1="${X}" y1="${wY(q).toFixed(1)}" x2="${X}" y2="130" style="stroke:var(--rule)" stroke-dasharray="3 3"/><text x="${X}" y="146" text-anchor="middle" class="wd-p">${p}%</text><text x="${X}" y="164" text-anchor="middle" class="wd-k${next && next[0] === p ? " on" : ""}">${t}</text>`; }).join("")}<text x="342" y="164" text-anchor="end">${d.unit}</text>
+    ${d.old && d.old.z > z ? `<circle cx="${wX(d.old.z).toFixed(1)}" cy="${wY(d.old.z).toFixed(1)}" r="6" style="fill:var(--bg);stroke:var(--ink)" stroke-width="2"/><text x="${(wX(d.old.z) - 12).toFixed(1)}" y="${(wY(d.old.z) - 4).toFixed(1)}" text-anchor="end" class="wd-o">${d.old.t}</text>` : ""}
+    <line x1="${x}" y1="${y.toFixed(1)}" x2="${x}" y2="124" style="stroke:var(--acc)" stroke-width="2"/><circle cx="${x}" cy="${y.toFixed(1)}" r="7" style="fill:var(--acc)"/><text x="${(wX(z) + (left ? -13 : 0)).toFixed(1)}" y="${(y - (left ? 4 : 16)).toFixed(1)}" text-anchor="${left ? "end" : "middle"}" class="wd-now">${d.now}</text></svg>`;
+}
+const worldBox = (id, svg, line, src, cls = "") => `<section class="sec wd${cls}" id="world" data-ex="${id}"><h2 class="sec-h">Świat</h2><div class="wd-c">${svg}${line ? `<p>${line}</p>` : ""}</div>${src}</section>`;
+/* US Navy Physical Readiness Test, Guide 5A, men 45–49 (a public US government document): the lowest pass is the 10th percentile, Good starts at the 25th, Excellent at the 75th, Outstanding at the 90th. */
+const NORMS = {pushup:{unit:"reps", hi:true, p:[[10, 21], [25, 32], [75, 52], [90, 63]], f:String}, "row-2k":{unit:"", hi:false, p:[[10, 590], [25, 560], [75, 500], [90, 470]], f:s => fmtTime(s)}};
+const NAVY = `<p class="note src"><a href="https://www.mynavyhr.navy.mil/Portals/55/Support/Culture%20Resilience/Physical/Guide-5A%20Physical%20Readiness%20Test.pdf" target="_blank" rel="noopener">US Navy, mężczyźni 45–49</a></p>`;
+// Between the published points the place on the curve is read on a straight line; outside them the line goes on, and the label only says "under 10%" or "over 90%".
+function normHtml(id, now, top, yr){
+  const n = NORMS[id], q = n.p.map(([p, v]) => [zOf(p), n.hi ? v : -v]), z = v0 => { const v = n.hi ? v0 : -v0; let i = q.findIndex(a => v < a[1]); i = i < 0 ? q.length - 1 : Math.max(1, i); const [a, b] = [q[i - 1], q[i]]; return a[0] + (v - a[1]) / (b[1] - a[1]) * (b[0] - a[0]); };
+  const t = v => { const s = z(v); return s < zOf(10) ? "<10%" : s > zOf(90) ? ">90%" : Math.round(phi(s) * 100) + "%"; }, zz = z(now);
+  return worldBox(id, curveSvg("Lepszy niż " + t(now) + " mężczyzn 45–49 z US Navy", {z:zz, now:t(now), t:n.p.map(([p, v]) => [p, n.f(v)]), unit:n.unit, old:top && top !== now ? {z:Math.min(2.4, z(top)), t:yr + ", " + t(top)} : null}), "", NAVY);
+}
+/* No percentiles by age exist for strict pull-ups, so this is a scale of pass marks for men of 46–50.
+   Polish Army, Dz.U. 2024 poz. 396, table 3: 1 rep = 15,4 points, 9 needed. US Marines, MCO 6100.13A, table 2-2: 4 reps pass, 19 score 100. */
+const PULL = [[1, "Wojsko Polskie", "zalicza"], [4, "Marines", "zalicza"], [19, "Marines", "maksimum"]];
+function pullHtml(now){
+  const X = r => (6 + Math.min(20, r) * 16.5).toFixed(1), has = now != null, next = PULL.find(p => p[0] > (now || 0));
+  const lab = ([r, who, what], i) => { const up = i === 0, a = i === 2 ? "end" : "start", x = i === 2 ? 342 : X(r), y = up ? 132 : 82; return `<line x1="${X(r)}" y1="52" x2="${X(r)}" y2="${y - 15}" style="stroke:var(--rule)" stroke-dasharray="3 3"/><text x="${x}" y="${y}" text-anchor="${a}" class="wd-k${next && next[0] === r ? " on" : ""}">${r}</text><text x="${i === 2 ? 320 : +x + 14}" y="${y}" text-anchor="${a}">${who}, ${what}</text>`; };
+  const svg = `<svg viewBox="0 0 342 140" role="img" aria-label="${has ? "Twój wynik: " + now + " reps. " : ""}${PULL.map(p => p[1] + " " + p[2] + ": " + p[0]).join(", ")}"><line x1="6" y1="46" x2="336" y2="46" style="stroke:var(--line)" stroke-width="8"/>${has ? `<line x1="6" y1="46" x2="${X(now)}" y2="46" style="stroke:var(--acc)" stroke-width="8"/>` : ""}${PULL.map(lab).join("")}${PULL.map(p => `<circle cx="${X(p[0])}" cy="46" r="5" style="fill:var(--bg);stroke:var(--ink)" stroke-width="2"/>`).join("")}${has ? `<circle cx="${X(now)}" cy="46" r="8" style="fill:var(--acc)"/><text x="${X(now)}" y="26" text-anchor="${now < 1 ? "start" : "middle"}" class="wd-now">${now}</text>` : ""}</svg>`;
+  return worldBox("pullup", svg, "", `<p class="note src"><a href="https://www.dziennikustaw.gov.pl/D2024000039601.pdf" target="_blank" rel="noopener">Dz.U. 2024/396</a>, <a href="https://www.fitness.marines.mil/Portals/211/Docs/PFT_CFT/PFT_CFT%20Standards/Table%202-2%20Hybrid%20Pull-up%20Push-up%20Test%20Scoring%20Tables.pdf" target="_blank" rel="noopener">US Marines</a>, mężczyźni <span style="white-space:nowrap">46–50</span></p>`);
+}
 function worldHtml(id){
   const {now, top} = peakOf(id); if (!now) return "";
-  const box = (svg, line, cls = "") => `<section class="sec wd${cls}" id="world" data-ex="${id}"><h2 class="sec-h">Świat</h2><div class="wd-c">${svg}${line ? `<p>${line}</p>` : ""}</div>${srcLink()}</section>`;
-  const X = z => 171 + z * 66, Y = z => 124 - 108 * Math.exp(-z * z / 2), line = (a, b) => [...Array(61)].map((_, i) => { const z = a + (b - a) * i / 60; return X(z).toFixed(1) + "," + Y(z).toFixed(1); }).join(" ");
-  const curve = (under, over, label) => `<svg viewBox="0 0 342 168" role="img" aria-label="${label}">${under}<polyline points="${line(-2.58, 2.58)}" fill="none" style="stroke:var(--muted)" stroke-width="2"/><line x1="0" y1="124" x2="342" y2="124" style="stroke:var(--line)"/>${over}</svg>`;
-  if (!lastWeight()) return box(curve("", "", "Brak wagi"), `<button class="lnk" data-act="go" data-v="settings">Wpisz wagę</button>, żeby się porównać`, " wd-load");
+  if (!lastWeight()) return worldBox(id, curveSvg("Brak wagi"), `<button class="lnk" data-act="go" data-v="settings">Wpisz wagę</button>, żeby się porównać`, srcLink(), " wd-load");
   const w = World.get(id, now, top);
-  if (!w) return World.fail[id] ? box(curve("", "", "Brak danych"), `Brak połączenia. <button class="lnk" data-act="world-retry" data-ex="${id}">Spróbuj ponownie</button>`, " wd-load") : box(curve("", "", "Pobieram dane"), "", " wd-load");
-  const z = zOf(w.now), x = X(z).toFixed(1), nx = w.s.t.find(q => q[0] > w.now), old = w.top != null && w.top > w.now ? zOf(w.top) : null, yr = top.d.slice(0, 4);
-  return box(curve(`<polygon points="${X(-2.58).toFixed(1)},124 ${line(-2.58, z)} ${x},124" style="fill:var(--acc)" opacity=".35"/>`, `
-      ${w.s.t.map(([p, kg]) => { const q = X(zOf(p)), on = nx && nx[0] === p; return `<line x1="${q.toFixed(1)}" y1="${Y(zOf(p)).toFixed(1)}" x2="${q.toFixed(1)}" y2="130" style="stroke:var(--rule)" stroke-dasharray="3 3"/><text x="${q.toFixed(1)}" y="146" text-anchor="middle" class="wd-p">${p}%</text><text x="${q.toFixed(1)}" y="164" text-anchor="middle" class="wd-k${on ? " on" : ""}">${kg}</text>`; }).join("")}<text x="342" y="164" text-anchor="end">kg × 1</text>
-      ${old != null ? `<circle cx="${X(old).toFixed(1)}" cy="${Y(old).toFixed(1)}" r="6" style="fill:var(--bg);stroke:var(--ink)" stroke-width="2"/><text x="${(X(old) - 12).toFixed(1)}" y="${(Y(old) - 4).toFixed(1)}" text-anchor="end" class="wd-o">${yr}, ${Math.round(w.top)}%</text>` : ""}
-      <line x1="${x}" y1="${Y(z).toFixed(1)}" x2="${x}" y2="124" style="stroke:var(--acc)" stroke-width="2"/><circle cx="${x}" cy="${Y(z).toFixed(1)}" r="7" style="fill:var(--acc)"/><text x="${(X(z) - 13).toFixed(1)}" y="${(Y(z) - 4).toFixed(1)}" text-anchor="end" class="wd-now">${Math.round(w.now)}%</text>`, `Dziś lepszy niż ${Math.round(w.now)}%${old != null ? ", w " + yr + " roku " + Math.round(w.top) + "%" : ""}. Progi: ${w.s.t.map(q => q[0] + "% od " + q[1] + " kg").join(", ")}`), "");
+  if (!w) return World.fail[id] ? worldBox(id, curveSvg("Brak danych"), `Brak połączenia. <button class="lnk" data-act="world-retry" data-ex="${id}">Spróbuj ponownie</button>`, srcLink(), " wd-load") : worldBox(id, curveSvg("Pobieram dane"), "", srcLink(), " wd-load");
+  return worldBox(id, curveSvg(`Dziś lepszy niż ${Math.round(w.now)}% mężczyzn w tym wieku i wadze. Progi: ${w.s.t.map(q => q[0] + "% od " + q[1] + " kg").join(", ")}`, {z:zOf(w.now), now:Math.round(w.now) + "%", t:w.s.t, unit:"kg × 1", old:w.top != null && w.top > w.now ? {z:zOf(w.top), t:top.d.slice(0, 4) + ", " + Math.round(w.top) + "%"} : null}), "", srcLink());
 }
