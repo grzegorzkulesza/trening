@@ -381,7 +381,6 @@ document.addEventListener("click", e => {
     case "swap": S.sheet = {type:"swap", key:S.sheet.key, date:S.sheet.date}; renderSheet(); break;
     case "fedit": S.sheet = {type:"edit", key:b.dataset.key, date:b.dataset.date}; renderSheet(); break;
     case "f-reset": { const o = (S.profile.over || {})[S.sheet.date]; if (o){ delete o[S.sheet.key]; if (!Object.keys(o).length) delete S.profile.over[S.sheet.date]; commitProfile(); } renderSheet(); render(); break; }
-    case "ex-tab": S.exTab = b.dataset.v; render(); break;
     case "ex-hist": S.exView = b.dataset.ex; S.exFrom = S.view; S.sheet = null; renderSheet(); go("ex"); break;
     case "sc-mode": { const sc = s.score || (s.score = {}); sc.mode = b.dataset.v; commitSession(s, true); render(); setTimeout(() => tapPop("sc-mode", b.dataset.v), 0); break; }
     case "rx": { setTimeout(() => tapPop("rx", b.dataset.v), 0); s.rx = b.dataset.v === "1"; if (s.rx){ s.items.forEach(it => { Object.assign(it, {ex:it.planEx, load:it.planLoad, reps:it.planReps, swap:null}); if (it.planSets){ it.sets = it.planSets.slice(); it.setReps = null; } }); s.pfmt = {}; } commitSession(s, true); render(); break; }
@@ -439,7 +438,7 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("change", e => {
   const t = e.target;
-  if (t.id === "weight" || t.id === "world"){ if (t.id === "weight" ? setWeight(t.value) : setWorld(t.dataset.key, t.value)) commitProfile(); render(); return; }
+  if (t.id === "weight"){ if (setWeight(t.value)) commitProfile(); render(); return; }
   // Typed value in the edit sheet (reps, metres, seconds); per-side exercises are typed per side.
   if (t.dataset.sh === "reps" && S.sheet){ const s = S.sheet.date ? futureSession(S.sheet.date) : current(), it = s && s.items.find(i => i.key === S.sheet.key); if (!it) return;
     const ex = exOf(it.ex), n = parseInt(t.value, 10);

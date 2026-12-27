@@ -332,32 +332,9 @@ function peakHtml({now, top}){
   return `<section class="sec pk"><b class="pk-n">${at ? "Szczyt" : pct + "% szczytu"}</b><span class="a-bar"><i style="width:${Math.min(100, pct)}%;background:var(--acc)"></i></span>
     <p><span>${esc(now.t)}<small>${day(now.d)}</small></span>${at ? "" : `<span>${esc(top.t)}<small>${day(top.d)}</small></span>`}</p></section>`;
 }
-// Their pages are linked, never copied: their terms allow links and nothing more.
-const SL = {"bb-dl":"deadlift", "bb-back-squat":"squat", "bb-front-squat":"front-squat", "bb-push-press":"push-press", "bb-strict-press":"shoulder-press", "bb-row":"bent-over-row", "power-clean":"power-clean", pushup:"push-ups", pullup:"pull-ups"};
-const worldOf = key => key === "t:Row 2000 m" ? {url:"https://rowinglevel.com/rowing-times/2000m-times", site:"Rowing Level"} : SL[key] ? {url:"https://strengthlevel.com/strength-standards/" + SL[key] + "/kg", site:"Strength Level"} : null;
-// "Me / World": the percentage is his own note, typed in after checking it there; the curve is the plain normal distribution.
-const worldLog = key => ((S.profile.world || {})[key] || []);
-function setWorld(key, txt){
-  const p = Math.round(parseFloat(String(txt).replace(",", ".")) * 10) / 10, a = worldLog(key), l = a[a.length - 1]; if (!(p > 0 && p < 100)) return false; if (l && l.p === p) return true;
-  S.profile.world = {...(S.profile.world || {}), [key]:a.filter(w => w.d !== today()).concat({d:today(), p})}; return true;
-}
-// Percent → place on the curve, by bisection of the normal distribution.
-const phi = z => { const t = 1 / (1 + .2316419 * Math.abs(z)), d = .3989423 * Math.exp(-z * z / 2), q = d * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - q : q; };
-const zOf = p => { let a = -3, b = 3; for (let i = 0; i < 40; i++){ const m = (a + b) / 2; if (phi(m) * 100 < p) a = m; else b = m; } return (a + b) / 2; };
-function worldHtml(key){
-  const w = worldOf(key), a = worldLog(key), l = a[a.length - 1], prev = a[a.length - 2], X = z => 171 + z * 56, Y = z => 128 - 108 * Math.exp(-z * z / 2);
-  const line = (from, to) => [...Array(61)].map((_, i) => { const z = from + (to - from) * i / 60; return X(z).toFixed(1) + "," + Y(z).toFixed(1); }).join(" "), z = l ? zOf(l.p) : 0;
-  const pct = n => String(n).replace(".", ",");
-  return `<section class="sec wd"><svg viewBox="0 0 342 130" role="img" aria-label="${l ? "Lepszy niż " + pct(l.p) + "% ćwiczących" : "Brak wpisu"}">${l ? `<polygon points="${X(-3)},128 ${line(-3, z)} ${X(z).toFixed(1)},128" style="fill:var(--acc)" opacity=".35"/>` : ""}<polyline points="${line(-3, 3)}" fill="none" style="stroke:var(--muted)" stroke-width="2"/><line x1="0" y1="128" x2="342" y2="128" style="stroke:var(--line)"/>
-      ${prev ? `<circle cx="${X(zOf(prev.p)).toFixed(1)}" cy="${Y(zOf(prev.p)).toFixed(1)}" r="5" fill="none" style="stroke:var(--muted)" stroke-width="2"/>` : ""}${l ? `<line x1="${X(z).toFixed(1)}" y1="${Y(z).toFixed(1)}" x2="${X(z).toFixed(1)}" y2="128" style="stroke:var(--acc)" stroke-width="2"/><circle cx="${X(z).toFixed(1)}" cy="${Y(z).toFixed(1)}" r="7" style="fill:var(--acc)"/>` : ""}</svg>
-    <label class="wt"><span>Lepszy niż</span><input id="world" data-key="${esc(key)}" inputmode="decimal" autocomplete="off" placeholder="–" aria-label="Lepszy niż ile procent ćwiczących" value="${l ? pct(l.p) : ""}"><span>%</span>${l ? `<small>${prev ? pct(prev.p) + "% → " + pct(l.p) + "%<br>" : ""}${ddmm(l.d)}</small>` : ""}</label>
-    <a class="btn outline" href="${w.url}" target="_blank" rel="noopener">Sprawdź na ${w.site}</a></section>`;
-}
-// Tabs only where there is something to compare with.
-const meWorld = (key, me) => !worldOf(key) ? me : `<div class="rng" role="group" aria-label="Porównanie">${[["me", "Ja"], ["world", "Świat"]].map(([k, n]) => `<button class="${(S.exTab || "me") === k ? "on" : ""}" data-act="ex-tab" data-v="${k}" aria-pressed="${(S.exTab || "me") === k}">${n}</button>`).join("")}</div>${S.exTab === "world" ? worldHtml(key) : me}`;
 function renderTestHistory(t){
   const a = testResults(t).filter(x => x.show).reverse(), is2k = t.n === "Row 2000 m";
-  return `<section class="screen">${topBar("", `data-act="go" data-v="${S.exFrom || "home"}"`)}<header class="head"><div><h1 class="title">${esc(t.n)}</h1></div></header>${is2k ? meWorld(S.exView, peakHtml(peakRow())) : ""}
+  return `<section class="screen">${topBar("", `data-act="go" data-v="${S.exFrom || "home"}"`)}<header class="head"><div><h1 class="title">${esc(t.n)}</h1></div></header>${is2k ? peakHtml(peakRow()) : ""}
     <section class="sec"><div class="card">${a.map(r => `<div class="row"><span class="main"><span class="name">${esc(r.show)}</span></span><span class="s">${ddmm(r.date)}</span></div>`).join("")}</div></section></section>`;
 }
 function renderExHistory(){
@@ -372,7 +349,7 @@ function renderExHistory(){
   const list = rows.map(r => `<div class="row"><span class="main"><span class="name">${esc(r.t)}</span></span><span class="s">${ddmm(r.date)}</span></div>`).join("") + histExHtml(all, ex.name);
   return `<section class="screen">${topBar("", `data-act="go" data-v="${S.exFrom || "home"}"`)}
     <header class="head"><div><h1 class="title">${esc(ex.name)}</h1>${top && !pk && rows.length + all.length > 1 ? `<p class="goal"><small>Najlepiej</small><b>${esc(top.t)}</b><small>${top.d}</small></p>` : ""}</div></header>
-    ${meWorld(id, pk + trendHtml(rows.filter(r => r.sc).reverse(), ex.name))}
+    ${pk}${trendHtml(rows.filter(r => r.sc).reverse(), ex.name)}
     <section class="sec"><div class="card">${list || `<div class="row"><span class="main"><span class="sub">Jeszcze nie robione.</span></span></div>`}</div></section></section>`;
 }
 // The line of one exercise on its own scale, with the first and the last result written at its ends. Real time on the x axis.
