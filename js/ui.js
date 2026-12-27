@@ -321,7 +321,7 @@ document.addEventListener("click", e => {
   const act = b.dataset.act, s = S.sheet && S.sheet.date ? futureSession(S.sheet.date) : current();
   const editIt = () => s.items.find(i => i.key === S.sheet?.key);
   switch (act){
-    case "go": { const back = S.view === "donedet" && b.dataset.v === "coverage"; if (b.dataset.v === "coverage" && !back) S.covEnd = null; go(b.dataset.v); if (back) window.scrollTo(0, S.covY || 0); break; }
+    case "go": { const back = S.view === "donedet" && b.dataset.v === "coverage"; if (b.dataset.v === "coverage" && !back) S.hMon = null, S.hYears = false; go(b.dataset.v); if (back) window.scrollTo(0, S.covY || 0); break; }
     case "cat": S.cat = b.dataset.c; S.catGroup = null; go("cat"); break;
     case "area": S.sheet = {type:"area", c:b.dataset.c}; renderSheet(); break;
     case "how": S.sheet = {type:"how", ex:b.dataset.ex, dose:b.dataset.dose}; renderSheet(); break;
@@ -330,9 +330,8 @@ document.addEventListener("click", e => {
     case "noeq-menu": S.sheet = null; renderSheet(); setNoEq(b.dataset.date, !noEqOn(b.dataset.date)); break;
     case "move-to": S.sheet = null; renderSheet(); moveDay(b.dataset.from, b.dataset.to); break;
     case "scale": S.sheet = {type:"scale"}; renderSheet(); break;
-    case "cov-r": { const w = covWindow(), z = w.to; S.covR = b.dataset.r; S.covEnd = w.next ? z : null; render(); break; }
-    case "cov-go": { const w = covWindow(), i = Number(b.dataset.d); if (i < 0 && w.prev) S.covEnd = w.prev; else if (i > 0) S.covEnd = w.next; render(); break; }
-    case "cov-month": S.covR = covRange() === "all" ? "y" : "6"; S.covEnd = b.dataset.date < today() ? b.dataset.date : null; render(); window.scrollTo(0, 0); break;
+    case "h-go": S.hMon = b.dataset.m; S.hYears = false; render(); window.scrollTo(0, 0); break;
+    case "h-years": S.hYears = true; render(); window.scrollTo(0, 0); break;
     case "home": go("home"); break;
     case "open": S.kind = b.dataset.kind; go("prep"); break;
     case "detail": try { localStorage.setItem("trening:seen-review", b.dataset.id); } catch(e2){} S.detail = {id:b.dataset.id}; go("detail"); break;

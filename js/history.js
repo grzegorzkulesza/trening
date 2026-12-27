@@ -66,7 +66,6 @@ function histSessions(){
   return histDays = Object.entries(by).map(([d, posts]) => { const mix = {W:0, G:0, M:0}; posts.forEach(x => ["W", "G", "M"].forEach(k => mix[k] += x.mix[k]));
     return {id:"h:" + d, date:d, hist:true, posts, mix, n:posts.length, items:[], pats:new Set(posts.flatMap(x => x.lines.flatMap(l => l.pats))), mono:posts.some(x => x.lines.length && x.lines.every(l => l.mod === "M"))}; });
 }
-const histText = (x, pat) => [...new Set(x.posts.flatMap(q => (pat === "cond" ? q.lines.filter(l => l.mod === "M") : q.lines.filter(l => l.pats.includes(pat))).map(l => l.name[0].toUpperCase() + l.name.slice(1) + (l.kg ? " " + plKg(l.kg) + " kg" : ""))))].slice(0, 4).join(" · ");
 
 // Best single set per lift: heaviest, then most reps.
 const H_LIFTS = [["Deadlift", /^deadlifts?$/], ["Back Squat", /^back squats?$/], ["Front Squat", /^front squats?$/], ["Overhead Squat", /^overhead squats?$/], ["Bench Press", /^bench press(es)?$/], ["Strict Press", /^(shoulder|strict) press(es)?$/], ["Push Press", /^push press(es)?$/], ["Push Jerk", /^push jerks?$/],
@@ -89,7 +88,7 @@ const histExHtml = (rows, name) => rows.slice(0, 60).map(({x, q, l}) => { const 
   return `<button class="row" data-act="done-det" data-id="${x.id}"><span class="main"><span class="name">${esc(l.kg ? plKg(l.kg) + " kg" + (q.sets ? " × " + l.reps : "") : q.p.r || "Zrobione")}</span><span class="sub">${esc(w)}</span></span><span class="s">${histDate(x.date)}</span>${CHEV}</button>`; }).join("");
 function importHist(file){
   const r = new FileReader();
-  r.onload = () => { try { const list = readBtwb(String(r.result)); if (!list.length) throw new Error("plik jest pusty"); saveHist(list); S.notice = "Wczytano " + list.length + " " + plural(list.length, "trening", "treningi", "treningów") + " z BTWB."; S.covR = "all"; S.covEnd = null; go("coverage"); }
+  r.onload = () => { try { const list = readBtwb(String(r.result)); if (!list.length) throw new Error("plik jest pusty"); saveHist(list); S.notice = "Wczytano " + list.length + " " + plural(list.length, "trening", "treningi", "treningów") + " z BTWB."; S.hYears = true; go("coverage"); }
     catch(e){ S.notice = "Nie udało się wczytać: " + e.message; render(); } };
   r.readAsText(file);
 }

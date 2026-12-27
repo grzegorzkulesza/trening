@@ -158,7 +158,6 @@ const LEVEL_CATS = [
   {id:"cond", name:"Conditioning", kind:"cond", src:"szacunek z rankingów Concept2, mężczyźni 40–49", ref:() => ({a:[570, 520, 470, 430, 400].map(t => 2000 / t), f:v => "Row 2000 m " + fmtTime(Math.floor(2000 / v))}), bench:true,
     scoreBench(sec){ return pctFrom(2000 / sec, [570, 520, 470, 430, 400].map(t => 2000 / t)); }}
 ];
-const MOD_COLORS = {W:"#1F4E8C", G:"#E39A3B", M:"#3E9C7F"};
 const ddmm = d => { const x = parseYmd(d); return x.getDate() + "." + (x.getMonth() + 1); };
 const exLabel = id => { const ex = exOf(id); return ex.name + (ex.tag ? " (" + ex.tag + ")" : ""); };
 const resText = it => exLabel(it.ex) + " " + doseText(it.ex, it.load, it.reps).replace(/^.* · /, "").replace(/^(Bodyweight|Feet on box) /, "");
@@ -325,68 +324,60 @@ function renderCat(){
   return `<section class="screen">${head}${hero}<section class="sec"><h2 class="sec-h">Grupy</h2>${groupsCard}</section>${ladder}${results}</section>`;
 }
 const PIN = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>`;
-// Rough minutes of Weightlifting / Gymnastics / Monostructural in one session.
-function sessMix(x){
-  const mins = {W:0, G:0, M:0}; if (x.kind === "mobility") return mins;
-  for (const it of x.items || []){ const ex = exOf(it.ex); if (ex.pattern === "shoulder") continue;
-    if (String(ex.pattern).startsWith("cond")) mins.M += ex.test ? 9 : ex.interval ? it.reps * 2 : ex.m ? it.reps / 250 : ex.cal ? it.reps / 12 : ex.deathby ? 15 : it.reps;
-    else mins[it.load && it.load !== "bw" ? "W" : "G"] += x.rounds || 1; }
-  return mins;
+// Which modalities a workout had: Weightlifting, Gymnastics, Monostructural.
+const MODS = [["W", "Weightlifting"], ["G", "Gymnastics"], ["M", "Monostructural"]];
+function sessMods(x){
+  if (x.hist) return MODS.map(m => m[0]).filter(k => x.mix[k]);
+  const has = {}; for (const it of x.items || []){ const ex = exOf(it.ex); if (ex.pattern === "shoulder") continue; has[String(ex.pattern).startsWith("cond") ? "M" : it.load && it.load !== "bw" ? "W" : "G"] = 1; }
+  return MODS.map(m => m[0]).filter(k => has[k]);
 }
-/* Coverage: 6 or 12 weeks, a calendar year or all years, and arrows back to the first workout. The window is always full:
-   the last step back stops at the first week (month) of training instead of showing empty ones. */
-const COV = {"6":{n:6, label:"6 tyg."}, "12":{n:12, label:"12 tyg."}, y:{n:12, label:"Rok", m:true}, all:{label:"Całość", m:true, a:true}};
-// Everything trained: this app and, before it, BTWB.
+/* Historia: a month of training as a calendar and a list with results; its name opens all the years. */
 const covAll = () => trainedSessions().concat(histSessions());
 // BTWB logs each part of a day as its own entry; here a day of training counts once, like in this app.
-const covCount = xs => new Set(xs.map(x => x.date)).size, covMix = x => x.hist ? x.mix : sessMix(x);
+const covCount = xs => new Set(xs.map(x => x.date)).size;
 const MON3 = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"];
-const covRange = () => COV[S.covR] ? S.covR : "6";
-function covWindow(){
-  const R = COV[covRange()], t = today(), first = covAll().map(x => x.date).sort()[0] || t, y0 = +first.slice(0, 4), yT = +t.slice(0, 4);
-  if (R.a) return {R, units:[...Array(yT - y0 + 1)].map((_, i) => ({from:y0 + i + "-01-01", to:y0 + i + "-12-31"})), from:y0 + "-01-01", to:yT + "-12-31", prev:null, next:null};
-  if (R.m){ const y = Math.max(y0, Math.min(yT, S.covEnd ? +S.covEnd.slice(0, 4) : yT)), units = [];
-    for (let i = 0; i < 12; i++){ const m = y + "-" + String(i + 1).padStart(2, "0"); if (m < first.slice(0, 7) || m > t.slice(0, 7)) continue; const e = new Date(y, i + 1, 0); units.push({from:m + "-01", to:ymd(e)}); }
-    return {R, units, from:units[0].from, to:units[units.length - 1].to, prev:y > y0 ? y - 1 + "-12-31" : null, next:y < yT ? y + 1 + "-12-31" : null}; }
-  // Weeks counted from the first one (0) to the current one (last).
-  const start = mondayOf(first);
-  const unit = i => { const d = new Date(start); d.setDate(d.getDate() + 7 * i); return ymd(d); };
-  const idx = date => { return Math.round((mondayOf(date) - start) / (7 * 86400000)); };
-  const last = idx(t), end = Math.min(last, Math.max(Math.min(R.n - 1, last), S.covEnd ? idx(S.covEnd) : last)), from = Math.max(0, end - R.n + 1);
-  const units = []; for (let i = from; i <= end; i++) units.push({from:unit(i), to:addDays(unit(i + 1), -1)});
-  return {R, units, from:units[0].from, to:units[units.length - 1].to, prev:from > 0 ? unit(Math.max(0, end - R.n)) : null, next:end < last ? unit(Math.min(last, end + R.n)) : null};
-}
-function coverageData(){
-  const w = covWindow(), t = today(), all = covAll(), first = all.map(x => x.date).sort()[0] || t;
-  const daysIn = u => Math.max(1, Math.round((parseYmd(u.to < t ? u.to : t) - parseYmd(u.from > first ? u.from : first)) / 86400000) + 1);
-  const units = w.units.map(u => ({...u, days:daysIn(u)})), days = units.reduce((a, u) => a + u.days, 0);
-  const done = all.filter(x => x.date >= w.from && x.date <= w.to).sort((a, b) => b.date.localeCompare(a.date));
-  return {w, units, days, done, total:covCount(all)};
-}
-const covLabel = w => { const y = d => parseYmd(d).getFullYear(), now = parseYmd(today()).getFullYear(), a = w.from, z = w.to > today() ? today() : w.to;
-  if (w.R.m) return y(a) === y(z) ? String(y(a)) : y(a) + " – " + y(z);
-  return ddmm(a) + (y(a) !== y(z) ? "." + y(a) : "") + " – " + ddmm(z) + (y(z) !== now || y(a) !== y(z) ? "." + y(z) : ""); };
-// Weeks as rows of days; a trained day opens that workout.
-function covWeeks(c){
-  const byDay = {}; c.done.forEach(x => { const m = covMix(x), d = byDay[x.date] || (byDay[x.date] = {W:0, G:0, M:0, id:x.id}); d.W += m.W; d.G += m.G; d.M += m.M; });
-  const cell = d => { const m = byDay[d], dt = parseYmd(d);
-    return m ? `<button class="sb-d" data-act="done-det" data-id="${esc(m.id)}" aria-label="${dayLabel(dt)}, pokaż trening"><i class="on" style="background:var(--acc)"></i></button>` : `<span class="sb-d"><i class="${dayState(d, false)}"></i></span>`; };
-  return `<div class="sb-grid${c.units.length > 6 ? " long" : ""}"><span></span>${["P", "W", "Ś", "C", "P", "S", "N"].map(l => `<span class="sb-l">${l}</span>`).join("")}${c.units.map(u => `<span class="sb-wk">${ddmm(u.from)}</span>${[...Array(7)].map((_, i) => cell(addDays(u.from, i))).join("")}`).join("")}</div>`;
-}
-// Months as bars, newest last like the weeks; a month opens its weeks.
-function covMonths(c){
-  const rows = c.units.map(u => { const xs = c.done.filter(x => x.date >= u.from && x.date <= u.to), m = {W:0, G:0, M:0}; xs.forEach(x => { const k = covMix(x); m.W += k.W; m.G += k.G; m.M += k.M; }); return {u, n:covCount(xs), m}; });
-  const name = u => c.w.R.a ? u.from.slice(0, 4) : MON3[parseYmd(u.from).getMonth()];
-  const mx = Math.max(1, ...rows.map(r => r.n));
-  return `<div class="cm">${rows.map(r => `<button class="cm-r" data-act="cov-month" data-date="${r.u.to}" ${r.n ? "" : "disabled"} aria-label="${name(r.u)}, ${r.n} ${plural(r.n, "trening", "treningi", "treningów")}"><span>${name(r.u)}</span><span class="cm-b"><span style="width:${r.n / mx * 100}%"><i style="flex:1;background:var(--acc)"></i></span></span><b>${r.n}</b></button>`).join("")}</div>`;
+const MON_N = ["Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec", "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień"];
+// Months with training plus the current one, oldest first; arrows skip the empty ones.
+const hMonths = () => [...new Set(covAll().map(x => x.date.slice(0, 7)).concat(today().slice(0, 7)))].sort();
+const hMonth = () => S.hMon || today().slice(0, 7);
+const btwbTime = r => { const m = /^(?:(\d+) hrs? ?)?(?:(\d+) mins?)? ?(?:(\d+) secs?)?$/.exec(r); if (!m) return null; const t = +(m[1] || 0) * 3600 + +(m[2] || 0) * 60 + +(m[3] || 0); return t ? mmss(t) : ""; };
+// One log row: name, the movements the name does not say, result.
+function logRow(x){
+  if (!x.hist){
+    const its = (x.items || []).map(it => ({...it, ex:EX_ALIAS[it.ex] || it.ex})), names = a => [...new Set(a.map(it => exOf(it.ex).name))];
+    const title = x.block ? wodTitle(x.block, x.items) : x.kind === "cond" && its.length === 1 ? exOf(its[0].ex).name : names(its).slice(0, 1).join("");
+    const first = its[0], solo = x.block && ["load", "max"].includes(fmtKind(x.block.parts[0].fmt).k) ? first : null;
+    const avg = (TESTS.find(t => t.show && t.hit(x)) || {}).show;
+    const res = avg ? avg(x) : scoreText(x) || (x.bench && x.bench.row2000 ? mmss(x.bench.row2000) : "") || (solo ? (fmtKind(x.block.parts[0].fmt).k === "max" ? solo.reps + " reps" : LOADS[solo.load] && solo.load !== "bw" ? loadLabel(exOf(solo.ex), solo.load) : "") : "");
+    return {title, sub:names(its).filter(n => !title.replace(/\s/g, " ").includes(n.replace(/\s/g, " "))).join(", "), res}; }
+  const rows = x.posts.map(q => { const w = q.p.w.trim(), m = /^(.*?) : (.*)$/.exec(w) || null, k = !m && /^([^:]+): (.*)$/.exec(w), [a, b] = (q.p.r || "").split(" | ");
+    const kg = Math.max(0, ...q.lines.map(l => l.kg || 0)), t = btwbTime(a.trim());
+    const res = /^completed$/i.test(a) ? "" : t != null ? t : /^[\d.,]+ kg$/.test(a.trim()) ? (kg ? plKg(kg) + " kg" : a) : a.replace(/ \+ .*/, "").replace(/\.0 /, " ");
+    return {title:m ? m[1] + " " + m[2] : k ? k[1] : w, sub:k ? k[2].replace(/,? and /g, ", ") : "", res}; });
+  return rows.length === 1 ? rows[0] : {title:rows[0].title, sub:[rows[0].sub].concat(rows.slice(1).map(r => r.title)).filter(Boolean).join(", "), res:rows[0].res};
 }
 function renderCoverage(){
-  const c = coverageData(), w = c.w, r = covRange(), n = covCount(c.done), rec = w.R.a ? histRecords() : [];
-  return `<section class="screen tabbed"><header class="head home-head cov-nav"><h1 class="title cov-t${covLabel(w).length > 15 ? " long" : ""}">${esc(covLabel(w))}</h1>${w.R.a ? "" : `<span class="wk-arrows"><button data-act="cov-go" data-d="-1" aria-label="Wcześniej" ${w.prev ? "" : "disabled"}>${BACK}</button><button data-act="cov-go" data-d="1" aria-label="Później" ${w.next ? "" : "disabled"}><span style="display:inline-flex;transform:scaleX(-1)">${BACK}</span></button></span>`}</header>
-    <div class="rng" role="group" aria-label="Zakres">${Object.entries(COV).map(([k, v]) => `<button class="${k === r ? "on" : ""}" data-act="cov-r" data-r="${k}" aria-pressed="${k === r}">${v.label}</button>`).join("")}</div>
-    <section class="sec"><div class="card sb"><div class="sb-n"><b>${n}</b><span>${plural(n, "trening", "treningi", "treningów")}</span></div>
-      ${w.R.m ? covMonths(c) : covWeeks(c)}
-      </div></section>
+  return S.hYears ? renderYears() : renderMonth();
+}
+function renderMonth(){
+  const mo = hMonth(), all = hMonths(), t = today(), [y, m] = mo.split("-").map(Number), xs = covAll().filter(x => x.date.slice(0, 7) === mo).sort((a, b) => b.date.localeCompare(a.date));
+  const prev = all.filter(k => k < mo).pop(), next = all.find(k => k > mo), len = new Date(y, m, 0).getDate(), lead = (new Date(y, m - 1, 1).getDay() + 6) % 7, by = {}, mods = {}; xs.forEach(x => { if (!by[x.date]) by[x.date] = x; (mods[x.date] || (mods[x.date] = new Set())); sessMods(x).forEach(k => mods[x.date].add(k)); });
+  const day = d => { const k = mo + "-" + String(d).padStart(2, "0"), x = by[k], c = k === t ? " now" : "";
+    return x ? `<button class="hc-d on${c}" data-act="done-det" data-id="${esc(x.id)}" aria-label="${dayLabel(parseYmd(k))}, ${MODS.filter(q => mods[k].has(q[0])).map(q => q[1]).join(", ")}, pokaż trening"><i>${d}<span>${MODS.filter(q => mods[k].has(q[0])).map(q => `<em class="m-${q[0]}"></em>`).join("")}</span></i></button>` : `<span class="hc-d${c}"><i>${d}</i></span>`; };
+  const row = x => { const r = logRow(x), dt = parseYmd(x.date);
+    return `<button class="lg-r" data-act="done-det" data-id="${esc(x.id)}"><span class="lg-d"><b>${dt.getDate()}</b><small>${["nd", "pn", "wt", "śr", "cz", "pt", "sb"][dt.getDay()]}</small></span><span class="lg-n"><b>${esc(r.title)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ""}</span><span class="lg-s">${esc(r.res)}</span></button>`; };
+  const many = all.length > 1;
+  return `<section class="screen tabbed"><header class="head home-head cov-nav"><h1 class="title cov-t">${many ? `<button class="h-open" data-act="h-years" aria-label="${MON_N[m - 1]} ${y}, pokaż wszystkie lata">` : ""}${MON_N[m - 1]}${y !== +t.slice(0, 4) ? " " + y : ""}${many ? `${CHEV}</button>` : ""}</h1><span class="wk-arrows"><button data-act="h-go" data-m="${prev || ""}" aria-label="Wcześniej" ${prev ? "" : "disabled"}>${BACK}</button><button data-act="h-go" data-m="${next || ""}" aria-label="Później" ${next ? "" : "disabled"}><span style="display:inline-flex;transform:scaleX(-1)">${BACK}</span></button></span></header>
+    <div class="hc">${["P", "W", "Ś", "C", "P", "S", "N"].map(l => `<span class="hc-l">${l}</span>`).join("")}${"<span></span>".repeat(lead)}${[...Array(len)].map((_, i) => day(i + 1)).join("")}</div>
+    ${xs.length ? `<div class="hc-k">${MODS.map(q => `<span><em class="m-${q[0]}"></em>${q[1]}</span>`).join("")}</div>` : ""}
+    ${xs.length ? `<section class="sec"><h2 class="sec-h">${covCount(xs)} ${plural(covCount(xs), "trening", "treningi", "treningów")}</h2><div class="lg">${xs.map(row).join("")}</div></section>` : ""}
+  </section>`;
+}
+function renderYears(){
+  const all = covAll(), n = {}, days = new Set(all.map(x => x.date)); days.forEach(d => { n[d.slice(0, 7)] = (n[d.slice(0, 7)] || 0) + 1; n[d.slice(0, 4)] = (n[d.slice(0, 4)] || 0) + 1; });
+  const ys = [...new Set([...days].map(d => +d.slice(0, 4)))].sort((a, b) => b - a), rec = histRecords();
+  return `<section class="screen tabbed"><header class="head home-head cov-nav"><h1 class="title cov-t">${days.size} ${plural(days.size, "trening", "treningi", "treningów")}</h1><button class="icon-btn" data-act="h-go" data-m="${hMonth()}" aria-label="Zamknij"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    ${ys.map(y => `<section class="hy"><header><h2>${y}</h2><b>${n[y]}</b></header><div class="hy-m">${MON3.map((l, i) => { const k = y + "-" + String(i + 1).padStart(2, "0"); return n[k] ? `<button data-act="h-go" data-m="${k}" aria-label="${MON_N[i]} ${y}, ${n[k]} ${plural(n[k], "trening", "treningi", "treningów")}"><small>${l}</small><b>${n[k]}</b></button>` : `<span><small>${l}</small></span>`; }).join("")}</div></section>`).join("")}
     ${rec.length ? `<section class="sec"><h2 class="sec-h">Rekordy z BTWB</h2><div class="card">${rec.map(x => `<button class="row" data-act="done-det" data-id="${x.id}"><span class="main"><span class="name">${x.n}</span><span class="sub">${histDate(x.date)}</span></span><b class="cm-k">${plKg(x.kg)} kg × ${x.reps}</b>${CHEV}</button>`).join("")}</div></section>` : ""}
   </section>`;
 }
