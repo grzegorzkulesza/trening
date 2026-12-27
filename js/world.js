@@ -55,20 +55,20 @@ function curveSvg(label, d){
 }
 const worldBox = (id, svg, line, src, cls = "") => `<section class="sec wd${cls}" id="world" data-ex="${id}"><h2 class="sec-h">Świat</h2><output class="scr-o" aria-live="polite"></output><div class="wd-c">${svg}${line ? `<p>${line}</p>` : ""}</div>${src}</section>`;
 /* Push-up: Cooper Institute norms (2013), men 40–49, one minute; 2,397 men of all ages from an employee wellness programme. New York State Park Police print the same norms: 18 reps = 40%, 26 = 70%.
-   Row 2000 m: US Navy Physical Readiness Test, Guide 5A, men 45–49 (a public US government document): the lowest pass is the 10th percentile, Good starts at the 25th, Excellent at the 75th, Outstanding at the 90th. */
+   Row 2000 m: Concept2 online ranking, season 2026, men 40–49, 1,965 people. 25–90% are printed there; 10% (9:00) and 6% (9:31) come from positions 1,769 and 1,850. The 6% point only shapes the line, it is not written on the axis. */
 /* Pull-up: FitnessVolt (CC BY 4.0), 10 226 logged sets of men aged 40–49, as the best single in kg of body plus added weight: 25% / 50% / 75% / 90%.
    Turned into strict reps at his own weight with the same Epley formula as the points. */
 const PULL_KG = [[25, 95.6], [50, 108.2], [75, 121.6], [90, 132.1]];
-const NORMS = {pullup:{unit:"reps", hi:true, get p(){ const w = lastWeight(); return w ? PULL_KG.map(([p, kg]) => [p, Math.max(1, Math.ceil((kg / w.kg - 1) * 30))]) : []; }, f:String, who:"mężczyzn 40–49 z siłowni"}, pushup:{unit:"reps", hi:true, p:[[5, 5], [25, 13], [50, 21], [75, 29], [95, 40]], f:String, who:"mężczyzn 40–49 (Cooper Institute)"}, "row-2k":{unit:"", hi:false, p:[[10, 590], [25, 560], [75, 500], [90, 470]], f:s => fmtTime(s)}};
+const NORMS = {pullup:{unit:"reps", hi:true, get p(){ const w = lastWeight(); return w ? PULL_KG.map(([p, kg]) => [p, Math.max(1, Math.ceil((kg / w.kg - 1) * 30))]) : []; }, f:String, who:"mężczyzn 40–49 z siłowni"}, pushup:{unit:"reps", hi:true, p:[[5, 5], [25, 13], [50, 21], [75, 29], [95, 40]], f:String, who:"mężczyzn 40–49 (Cooper Institute)"}, "row-2k":{unit:"", hi:false, mark:10, p:[[6, 571], [10, 540], [25, 491], [50, 458], [75, 429], [90, 408]], f:s => fmtTime(s), who:"mężczyzn 40–49 z rankingu Concept2"}};
 const COOPER = `<p class="note src"><a href="https://fitnessnorms.com/strength/cooper-push-ups/" target="_blank" rel="noopener">Cooper Institute, mężczyźni 40–49</a></p>`;
-const NAVY = `<p class="note src"><a href="https://www.mynavyhr.navy.mil/Portals/55/Support/Culture%20Resilience/Physical/Guide-5A%20Physical%20Readiness%20Test.pdf" target="_blank" rel="noopener">US Navy, mężczyźni 45–49</a></p>`;
+const C2 = `<p class="note src"><a href="https://log.concept2.com/rankings/2026/rower/2000?age=40-49&amp;gender=M" target="_blank" rel="noopener">Ranking Concept2, mężczyźni 40–49</a></p>`;
 // Between the published points the place on the curve is read on a straight line; outside them the line goes on, and the label only says "under" the first or "over" the last of them.
 function normHtml(id, now, top, yr){
-  const n = NORMS[id], P = n.p, src = id === "pullup" ? srcLink() : id === "pushup" ? COOPER : NAVY;
+  const n = NORMS[id], P = n.p, src = id === "pullup" ? srcLink() : id === "pushup" ? COOPER : C2;
   if (!P.length) return worldBox(id, curveSvg("Brak wagi"), `<button class="lnk" data-act="go" data-v="settings">Wpisz wagę</button>, żeby się porównać`, src, " wd-load");
   const lo = P[0][0], hi = P[P.length - 1][0], q = P.map(([p, v]) => [zOf(p), n.hi ? v : -v]), z = v0 => { const v = n.hi ? v0 : -v0; let i = q.findIndex(a => v < a[1]); i = i < 0 ? q.length - 1 : Math.max(1, i); const [a, b] = [q[i - 1], q[i]]; return a[0] + (v - a[1]) / (b[1] - a[1]) * (b[0] - a[0]); };
-  const t = v => { const s = z(v); return s < zOf(lo) ? "<" + lo + "%" : s > zOf(hi) ? ">" + hi + "%" : Math.round(phi(s) * 100) + "%"; }, has = now != null, marks = P.map(([p, v]) => [p, n.f(v)]);
-  return worldBox(id, curveSvg((has ? "Lepszy niż " + t(now) + " " + (n.who || "mężczyzn 45–49 z US Navy") + ". " : "") + "Progi: " + marks.map(m => m[0] + "% od " + m[1]).join(", "), {z:has ? z(now) : null, now:has ? t(now) : "", t:marks, unit:n.unit, scr:{u:n.unit || "time", b:[lo, hi], m:has ? [z(now), n.hi ? now : -now] : null, q:scrNodes(q, has ? [z(now), n.hi ? now : -now] : null)}, old:top && top !== now ? {z:Math.min(2.4, z(top)), t:yr + ", " + t(top)} : null}), "", src);
+  const t = v => { const s = z(v); return s < zOf(lo) ? "<" + lo + "%" : s > zOf(hi) ? ">" + hi + "%" : Math.round(phi(s) * 100) + "%"; }, has = now != null, marks = P.filter(q => q[0] >= (n.mark || 0)).map(([p, v]) => [p, n.f(v)]);
+  return worldBox(id, curveSvg((has ? "Lepszy niż " + t(now) + " " + n.who + ". " : "") + "Progi: " + marks.map(m => m[0] + "% od " + m[1]).join(", "), {z:has ? z(now) : null, now:has ? t(now) : "", t:marks, unit:n.unit, scr:{u:n.unit || "time", b:[lo, hi], m:has ? [z(now), n.hi ? now : -now] : null, q:scrNodes(q, has ? [z(now), n.hi ? now : -now] : null)}, old:top && top !== now ? {z:Math.min(2.4, z(top)), t:yr + ", " + t(top)} : null}), "", src);
 }
 function worldHtml(id){
   const {now, top} = peakOf(id); if (!now) return "";
