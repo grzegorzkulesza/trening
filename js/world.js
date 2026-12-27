@@ -19,8 +19,8 @@ const World = {
     const at = p => { for (let i = 1; i < pts.length; i++) if (pts[i][1] >= p && pts[i - 1][1] < p){ const [a, x] = pts[i - 1], [b, y] = pts[i]; return Math.round(a + (p - x) / (y - x) * (b - a)); } return null; };
     return {n:pts[0][2], t:[10, 25, 50, 75, 90].map(p => [p, at(p)]).filter(x => x[1])};
   },
-  // His weight class has its median in the app (MED); for another class it comes from here once fetched.
-  median(ex){ const w = lastWeight(), lift = this.lifts[ex === "hang-power-clean" ? "power-clean" : ex]; if (!lift || !w || w.kg > 82.9 && w.kg <= 93) return 0; const s = this.all()[[lift, Math.round(w.kg)].join("|")], m = s && s.t.find(q => q[0] === 50); return m ? m[1] : 0; },
+  // His weight class has its numbers in the app (TOP); for another class it comes from here once fetched.
+  top10(ex){ const w = lastWeight(), lift = this.lifts[ex === "hang-power-clean" ? "power-clean" : ex]; if (!lift || !w || w.kg > 82.9 && w.kg <= 93) return 0; const s = this.all()[[lift, Math.round(w.kg)].join("|")], m = s && s.t.find(q => q[0] === 90); return m ? m[1] : 0; },
   // Cached answer for an exercise, or null while it is being fetched.
   get(ex, now, top){
     const lift = this.lifts[ex], w = lastWeight(); if (!lift || !w || !now) return null;
@@ -29,29 +29,31 @@ const World = {
     if (need && !this.busy[ex] && !this.fail[ex]) this.load(ex, lift, bw, kS, s, [now, top && top.d !== now.d ? top : null].filter(r => r && !ok(kP(r))).map(r => [kP(r), r]));
     return s && n ? {s, now:n.p, top:t ? t.p : null} : null;
   },
-  async load(ex, lift, bw, kS, s, sets){
-    this.busy[ex] = true;
+  // One exercise after another, so opening Progres stays well under the limit of 60 questions a minute.
+  load(ex, ...a){ this.busy[ex] = true; this.queue = (this.queue || Promise.resolve()).then(() => this.fetchOne(ex, ...a)); },
+  async fetchOne(ex, lift, bw, kS, s, sets){
     try { for (const [k, r] of sets) this.save(k, await this.pct(lift, r.kg, r.reps, bw)); if (!s) this.save(kS, await this.scale(lift, bw)); }
     catch(e){ this.fail[ex] = true; }
-    this.busy[ex] = false; if (S.view === "ex") render();
+    this.busy[ex] = false;
+    // Only the chart itself is swapped, in a box of the same size: nothing on the screen moves.
+    const el = document.querySelector("#world"); if (el && el.dataset.ex === ex) el.outerHTML = worldHtml(ex);
   }
 };
 // Percent → place on the bell curve, by bisection of the normal distribution.
 const phi = z => { const t = 1 / (1 + .2316419 * Math.abs(z)), d = .3989423 * Math.exp(-z * z / 2), q = d * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - q : q; };
 const zOf = p => { p = Math.max(.5, Math.min(99.5, p)); let a = -3, b = 3; for (let i = 0; i < 40; i++){ const m = (a + b) / 2; if (phi(m) * 100 < p) a = m; else b = m; } return (a + b) / 2; };
 function worldHtml(id){
-  const {now, top} = peakOf(id);
-  if (!lastWeight()) return `<section class="sec"><p class="note">Do porównania potrzebna jest Twoja waga.</p><button class="btn outline" data-act="go" data-v="settings">Wpisz wagę</button></section>`;
-  if (!now) return `<section class="sec"><p class="note">Brak wyniku z ostatnich 12 tygodni.</p></section>`;
+  const {now, top} = peakOf(id); if (!now) return "";
+  const box = (svg, line, cls = "") => `<section class="sec wd${cls}" id="world" data-ex="${id}"><h2 class="sec-h">Świat</h2>${svg}<p class="wd-n">${line}</p>${srcLink()}</section>`;
+  const X = z => 171 + z * 66, Y = z => 124 - 108 * Math.exp(-z * z / 2), line = (a, b) => [...Array(61)].map((_, i) => { const z = a + (b - a) * i / 60; return X(z).toFixed(1) + "," + Y(z).toFixed(1); }).join(" ");
+  const curve = (under, over, label) => `<svg viewBox="0 0 342 168" role="img" aria-label="${label}">${under}<polyline points="${line(-2.58, 2.58)}" fill="none" style="stroke:var(--muted)" stroke-width="2"/><line x1="0" y1="124" x2="342" y2="124" style="stroke:var(--line)"/>${over}</svg>`;
+  if (!lastWeight()) return box(curve("", "", "Brak wagi"), `<button class="lnk" data-act="go" data-v="settings">Wpisz wagę</button>, żeby się porównać`, " wd-load");
   const w = World.get(id, now, top);
-  if (!w) return World.fail[id] ? `<section class="sec"><p class="note">Nie udało się pobrać danych.</p><button class="btn outline" data-act="world-retry" data-ex="${id}">Spróbuj ponownie</button></section>` : `<section class="sec"><p class="note" role="status">Pobieram dane…</p></section>`;
-  const X = z => 171 + z * 66, Y = z => 124 - 108 * Math.exp(-z * z / 2), line = (a, b) => [...Array(61)].map((_, i) => { const z = a + (b - a) * i / 60; return X(z).toFixed(1) + "," + Y(z).toFixed(1); }).join(" "), z = zOf(w.now), x = X(z).toFixed(1);
-  const nx = w.s.t.find(q => q[0] > w.now), old = w.top != null && w.top > w.now ? zOf(w.top) : null, yr = top.d.slice(0, 4);
-  return `<section class="sec wd"><h2 class="sec-h">Świat</h2>
-    <svg viewBox="0 0 342 168" role="img" aria-label="Dziś lepszy niż ${Math.round(w.now)}%${old != null ? ", w " + yr + " roku " + Math.round(w.top) + "%" : ""}. Progi: ${w.s.t.map(q => q[0] + "% od " + q[1] + " kg").join(", ")}">
-      <polygon points="${X(-2.58).toFixed(1)},124 ${line(-2.58, z)} ${x},124" style="fill:var(--acc)" opacity=".35"/><polyline points="${line(-2.58, 2.58)}" fill="none" style="stroke:var(--muted)" stroke-width="2"/><line x1="0" y1="124" x2="342" y2="124" style="stroke:var(--line)"/>
+  if (!w) return World.fail[id] ? box(curve("", "", "Brak danych"), `Brak połączenia. <button class="lnk" data-act="world-retry" data-ex="${id}">Spróbuj ponownie</button>`, " wd-load") : box(curve("", "", "Pobieram dane"), "&nbsp;", " wd-load");
+  const z = zOf(w.now), x = X(z).toFixed(1), nx = w.s.t.find(q => q[0] > w.now), old = w.top != null && w.top > w.now ? zOf(w.top) : null, yr = top.d.slice(0, 4);
+  return box(curve(`<polygon points="${X(-2.58).toFixed(1)},124 ${line(-2.58, z)} ${x},124" style="fill:var(--acc)" opacity=".35"/>`, `
       ${w.s.t.map(([p, kg]) => { const q = X(zOf(p)), on = nx && nx[0] === p; return `<line x1="${q.toFixed(1)}" y1="${Y(zOf(p)).toFixed(1)}" x2="${q.toFixed(1)}" y2="130" style="stroke:var(--rule)" stroke-dasharray="3 3"/><text x="${q.toFixed(1)}" y="146" text-anchor="middle" class="wd-p">${p}%</text><text x="${q.toFixed(1)}" y="164" text-anchor="middle" class="wd-k${on ? " on" : ""}">${kg}</text>`; }).join("")}<text x="342" y="164" text-anchor="end">kg × 1</text>
       ${old != null ? `<circle cx="${X(old).toFixed(1)}" cy="${Y(old).toFixed(1)}" r="6" style="fill:var(--bg);stroke:var(--ink)" stroke-width="2"/><text x="${(X(old) - 12).toFixed(1)}" y="${(Y(old) - 4).toFixed(1)}" text-anchor="end" class="wd-o">${yr}</text>` : ""}
-      <line x1="${x}" y1="${Y(z).toFixed(1)}" x2="${x}" y2="124" style="stroke:var(--acc)" stroke-width="2"/><circle cx="${x}" cy="${Y(z).toFixed(1)}" r="7" style="fill:var(--acc)"/></svg>
-    <p class="wd-n">Lepszy niż <b>${Math.round(w.now)}%</b> trenujących w Twoim wieku i wadze</p><p class="note"><a href="${World.link}" target="_blank" rel="noopener">Strength standards by FitnessVolt</a></p></section>`;
+      <line x1="${x}" y1="${Y(z).toFixed(1)}" x2="${x}" y2="124" style="stroke:var(--acc)" stroke-width="2"/><circle cx="${x}" cy="${Y(z).toFixed(1)}" r="7" style="fill:var(--acc)"/>`, `Dziś lepszy niż ${Math.round(w.now)}%${old != null ? ", w " + yr + " roku " + Math.round(w.top) + "%" : ""}. Progi: ${w.s.t.map(q => q[0] + "% od " + q[1] + " kg").join(", ")}`),
+    `Lepszy niż <b>${Math.round(w.now)}%</b> w Twoim wieku i wadze`);
 }

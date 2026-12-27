@@ -58,7 +58,7 @@ const TESTS = [
   {n:"Row 30 min", cat:"cond", how:'"Steady · na dystans", row-steady, reps 30', every:42, hit:s => (s.items || []).find(it => it.ex === "row-steady" && it.reps === 30), res:s => scoreText(s), num:s => -((s.score || {}).dist || 0)},
   {n:"Row 10 × 250 m", cat:"cond", how:'"10 × 250 m · przerwa 1:00", row-m, reps 250', every:42, hit:s => s.block && /^10 × 250 m/.test(s.block.parts[0].fmt) && s.items[0], res:s => scoreText(s), show:s => (n => n ? "śr. " + mmss(Math.round(n)) : "")(avgSecs(s)), num:s => avgSecs(s)}
 ];
-function testResults(t){ return Object.values(S.sessions).filter(s => s.v === 2 && isDone(s) && t.hit(s)).sort((a, b) => a.date.localeCompare(b.date)).map(s => ({date:s.date, r:t.res(s, t.hit(s)), show:(t.show || t.res)(s, t.hit(s)), num:t.num ? t.num(s) : 0})); }
+function testResults(t){ return Object.values(S.sessions).filter(s => s.v === 2 && isDone(s) && t.hit(s)).sort((a, b) => a.date.localeCompare(b.date)).map(s => ({date:s.date, id:s.id, r:t.res(s, t.hit(s)), show:(t.show || t.res)(s, t.hit(s)), num:t.num ? t.num(s) : 0})); }
 function testsBrief(mon){
   const end = addDays(mon, 6), planned = d => { for (let x = today(); x < mon; x = addDays(x, 1)){ const b = isDone(S.sessions[x]) || isDone(S.sessions[x + "-cond"]) ? null : blockDay(x); if (b && d.hit({block:b, score:{}, items:blockItems(x)})) return x; } return null; };
   return TESTS.map(t => { const a = testResults(t), last = a[a.length - 1], p = planned(t), at = p || (last && last.date), due = !at || at <= addDays(end, -t.every);
@@ -98,7 +98,7 @@ const Planner = {
   prompt(mon, comment, previous){
     const dates = planDates(mon);
     return PAT_RULES +
-      "\nPUNKTY W APLIKACJI (100 = przeciętny trenujący mężczyzna w jego wieku i wadze; ogólny wynik to średnia obszarów):\n" + this.levels() +
+      "\nPUNKTY W APLIKACJI (100 = lepszy niż 90% trenujących w jego wieku i wadze, przeciętny ma ok. 75; ogólny wynik to średnia obszarów):\n" + this.levels() +
       "\n\nTRENINGI Z OSTATNICH 16 TYGODNI:\n" + this.history() +
       (histRecords().length ? "\n\nREKORDY SPRZED PRZERWY (BTWB, 2015–2026; tylko tło: co już umie i do czego wraca, nigdy podstawa obecnych ciężarów):\n" + histRecords().map(x => x.n + " " + x.kg + " kg × " + x.reps + ", " + x.date).join("\n") : "") +
       (lastWeight() ? "\n\nWAGA: " + lastWeight().kg + " kg (" + lastWeight().d + ")" : "") + bodyNote() +

@@ -969,3 +969,19 @@ button.pr{cursor:pointer}
 .ex-pt>b{font:700 56px/1 "Barlow Condensed",Barlow,sans-serif}
 .ex-nx{display:flex;align-items:center;gap:8px;margin:0 0 0 auto;font-size:16px;color:var(--muted)}
 .ex-nx b{color:var(--ink);white-space:nowrap}
+
+.wd.wd-load svg{opacity:.35}
+.wd .src{margin:0}
+.lnk{padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
+/* Results of one exercise, folded. */
+.rs-f summary{display:flex;align-items:center;gap:10px;min-height:56px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);list-style:none;cursor:pointer;font-size:17px}
+.rs-f summary::-webkit-details-marker{display:none}
+.rs-f summary b{font-weight:600}
+.rs-f summary span{color:var(--muted);margin-left:auto}
+.rs-f summary svg{transform:rotate(90deg);color:var(--muted);transition:transform .2s}
+.rs-f[open] summary svg{transform:rotate(-90deg)}
+.rs-f h3{margin:20px 0 4px;font-size:14px;font-weight:600;color:var(--muted)}
+.rs{display:flex;justify-content:space-between;align-items:baseline;width:100%;min-height:40px;padding:8px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left}
+button.rs{cursor:pointer}
+.rs b{font-weight:500;font-size:17px}
+.rs span{font-size:15px;color:var(--muted)}

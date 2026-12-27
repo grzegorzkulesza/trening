@@ -132,6 +132,7 @@ function afterRender(){
   const once = (k, f) => { if (!played.has(k)){ played.add(k); f(); } };
   if (S.justDone && $(".screen.fin")){ once("fin" + S.justDone, () => { if ($(".cheer.lu.ev")) playLevelUp(); else playSummary(); }); }
   const card = $(".day-card.just"); if (card) once("card" + S.cheerCard, () => playCardDone(card));
+  if (S.view === "progress") setTimeout(warmWorld, 400);
   if ((S.view === "progress" || S.view === "anim") && S.lastView !== S.view) growBars();
   if (S.glideFrom){ glideDay(S.glideFrom); S.glideFrom = null; }
   if (S.wrapFrom){ wrapDay(S.wrapFrom); S.wrapFrom = null; }
@@ -588,8 +589,8 @@ function pressBounce(el, from){ spring(el, p => ({transform:`scale(${from + (1 -
 })();
 
 /* ---------- Settings › Test animacji: every animation on demand, on made-up data, nothing is saved ---------- */
-const LAB_NEWS = () => { const g = groupOf(40) || GROUPS[2], g0 = groupOf(39) || GROUPS[1];
-  return [{k:"Nowa grupa", t:g.name, big:g.name, lab:"Nowa grupa", group:g}, {k:"Rekord", big:"5 × 5 · 60 kg", lab:"Deadlift · PR", icon:"bar"}, {k:"Poziom", big:g.name, lab:"Press", group:g}, {k:"Ogólnie", big:"39 → 40", lab:"Ogólnie", icon:"up", from:39, to:40}]; };
+const LAB_NEWS = () => { const g = groupOf(30) || GROUPS[2], g0 = groupOf(29) || GROUPS[1];
+  return [{k:"Nowa grupa", t:g.name, big:g.name, lab:"Nowa grupa", group:g}, {k:"Rekord", big:"5 × 5 · 60 kg", lab:"Deadlift · PR", icon:"bar"}, {k:"Poziom", big:g.name, lab:"Press", group:g}, {k:"Ogólnie", big:"29 → 30", lab:"Ogólnie", icon:"up", from:29, to:30}]; };
 function renderAnimLab(){
   const row = (v, name, sub) => `<button class="row" data-act="lab" data-v="${v}" style="min-height:64px"><span class="main"><span class="name">${name}</span><span class="sub">${sub}</span></span>${CHEV}</button>`;
   const ov = S.lab === "lu" ? levelUpHtml(LAB_NEWS(), true).replace(/data-act="event-close"/g, 'data-act="lab-close"') : "";
