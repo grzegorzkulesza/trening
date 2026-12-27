@@ -889,3 +889,8 @@ html.skin2 .pf,html.skin2 .pf input,html.skin2 select.pf{border-radius:0}
 .pack .area.zoo .a-bar,.pack .area.zoo .a-bar i{height:8px}
 .pack.off{grid-template-columns:1fr}
 .title-btn+.icon-btn,.home-head>.title+.icon-btn{background:transparent!important;margin-right:-10px}
+/* winter.js: snow behind the content, settled snow in front of it, never under a sheet */
+.winter{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.w-back{z-index:-1}
+.w-front{z-index:16}
+html.winter-on body{background:transparent}

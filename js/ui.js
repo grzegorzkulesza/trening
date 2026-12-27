@@ -126,6 +126,7 @@ function render(){
   renderSheet();
   bindEff();
   afterRender();
+  Winter.sync();
 }
 // Moments that play once per occasion, started in the same frame as the render so nothing flashes in its final state first.
 const played = new Set();
