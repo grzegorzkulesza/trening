@@ -213,13 +213,12 @@ function nextStep(c, last, to){
   const t = targetFor(c, it, want); if (!t) return null;
   const v = c.score(t); return v == null ? null : {text:resText(t), level:toLv(v), ex:t.ex};
 }
-// Two steps ahead: the next point and the next animal (when they are the same result, the point after it).
-function nextSteps(c, last){
-  const g = nextGroup(groupOf(last.level)), a = nextStep(c, last); if (!a) return [];
-  const want = g && a.level < g.min ? g.min : a.level + 1, b = nextStep(c, last, want), bar = b && last.it && b.ex !== last.it.ex ? lastBar(c) : null;
+// The result that brings the next animal.
+function nextAnimal(c, last){
+  const g = nextGroup(groupOf(last.level)); if (!g) return null;
+  const b = nextStep(c, last, g.min), bar = b && last.it && b.ex !== last.it.ex ? lastBar(c) : null;
   // Rather a heavier barbell he already lifts than an exercise he does not do.
-  const out = [a, bar && nextStep(c, {it:bar, level:last.level}, want) || b].filter(Boolean); let q = groupOf(last.level);
-  return out.map(x => { const h = groupOf(x.level), up = h !== q; q = h; return {...x, g:up ? h : null}; });
+  const x = bar && nextStep(c, {it:bar, level:last.level}, g.min) || b; return x && {...x, g};
 }
 // The latest barbell lift done in an area.
 const lastBar = c => { const x = trainedSessions().sort((a, b) => b.date.localeCompare(a.date)).flatMap(s => s.items || []).find(it => LOADS[it.load] && LOADS[it.load].bb && c.score(it) != null); return x || null; };
@@ -254,27 +253,10 @@ function renderProgress(){
   const g = ov == null ? null : groupOf(ov);
   return `<section class="screen tabbed"><header class="head home-head">${g ? `<button class="title-btn" data-act="scale" aria-label="${g.name}, poziom ${ov} na 100. Pokaż całą skalę">${badge(g, 56)}<h1 class="title">${g.name}</h1></button>` : `<h1 class="title">Progres</h1>`}<button class="icon-btn" data-act="go" data-v="settings" aria-label="Ustawienia">${GEAR}</button></header>${areas}</section>`;
 }
-// Tests of an area: the last result and the one before it, only from the same test, and the next date when it is planned.
-function nextTest(t){ for (let i = 0; i < 14; i++){ const d = addDays(today(), i), b = isDone(S.sessions[d]) || isDone(S.sessions[d + "-cond"]) ? null : blockDay(d); if (b && t.hit({block:b, score:{}, items:blockItems(d)})) return d; } return null; }
-const validTo = d => ddmm(addDays(d, FRESH_DAYS));
-function areaTestsHtml(id, top){
-  const rows = TESTS.filter(t => t.cat === id).map(t => ({t, a:testResults(t).filter(x => x.show), n:nextTest(t)})).filter(x => x.a.length || x.n);
-  return rows.length ? `<section class="as-sec"><p class="kicker">Testy</p>${rows.map(({t, a, n}) => { const l = a[a.length - 1], p = a[a.length - 2];
-    const left = [p ? `poprzednio ${p.show}, ${ddmm(p.date)}` : "", n ? (l ? "następny " : "pierwszy ") + ddmm(n) : ""].filter(Boolean).join(" · ");
-    return `<div class="as-t"><span>${esc(t.n)}</span><b>${l ? esc(l.show) : ""}</b><small>${esc(left)}</small><small>${l ? ddmm(l.date) + (top && top.test === t && top.date === l.date ? ", liczy się do " + validTo(l.date) : "") : ""}</small></div>`; }).join("")}</section>` : "";
-}
-// Every scored result in an area, newest first; the ones that set the level now are marked.
-function areaHistory(c){
-  if (c.bench) return [];
-  const sess = Object.values(S.sessions).filter(x => x.v === 2 && x.status === "done" && (x.kind === "strength" || x.kind === "cond")).sort((a, b) => b.date.localeCompare(a.date));
-  const out = [];
-  for (const x of sess){ const best = {}, tests = maxItems(x);
-    for (const it0 of x.items || []){ const it = {...it0, ex:EX_ALIAS[it0.ex] || it0.ex}; const v = c.score(it); if (v == null) continue; const l = toLv(v); if (!best[it.ex] || l > best[it.ex].level) best[it.ex] = {date:x.date, text:resText(it), level:l, test:tests.includes(it0) ? TESTS.find(t => t.cat === c.id && t.hit(x) === it0) || null : null}; }
-    for (const r of Object.values(best)) out.push(r); }
-  // The one result that sets the level now: the best within the last 6 weeks.
-  const top = out.filter(r => (parseYmd(today()) - parseYmd(r.date)) / 86400000 <= FRESH_DAYS).sort((a, b) => b.level - a.level || b.date.localeCompare(a.date))[0];
-  out.forEach(r => r.counts = r === top);
-  return out;
+// Tests of an area on one line each: the previous result and the last one, only from the same test.
+function areaTestsHtml(id){
+  const rows = TESTS.filter(t => t.cat === id).map(t => ({t, a:testResults(t).filter(x => x.show).slice(-2)})).filter(x => x.a.length);
+  return rows.length ? `<section class="as-sec"><p class="kicker">Testy</p>${rows.map(({t, a}) => `<div class="as-t"><span>${esc(t.n)}</span><b>${a.length > 1 ? `<i>${esc(a[0].show)}</i>` : ""}${esc(a[a.length - 1].show)}</b></div>`).join("")}</section>` : "";
 }
 // The whole 0–100 ladder: one bar with every animal's share, then the list with each range.
 function scaleSheetHtml(){
@@ -292,15 +274,12 @@ function scaleSheetHtml(){
 }
 function areaSheetHtml(id){
   const c = LEVEL_CATS.find(x => x.id === id); if (!c) return "";
-  const H = levelHistory(), O = overallSeries(H), ov = O.length ? O[O.length - 1].level : null, h = H[c.id], last = h[h.length - 1];
-  const nx = last ? nextSteps(c, last) : [], all = areaHistory(c), top = all.find(r => r.counts), hist = all.filter(r => r !== top && !r.test).slice(0, 8);
+  const h = levelHistory()[c.id], last = h[h.length - 1], nx = last ? nextAnimal(c, last) : null;
+  const row = (g, l, t) => `<div class="as-a">${badge(g, 48)}<p><small>${l}</small><b>${esc(t)}</b></p></div>`;
   return `<div class="sheet area-sheet" role="dialog" aria-modal="true" aria-label="${esc(c.name)}">${SHEET_X}
-    <header class="as-head"><h2>${esc(c.name)}</h2><b class="${ov != null && last && last.level < ov ? "low" : ""}">${last ? last.level : "–"}</b></header>
-    ${nx.length ? `<section class="as-sec"><p class="kicker">Następne kroki${c.bench || c.id === "carry" ? "" : ", w jednej serii"}</p>${nx.map(x => `<div class="as-t as-st"><span>${esc(x.text)}</span>${x.g ? `<em>${badge(x.g, 24)}${x.g.name}</em>` : "<em></em>"}<b>${x.level}</b></div>`).join("")}</section>` : ""}
-    ${top && !top.test ? `<section class="as-sec"><p class="kicker">Liczy się teraz</p><div class="as-t as-v"><span>${esc(top.text)}</span><small>${ddmm(top.date)}, liczy się do ${validTo(top.date)}</small></div></section>` : ""}
-    ${(() => { const re = {hinge:"Deadlift", legs:"Back Squat", press:"Push Press"}[id], r = re && histRecords().find(x => x.n === re); return r ? `<section class="as-sec"><p class="kicker">Przed przerwą</p><button class="as-h on as-go" data-act="done-det" data-id="${r.id}"><span>${r.n} ${plKg(r.kg)} kg × ${r.reps}</span><small>${histDate(r.date)}</small>${CHEV}</button></section>` : ""; })()}
-    ${areaTestsHtml(id, top)}
-    ${hist.length ? `<section class="as-sec"><p class="kicker">Treningi</p>${hist.map(r => `<div class="as-h"><span>${esc(r.text)}</span><small>${ddmm(r.date)}</small></div>`).join("")}</section>` : ""}
+    <header class="as-head"><h2>${esc(c.name)}</h2></header>
+    ${last ? `<section class="as-two">${row(groupOf(last.level), "Teraz", last.text)}${nx ? row(nx.g, nx.g.name, nx.text) : ""}</section>` : ""}
+    ${areaTestsHtml(id)}
   </div>`;
 }
 const CHECK_W = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>`;
