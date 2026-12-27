@@ -381,7 +381,9 @@ document.addEventListener("click", e => {
     case "swap": S.sheet = {type:"swap", key:S.sheet.key, date:S.sheet.date}; renderSheet(); break;
     case "fedit": S.sheet = {type:"edit", key:b.dataset.key, date:b.dataset.date}; renderSheet(); break;
     case "f-reset": { const o = (S.profile.over || {})[S.sheet.date]; if (o){ delete o[S.sheet.key]; if (!Object.keys(o).length) delete S.profile.over[S.sheet.date]; commitProfile(); } renderSheet(); render(); break; }
-    case "ex-hist": S.exView = b.dataset.ex; S.exFrom = S.view; S.sheet = null; renderSheet(); go("ex"); break;
+    case "ex-tab": S.exTab = b.dataset.v; render(); break;
+    case "world-retry": delete World.fail[b.dataset.ex]; render(); break;
+    case "ex-hist": World.fail = {}; S.exView = b.dataset.ex; S.exFrom = S.view; S.sheet = null; renderSheet(); go("ex"); break;
     case "sc-mode": { const sc = s.score || (s.score = {}); sc.mode = b.dataset.v; commitSession(s, true); render(); setTimeout(() => tapPop("sc-mode", b.dataset.v), 0); break; }
     case "rx": { setTimeout(() => tapPop("rx", b.dataset.v), 0); s.rx = b.dataset.v === "1"; if (s.rx){ s.items.forEach(it => { Object.assign(it, {ex:it.planEx, load:it.planLoad, reps:it.planReps, swap:null}); if (it.planSets){ it.sets = it.planSets.slice(); it.setReps = null; } }); s.pfmt = {}; } commitSession(s, true); render(); break; }
     case "pf-swap": S.sheet = {type:"swap", key:b.dataset.key, perf:true}; renderSheet(); break;

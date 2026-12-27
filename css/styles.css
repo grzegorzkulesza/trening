@@ -942,3 +942,12 @@ a.btn{text-decoration:none}
 .wt span{font-size:18px}
 .wt small{margin-left:auto;font-size:14px;color:var(--muted)}
 .pk .a-bar i{height:100%}
+
+/* World: bell curve with thresholds. */
+.wd svg{display:block;width:100%;height:auto;overflow:visible}
+.wd text{font-family:Barlow,sans-serif;font-size:13px;fill:var(--muted)}
+.wd .wd-k{font-size:15px;font-weight:600}
+.wd .wd-k.on,.wd .wd-o{fill:var(--ink)}
+.wd-n{margin:0;font-size:17px}
+.wd .note{margin:0}
+.wd a{color:inherit}

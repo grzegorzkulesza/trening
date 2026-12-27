@@ -315,8 +315,8 @@ const itemScore = it => { const i = {...it, ex:exKey(it.ex)}; for (const c of LE
 /* Today against his own peak. Max of a set: the weight for a single, Epley for up to 10 reps, nothing added for reps in reserve. */
 const oneRm = (kg, reps) => reps === 1 ? kg : kg * (1 + reps / 30);
 function peakOf(id){
-  const mine = trainedSessions().flatMap(x => (x.items || []).filter(i => exKey(i.ex) === id && LOADS[i.load] && LOADS[i.load].bb && i.reps && i.reps <= 10).map(i => ({d:x.date, v:oneRm(LOADS[i.load].bb, i.reps), t:perfText({...i, ex:id})})));
-  const old = histExRows(id).filter(r => r.q.sets).flatMap(r => r.q.lines.filter(l => l.ex === id && l.kg && l.reps <= 10).map(l => ({d:r.x.date, v:oneRm(l.kg, l.reps), t:plKg(l.kg) + " kg × " + l.reps})));
+  const mine = trainedSessions().flatMap(x => (x.items || []).filter(i => exKey(i.ex) === id && LOADS[i.load] && LOADS[i.load].bb && i.reps && i.reps <= 10).map(i => ({d:x.date, v:oneRm(LOADS[i.load].bb, i.reps), t:perfText({...i, ex:id}), kg:LOADS[i.load].bb, reps:i.reps})));
+  const old = histExRows(id).filter(r => r.q.sets).flatMap(r => r.q.lines.filter(l => l.ex === id && l.kg && l.reps <= 10).map(l => ({d:r.x.date, v:oneRm(l.kg, l.reps), t:plKg(l.kg) + " kg × " + l.reps, kg:l.kg, reps:l.reps})));
   const top = a => a.sort((x, y) => y.v - x.v || y.d.localeCompare(x.d))[0];
   return {now:top(mine.filter(r => daysApart(r.d, today()) <= FRESH_DAYS)), top:top(mine.concat(old))};
 }
@@ -349,7 +349,7 @@ function renderExHistory(){
   const list = rows.map(r => `<div class="row"><span class="main"><span class="name">${esc(r.t)}</span></span><span class="s">${ddmm(r.date)}</span></div>`).join("") + histExHtml(all, ex.name);
   return `<section class="screen">${topBar("", `data-act="go" data-v="${S.exFrom || "home"}"`)}
     <header class="head"><div><h1 class="title">${esc(ex.name)}</h1>${top && !pk && rows.length + all.length > 1 ? `<p class="goal"><small>Najlepiej</small><b>${esc(top.t)}</b><small>${top.d}</small></p>` : ""}</div></header>
-    ${pk}${trendHtml(rows.filter(r => r.sc).reverse(), ex.name)}
+    ${meWorld(id, pk + trendHtml(rows.filter(r => r.sc).reverse(), ex.name))}
     <section class="sec"><div class="card">${list || `<div class="row"><span class="main"><span class="sub">Jeszcze nie robione.</span></span></div>`}</div></section></section>`;
 }
 // The line of one exercise on its own scale, with the first and the last result written at its ends. Real time on the x axis.
