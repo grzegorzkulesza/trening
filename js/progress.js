@@ -106,8 +106,8 @@ function stdFor(a, lv){
   return pts[pts.length - 1][0];
 }
 const upTo = (v, step) => Math.ceil(v / step - 1e-9) * step;
-// Shown as a set like the ones in the plan: max reps minus the reps in reserve, a 1RM as its set of 5.
-const repsSet = (name, max) => name + " × " + Math.max(1, Math.ceil(max - RIR - 1e-9));
+// Bodyweight reps count as done, nothing added (as in BTWB); a 1RM is shown as its set of 5 with reps in reserve.
+const repsSet = (name, max) => name + " × " + Math.max(1, Math.ceil(max - 1e-9));
 const set5 = (name, oneRm, step, per) => { const kg = oneRm / (1 + (5 + RIR) / 30); return name + " " + (per || "") + plKg(step === "bb" ? bbUp(kg) : upTo(kg, step)) + " kg × 5"; };
 const KGS0 = {bw:0, kb4:4, kb8:8, kb16:16, kb20:20, db15x2:30, db225x2:45};
 const KGS = new Proxy(KGS0, {get:(t, k) => k in t ? t[k] : LOADS[k] && LOADS[k].bb ? LOADS[k].bb : undefined});
@@ -125,12 +125,12 @@ const LEVEL_CATS = [
     score(it){ const r = it.reps; switch (it.ex){
       case "ring-row": return 1.5 * clamp01(r / 12); case "ring-row-box": case "archer-ring-row": return 1.5 + clamp01(r / 12); case "sa-ring-row": return 2 + 0.5 * clamp01(r / 10);
       case "pullup-negative": return 2.5 + clamp01(r / 5); case "band-pullup": return 3.5 + 1.5 * clamp01(r / 8);
-      case "pullup": return pctFrom(r + RIR, [1, 6, 13, 24, 34]); } return null; }},
+      case "pullup": return pctFrom(r, [1, 6, 13, 24, 34]); } return null; }},
   {id:"push", name:"Push", pattern:"hpush", src:"Strength Level, Push-ups", ref:() => ({a:[1, 18, 41, 68, 99], f:v => repsSet("Push-up", v)}),
     score(it){ const r = it.reps; switch (it.ex){
       case "incline-pushup-75": case "incline-pushup-50": return 1.5 * clamp01(r / 15); case "knee-pushup": return 1.5 + 1.5 * clamp01(r / 15);
-      case "pushup-negative": return 3 + clamp01(r / 8); case "pushup": return pctFrom(r + RIR, [1, 18, 41, 68, 99]);
-      case "ring-dip": return Math.max(pctFrom(30, [1, 18, 41, 68, 99]), pctFrom(r + RIR, [1, 6, 13, 24, 34])); } return null; }},
+      case "pushup-negative": return 3 + clamp01(r / 8); case "pushup": return pctFrom(r, [1, 18, 41, 68, 99]);
+      case "ring-dip": return Math.max(pctFrom(30, [1, 18, 41, 68, 99]), pctFrom(r, [1, 6, 13, 24, 34])); } return null; }},
   {id:"press", name:"Press", pattern:"vpush",
     src:() => bbOn() ? "Strength Level, Push Press (1RM); KB Clean & Press przeliczony z Dumbbell Shoulder Press" : "Strength Level, Dumbbell Shoulder Press (1RM jedną ręką)",
     ref:() => bbOn() ? {a:[37, 57, 83, 114, 147], f:v => set5("Push Press", v, "bb")} : {a:[13, 21, 32, 45, 60], f:v => set5("Dumbbell Shoulder Press", v, 1)},
@@ -203,15 +203,26 @@ function levelChart(points, label){
 const deltaChip = d => d ? `<span class="chip-d ${d < 0 ? "down" : ""}">${d > 0 ? "+" : "−"}${Math.abs(d)}</span>` : "";
 const barHtml = v => `<span class="bar"><i style="width:${Math.max(0, Math.min(100, v))}%"></i></span>`;
 // The smallest next result that lifts a category by a level: barbell lifts go up in weight at the same reps, the rest via targetFor (reps, then load, then the next variant).
-function nextStep(c, last){
+function nextStep(c, last, to){
+  const want = to || last.level + 1;
   if (c.bench){ const m = /(\d+):(\d\d)/.exec(last.text || ""); if (!m) return null; const t0 = +m[1] * 60 + +m[2];
-    for (let t = t0 - 1; t > t0 - 120; t--) if (toLv(c.scoreBench(t)) > last.level) return {text:"Row 2000 m " + fmtTime(t), level:toLv(c.scoreBench(t)), diff:(t0 - t) + " s szybciej"}; return null; }
+    for (let t = t0 - 1; t > t0 - 120; t--) if (toLv(c.scoreBench(t)) >= want) return {text:"Row 2000 m " + fmtTime(t), level:toLv(c.scoreBench(t))}; return null; }
   const it = last.it; if (!it) return null;
   if (LOADS[it.load] && LOADS[it.load].bb){ const loads = loadsOf(EX[it.ex]);
-    for (const l of loads.slice(loads.indexOf(it.load) + 1)){ const t = {ex:it.ex, load:l, reps:it.reps}, v = c.score(t); if (v != null && toLv(v) > last.level) return {text:resText(t), level:toLv(v), diff:stepDiff(it, t)}; } }
-  const t = targetFor(c, it, last.level + 1); if (!t) return null;
-  const v = c.score(t); return v == null ? null : {text:resText(t), level:toLv(v), diff:stepDiff(it, t)};
+    for (const l of loads.slice(loads.indexOf(it.load) + 1)){ const t = {ex:it.ex, load:l, reps:it.reps}, v = c.score(t); if (v != null && toLv(v) >= want) return {text:resText(t), level:toLv(v), ex:t.ex}; } }
+  const t = targetFor(c, it, want); if (!t) return null;
+  const v = c.score(t); return v == null ? null : {text:resText(t), level:toLv(v), ex:t.ex};
 }
+// Two steps ahead: the next point and the next animal (when they are the same result, the point after it).
+function nextSteps(c, last){
+  const g = nextGroup(groupOf(last.level)), a = nextStep(c, last); if (!a) return [];
+  const want = g && a.level < g.min ? g.min : a.level + 1, b = nextStep(c, last, want), bar = b && last.it && b.ex !== last.it.ex ? lastBar(c) : null;
+  // Rather a heavier barbell he already lifts than an exercise he does not do.
+  const out = [a, bar && nextStep(c, {it:bar, level:last.level}, want) || b].filter(Boolean); let q = groupOf(last.level);
+  return out.map(x => { const h = groupOf(x.level), up = h !== q; q = h; return {...x, g:up ? h : null}; });
+}
+// The latest barbell lift done in an area.
+const lastBar = c => { const x = trainedSessions().sort((a, b) => b.date.localeCompare(a.date)).flatMap(s => s.items || []).find(it => LOADS[it.load] && LOADS[it.load].bb && c.score(it) != null); return x || null; };
 // How far the overall level is from its next point and from the next group, counted in category levels (overall = their average).
 function gapLine(H, ov){
   if (ov == null) return "";
@@ -243,29 +254,22 @@ function renderProgress(){
   const g = ov == null ? null : groupOf(ov);
   return `<section class="screen tabbed"><header class="head home-head">${g ? `<button class="title-btn" data-act="scale" aria-label="${g.name}, poziom ${ov} na 100. Pokaż całą skalę">${badge(g, 56)}<h1 class="title">${g.name}</h1></button>` : `<h1 class="title">Progres</h1>`}<button class="icon-btn" data-act="go" data-v="settings" aria-label="Ustawienia">${GEAR}</button></header>${areas}</section>`;
 }
-// What a next result changes against the current one, in plain words.
-function stepDiff(a, b){
-  if (!a || !b) return "";
-  if (a.ex !== b.ex) return "trudniejszy wariant";
-  const ka = KGS[a.load] || 0, kb = KGS[b.load] || 0, out = [];
-  if (kb !== ka) out.push((kb > ka ? "+" : "−") + plKg(Math.abs(kb - ka)) + " kg");
-  if (b.reps !== a.reps){ const e = EX[a.ex] || {}, d = b.reps - a.reps;
-    out.push(e.dist ? (d > 0 ? "+" : "−") + Math.abs(d) + " m" : (d > 0 ? "+" : "−") + Math.abs(d) + " " + plural(Math.abs(d), "powtórzenie", "powtórzenia", "powtórzeń")); }
-  return out.join(", ") + (kb !== ka && b.reps === a.reps ? " przy tych samych powtórzeniach" : "");
-}
-// Tests of an area: the last result and the one before it, only from the same test.
-function areaTestsHtml(id){
-  const rows = TESTS.filter(t => t.cat === id).map(t => ({t, a:testResults(t).filter(x => x.show)})).filter(x => x.a.length);
-  return rows.length ? `<section class="as-sec"><p class="kicker">Testy</p>${rows.map(({t, a}) => { const l = a[a.length - 1], p = a[a.length - 2];
-    return `<div class="as-t"><span>${esc(t.n)}</span><b>${esc(l.show)}</b><small>${p ? `poprzednio ${esc(p.show)}, ${ddmm(p.date)}` : ""}</small><small>${ddmm(l.date)}</small></div>`; }).join("")}</section>` : "";
+// Tests of an area: the last result and the one before it, only from the same test, and the next date when it is planned.
+function nextTest(t){ for (let i = 0; i < 14; i++){ const d = addDays(today(), i), b = isDone(S.sessions[d]) || isDone(S.sessions[d + "-cond"]) ? null : blockDay(d); if (b && t.hit({block:b, score:{}, items:blockItems(d)})) return d; } return null; }
+const validTo = d => ddmm(addDays(d, FRESH_DAYS));
+function areaTestsHtml(id, top){
+  const rows = TESTS.filter(t => t.cat === id).map(t => ({t, a:testResults(t).filter(x => x.show), n:nextTest(t)})).filter(x => x.a.length || x.n);
+  return rows.length ? `<section class="as-sec"><p class="kicker">Testy</p>${rows.map(({t, a, n}) => { const l = a[a.length - 1], p = a[a.length - 2];
+    const left = [p ? `poprzednio ${p.show}, ${ddmm(p.date)}` : "", n ? (l ? "następny " : "pierwszy ") + ddmm(n) : ""].filter(Boolean).join(" · ");
+    return `<div class="as-t"><span>${esc(t.n)}</span><b>${l ? esc(l.show) : ""}</b><small>${esc(left)}</small><small>${l ? ddmm(l.date) + (top && top.test === t && top.date === l.date ? ", liczy się do " + validTo(l.date) : "") : ""}</small></div>`; }).join("")}</section>` : "";
 }
 // Every scored result in an area, newest first; the ones that set the level now are marked.
 function areaHistory(c){
   if (c.bench) return [];
   const sess = Object.values(S.sessions).filter(x => x.v === 2 && x.status === "done" && (x.kind === "strength" || x.kind === "cond")).sort((a, b) => b.date.localeCompare(a.date));
   const out = [];
-  for (const x of sess){ const best = {}, tests = maxItems(x);   // tests have their own list above
-    for (const it0 of x.items || []){ if (tests.includes(it0)) continue; const it = {...it0, ex:EX_ALIAS[it0.ex] || it0.ex}; const v = c.score(it); if (v == null) continue; const l = toLv(v); if (!best[it.ex] || l > best[it.ex].level) best[it.ex] = {date:x.date, text:resText(it), level:l}; }
+  for (const x of sess){ const best = {}, tests = maxItems(x);
+    for (const it0 of x.items || []){ const it = {...it0, ex:EX_ALIAS[it0.ex] || it0.ex}; const v = c.score(it); if (v == null) continue; const l = toLv(v); if (!best[it.ex] || l > best[it.ex].level) best[it.ex] = {date:x.date, text:resText(it), level:l, test:tests.includes(it0) ? TESTS.find(t => t.cat === c.id && t.hit(x) === it0) || null : null}; }
     for (const r of Object.values(best)) out.push(r); }
   // The one result that sets the level now: the best within the last 6 weeks.
   const top = out.filter(r => (parseYmd(today()) - parseYmd(r.date)) / 86400000 <= FRESH_DAYS).sort((a, b) => b.level - a.level || b.date.localeCompare(a.date))[0];
@@ -289,13 +293,14 @@ function scaleSheetHtml(){
 function areaSheetHtml(id){
   const c = LEVEL_CATS.find(x => x.id === id); if (!c) return "";
   const H = levelHistory(), O = overallSeries(H), ov = O.length ? O[O.length - 1].level : null, h = H[c.id], last = h[h.length - 1];
-  const nx = last ? nextStep(c, last) : null, hist = areaHistory(c).slice(0, 8);
+  const nx = last ? nextSteps(c, last) : [], all = areaHistory(c), top = all.find(r => r.counts), hist = all.filter(r => r !== top && !r.test).slice(0, 8);
   return `<div class="sheet area-sheet" role="dialog" aria-modal="true" aria-label="${esc(c.name)}">${SHEET_X}
     <header class="as-head"><h2>${esc(c.name)}</h2><b class="${ov != null && last && last.level < ov ? "low" : ""}">${last ? last.level : "–"}</b></header>
-    ${nx ? `<section class="as-sec"><p class="kicker">Następny wynik</p><div class="as-next"><b>${esc(nx.text)}</b></div></section>` : ""}
+    ${nx.length ? `<section class="as-sec"><p class="kicker">Następne kroki${c.bench || c.id === "carry" ? "" : ", w jednej serii"}</p>${nx.map(x => `<div class="as-t as-st"><span>${esc(x.text)}</span>${x.g ? `<em>${badge(x.g, 24)}${x.g.name}</em>` : "<em></em>"}<b>${x.level}</b></div>`).join("")}</section>` : ""}
+    ${top && !top.test ? `<section class="as-sec"><p class="kicker">Liczy się teraz</p><div class="as-t as-v"><span>${esc(top.text)}</span><small>${ddmm(top.date)}, liczy się do ${validTo(top.date)}</small></div></section>` : ""}
     ${(() => { const re = {hinge:"Deadlift", legs:"Back Squat", press:"Push Press"}[id], r = re && histRecords().find(x => x.n === re); return r ? `<section class="as-sec"><p class="kicker">Przed przerwą</p><button class="as-h on as-go" data-act="done-det" data-id="${r.id}"><span>${r.n} ${plKg(r.kg)} kg × ${r.reps}</span><small>${histDate(r.date)}</small>${CHEV}</button></section>` : ""; })()}
-    ${areaTestsHtml(id)}
-    ${hist.length ? `<section class="as-sec"><p class="kicker">Treningi</p>${hist.map(r => `<div class="as-h${r.counts ? " on" : ""}"><span>${esc(r.text)}</span><small>${ddmm(r.date)}</small><b>${r.level}</b></div>`).join("")}</section>` : ""}
+    ${areaTestsHtml(id, top)}
+    ${hist.length ? `<section class="as-sec"><p class="kicker">Treningi</p>${hist.map(r => `<div class="as-h"><span>${esc(r.text)}</span><small>${ddmm(r.date)}</small></div>`).join("")}</section>` : ""}
   </div>`;
 }
 const CHECK_W = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>`;
