@@ -987,3 +987,9 @@ button.rs{cursor:pointer}
 .rs span{font-size:15px;color:var(--muted)}
 .pk-g{display:flex;flex-direction:column;gap:20px}
 .pk-g h2{display:flex;align-items:center;gap:10px;margin:0;font-size:17px;font-weight:600}
+.lad{display:block;width:100%;height:auto}
+.lad text{font:400 13px Barlow,sans-serif;fill:var(--muted)}
+.lad .lad-n{font:700 24px "Barlow Condensed",Barlow,sans-serif;fill:var(--ink)}
+.wd-c{position:relative}
+.wd-c p{position:absolute;inset:0;display:grid;place-content:center;margin:0;text-align:center;font-size:16px}
+.wd .wd-now{font:700 24px "Barlow Condensed",Barlow,sans-serif;fill:var(--ink)}
