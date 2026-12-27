@@ -951,3 +951,21 @@ a.btn{text-decoration:none}
 .wd-n{margin:0;font-size:17px}
 .wd .note{margin:0}
 .wd a{color:inherit}
+
+/* Progress: one row per exercise. */
+.pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:end;width:100%;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left}
+button.pr{cursor:pointer}
+.pr .a-bar{grid-column:1/-1}
+.pr-t b{display:block;font-size:19px;font-weight:600}
+.pr-t small{font-size:15px;color:var(--muted)}
+.pr-n{font:700 30px/1 "Barlow Condensed",Barlow,sans-serif}
+.pr-n.off{font-size:22px;color:var(--muted)}
+.pack>div{display:flex;flex-direction:column;gap:20px}
+.pr-ov{margin-left:auto;font:700 56px/1 "Barlow Condensed",Barlow,sans-serif}
+.src a,.wd a{color:inherit}
+.ov-a{display:flex;flex-direction:column;gap:14px}
+.sc-r b{font:700 20px/1 "Barlow Condensed",Barlow,sans-serif}
+.ex-pt{display:flex;align-items:center;gap:14px}
+.ex-pt>b{font:700 56px/1 "Barlow Condensed",Barlow,sans-serif}
+.ex-nx{display:flex;align-items:center;gap:8px;margin:0 0 0 auto;font-size:16px;color:var(--muted)}
+.ex-nx b{color:var(--ink);white-space:nowrap}

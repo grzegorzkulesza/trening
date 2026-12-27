@@ -68,7 +68,6 @@ const chg = it.ex !== it.planEx || it.load !== it.planLoad || it.reps !== it.pla
       <header class="head"><div><h2>Zamień</h2><p class="sub">${esc(exOf(it.ex).name)} · ${esc(PATTERNS[slot.pattern] || "")}</p></div></header>
       <div class="card">${opts.map(optRow).join("") || `<div class="row"><span class="main"><span class="sub">Brak zamienników dla włączonego sprzętu.</span></span></div>`}</div></div>`;
   }
-  if (sh.type === "area") return areaSheetHtml(sh.c);
   if (sh.type === "how") return howSheetHtml(sh.ex, sh.dose);
   if (sh.type === "move") return moveSheetHtml(sh.date);
   if (sh.type === "scale") return scaleSheetHtml();
@@ -322,7 +321,6 @@ document.addEventListener("click", e => {
   const editIt = () => s.items.find(i => i.key === S.sheet?.key);
   switch (act){
     case "go": { const back = S.view === "donedet" && b.dataset.v === "coverage"; if (b.dataset.v === "coverage" && !back) S.hMon = null, S.hLv = null; go(b.dataset.v); if (back) window.scrollTo(0, S.covY || 0); break; }
-    case "area": S.sheet = {type:"area", c:b.dataset.c}; renderSheet(); break;
     case "how": S.sheet = {type:"how", ex:b.dataset.ex, dose:b.dataset.dose}; renderSheet(); break;
     case "hold-timer": holdToggle(); break;
     case "move": S.sheet = {type:"move", date:b.dataset.date}; renderSheet(); break;
@@ -381,7 +379,6 @@ document.addEventListener("click", e => {
     case "swap": S.sheet = {type:"swap", key:S.sheet.key, date:S.sheet.date}; renderSheet(); break;
     case "fedit": S.sheet = {type:"edit", key:b.dataset.key, date:b.dataset.date}; renderSheet(); break;
     case "f-reset": { const o = (S.profile.over || {})[S.sheet.date]; if (o){ delete o[S.sheet.key]; if (!Object.keys(o).length) delete S.profile.over[S.sheet.date]; commitProfile(); } renderSheet(); render(); break; }
-    case "ex-tab": S.exTab = b.dataset.v; render(); break;
     case "world-retry": delete World.fail[b.dataset.ex]; render(); break;
     case "ex-hist": World.fail = {}; S.exView = b.dataset.ex; S.exFrom = S.view; S.sheet = null; renderSheet(); go("ex"); break;
     case "sc-mode": { const sc = s.score || (s.score = {}); sc.mode = b.dataset.v; commitSession(s, true); render(); setTimeout(() => tapPop("sc-mode", b.dataset.v), 0); break; }
@@ -591,8 +588,8 @@ function pressBounce(el, from){ spring(el, p => ({transform:`scale(${from + (1 -
 })();
 
 /* ---------- Settings › Test animacji: every animation on demand, on made-up data, nothing is saved ---------- */
-const LAB_NEWS = () => { const g = groupOf(12) || GROUPS[2], g0 = groupOf(11) || GROUPS[1];
-  return [{k:"Nowa grupa", t:g.name, big:g.name, lab:"Nowa grupa", group:g}, {k:"Rekord", big:"5 × 5 · 60 kg", lab:"Deadlift · PR", icon:"bar"}, {k:"Poziom", big:g.name, lab:"Carry", group:g}, {k:"Ogólnie", big:"11 → 12", lab:"Ogólnie", icon:"up", from:11, to:12}]; };
+const LAB_NEWS = () => { const g = groupOf(40) || GROUPS[2], g0 = groupOf(39) || GROUPS[1];
+  return [{k:"Nowa grupa", t:g.name, big:g.name, lab:"Nowa grupa", group:g}, {k:"Rekord", big:"5 × 5 · 60 kg", lab:"Deadlift · PR", icon:"bar"}, {k:"Poziom", big:g.name, lab:"Press", group:g}, {k:"Ogólnie", big:"39 → 40", lab:"Ogólnie", icon:"up", from:39, to:40}]; };
 function renderAnimLab(){
   const row = (v, name, sub) => `<button class="row" data-act="lab" data-v="${v}" style="min-height:64px"><span class="main"><span class="name">${name}</span><span class="sub">${sub}</span></span>${CHEV}</button>`;
   const ov = S.lab === "lu" ? levelUpHtml(LAB_NEWS(), true).replace(/data-act="event-close"/g, 'data-act="lab-close"') : "";

@@ -19,6 +19,8 @@ const World = {
     const at = p => { for (let i = 1; i < pts.length; i++) if (pts[i][1] >= p && pts[i - 1][1] < p){ const [a, x] = pts[i - 1], [b, y] = pts[i]; return Math.round(a + (p - x) / (y - x) * (b - a)); } return null; };
     return {n:pts[0][2], t:[10, 25, 50, 75, 90].map(p => [p, at(p)]).filter(x => x[1])};
   },
+  // His weight class has its median in the app (MED); for another class it comes from here once fetched.
+  median(ex){ const w = lastWeight(), lift = this.lifts[ex === "hang-power-clean" ? "power-clean" : ex]; if (!lift || !w || w.kg > 82.9 && w.kg <= 93) return 0; const s = this.all()[[lift, Math.round(w.kg)].join("|")], m = s && s.t.find(q => q[0] === 50); return m ? m[1] : 0; },
   // Cached answer for an exercise, or null while it is being fetched.
   get(ex, now, top){
     const lift = this.lifts[ex], w = lastWeight(); if (!lift || !w || !now) return null;
@@ -31,7 +33,7 @@ const World = {
     this.busy[ex] = true;
     try { for (const [k, r] of sets) this.save(k, await this.pct(lift, r.kg, r.reps, bw)); if (!s) this.save(kS, await this.scale(lift, bw)); }
     catch(e){ this.fail[ex] = true; }
-    this.busy[ex] = false; if (S.view === "ex" && S.exTab === "world") render();
+    this.busy[ex] = false; if (S.view === "ex") render();
   }
 };
 // Percent → place on the bell curve, by bisection of the normal distribution.
@@ -45,14 +47,11 @@ function worldHtml(id){
   if (!w) return World.fail[id] ? `<section class="sec"><p class="note">Nie udało się pobrać danych.</p><button class="btn outline" data-act="world-retry" data-ex="${id}">Spróbuj ponownie</button></section>` : `<section class="sec"><p class="note" role="status">Pobieram dane…</p></section>`;
   const X = z => 171 + z * 66, Y = z => 124 - 108 * Math.exp(-z * z / 2), line = (a, b) => [...Array(61)].map((_, i) => { const z = a + (b - a) * i / 60; return X(z).toFixed(1) + "," + Y(z).toFixed(1); }).join(" "), z = zOf(w.now), x = X(z).toFixed(1);
   const nx = w.s.t.find(q => q[0] > w.now), old = w.top != null && w.top > w.now ? zOf(w.top) : null, yr = top.d.slice(0, 4);
-  return `<section class="sec wd"><b class="pk-n">Lepszy niż ${Math.round(w.now)}%</b><p class="note">mężczyzn 40–49 lat w Twojej wadze, którzy zapisują swoje treningi</p>
+  return `<section class="sec wd"><h2 class="sec-h">Świat</h2>
     <svg viewBox="0 0 342 168" role="img" aria-label="Dziś lepszy niż ${Math.round(w.now)}%${old != null ? ", w " + yr + " roku " + Math.round(w.top) + "%" : ""}. Progi: ${w.s.t.map(q => q[0] + "% od " + q[1] + " kg").join(", ")}">
       <polygon points="${X(-2.58).toFixed(1)},124 ${line(-2.58, z)} ${x},124" style="fill:var(--acc)" opacity=".35"/><polyline points="${line(-2.58, 2.58)}" fill="none" style="stroke:var(--muted)" stroke-width="2"/><line x1="0" y1="124" x2="342" y2="124" style="stroke:var(--line)"/>
-      ${w.s.t.map(([p, kg]) => { const q = X(zOf(p)), on = nx && nx[0] === p; return `<line x1="${q.toFixed(1)}" y1="${Y(zOf(p)).toFixed(1)}" x2="${q.toFixed(1)}" y2="130" style="stroke:var(--rule)" stroke-dasharray="3 3"/><text x="${q.toFixed(1)}" y="146" text-anchor="middle" class="wd-p">${p}%</text><text x="${q.toFixed(1)}" y="164" text-anchor="middle" class="wd-k${on ? " on" : ""}">${kg}</text>`; }).join("")}
+      ${w.s.t.map(([p, kg]) => { const q = X(zOf(p)), on = nx && nx[0] === p; return `<line x1="${q.toFixed(1)}" y1="${Y(zOf(p)).toFixed(1)}" x2="${q.toFixed(1)}" y2="130" style="stroke:var(--rule)" stroke-dasharray="3 3"/><text x="${q.toFixed(1)}" y="146" text-anchor="middle" class="wd-p">${p}%</text><text x="${q.toFixed(1)}" y="164" text-anchor="middle" class="wd-k${on ? " on" : ""}">${kg}</text>`; }).join("")}<text x="342" y="164" text-anchor="end">kg × 1</text>
       ${old != null ? `<circle cx="${X(old).toFixed(1)}" cy="${Y(old).toFixed(1)}" r="6" style="fill:var(--bg);stroke:var(--ink)" stroke-width="2"/><text x="${(X(old) - 12).toFixed(1)}" y="${(Y(old) - 4).toFixed(1)}" text-anchor="end" class="wd-o">${yr}</text>` : ""}
       <line x1="${x}" y1="${Y(z).toFixed(1)}" x2="${x}" y2="124" style="stroke:var(--acc)" stroke-width="2"/><circle cx="${x}" cy="${Y(z).toFixed(1)}" r="7" style="fill:var(--acc)"/></svg>
-    ${nx ? `<p class="wd-n">Następny próg: <b>${nx[1]} kg na raz</b></p>` : ""}
-    <p class="note"><a href="${World.link}" target="_blank" rel="noopener">Strength standards by FitnessVolt</a></p></section>`;
+    <p class="wd-n">Lepszy niż <b>${Math.round(w.now)}%</b> trenujących w Twoim wieku i wadze</p><p class="note"><a href="${World.link}" target="_blank" rel="noopener">Strength standards by FitnessVolt</a></p></section>`;
 }
-// Tabs only where the comparison exists.
-const meWorld = (id, me) => !World.lifts[id] ? me : `<div class="rng" role="group" aria-label="Porównanie">${[["me", "Ja"], ["world", "Świat"]].map(([k, n]) => `<button class="${(S.exTab || "me") === k ? "on" : ""}" data-act="ex-tab" data-v="${k}" aria-pressed="${(S.exTab || "me") === k}">${n}</button>`).join("")}</div>${S.exTab === "world" ? worldHtml(id) : me}`;

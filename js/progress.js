@@ -1,6 +1,6 @@
 "use strict";
 /* ---------- groups: animals for level ranges, like the old BTWB badges ----------
-   Thresholds on the level scale, where 100 is Advanced (see LV_SCALE). */
+   Thresholds in points, where 100 is the average man who trains. */
 const ANIMAL = {
   hedgehog: c => {
     const pts = []; const cx = 29, cy = 45;
@@ -26,10 +26,10 @@ const ANIMAL = {
     <polygon points="20.5,27 28,28 26,31" fill="${c}"/><polygon points="43.5,27 36,28 38,31" fill="${c}"/><polygon points="28,31.5 36,31.5 35.5,37 33.5,43 32,45 30.5,43 28.5,37" fill="${c}"/>`
 };
 const GROUPS = [
-  {id:"hedgehog", name:"Hedgehog", min:0, color:"#8C8279"}, {id:"hare", name:"Hare", min:5, color:"#B49870"},
-  {id:"fox", name:"Fox", min:12, color:"#C8642F"}, {id:"lynx", name:"Lynx", min:20, color:"#A7782F"},
-  {id:"wolf", name:"Wolf", min:35, color:"#5F6B78"}, {id:"bison", name:"Bison", min:50, color:"#6A4A33"},
-  {id:"bear", name:"Bear", min:80, color:"#3D302B"}, {id:"eagle", name:"Eagle", min:95, color:"#1F3A5F"}
+  {id:"hedgehog", name:"Hedgehog", min:0, color:"#8C8279"}, {id:"hare", name:"Hare", min:20, color:"#B49870"},
+  {id:"fox", name:"Fox", min:40, color:"#C8642F"}, {id:"lynx", name:"Lynx", min:60, color:"#A7782F"},
+  {id:"wolf", name:"Wolf", min:80, color:"#5F6B78"}, {id:"bison", name:"Bison", min:100, color:"#6A4A33"},
+  {id:"bear", name:"Bear", min:125, color:"#3D302B"}, {id:"eagle", name:"Eagle", min:150, color:"#1F3A5F"}
 ];
 // The animal's colour runs the app: fill and text on dark, fill and text on light, ink on the fill.
 const ACC = {hedgehog:["#8C8279","#ACA298","#8C8279","#6B625A","#111111"], hare:["#B49870","#CBB088","#B49870","#7A613D","#111111"], fox:["#C8642F","#EC8650","#C8642F","#AB4C1C","#FFFFFF"], lynx:["#A7782F","#D6A04B","#9A6D27","#835C1D","#FFFFFF"],
@@ -49,146 +49,85 @@ const nextGroup = g => GROUPS[GROUPS.indexOf(g) + 1] || null;
 // Light skin: round badges; skin 2: square ones, same animals.
 const badge = (g, size, dim) => { const sq = skinOf() === "2";
   return `<svg class="badge" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true" style="width:${size}px;height:${size}px;${sq ? "" : "clip-path:circle(50%);"}flex:none${dim ? ";opacity:.35" : ""}">${sq ? `<rect width="64" height="64" fill="${g.color}"/>` : `<circle cx="32" cy="32" r="32" fill="${g.color}"/>`}${ANIMAL[g.id](g.color)}</svg>`; };
-/* ---------- progress: level 0–100, from the percentile among people who train (like BTWB Fitness Level) ----------
-   Percentiles: Beginner 5, Novice 20, Intermediate 50, Advanced 80, Elite 95 (strengthlevel.com community standards, men).
-   Level = percentile × 100/80, at most 100: Advanced is 100 (Nov 2026), so the top of the scale is a result people reach.
-   Conditioning (Row 2000 m, men 40–49) is an estimate from Concept2 rankings. RIR: barbell sets are planned with 1–2 reps in reserve. */
-const PCTS = [5, 20, 50, 80, 95], RIR = 2, LV_SCALE = 100 / 80;
-const toLv = v => Math.min(100, Math.round(v * LV_SCALE));
-function pctFrom(v, a){
-  if (!(v > 0)) return 0;
-  const pts = [[0, 0], ...a.map((x, i) => [x, PCTS[i]]), [a[4] * 1.35, 100]];
-  for (let i = 1; i < pts.length; i++) if (v <= pts[i][0]){ const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; return y0 + (v - x0) / (x1 - x0) * (y1 - y0); }
-  return 100;
-}
-const e1rm = (kg, reps) => kg * (1 + (reps + RIR) / 30);
-const fmtTime = t => Math.floor(t / 60) + ":" + String(Math.round(t % 60)).padStart(2, "0");
+/* ---------- progress: points per exercise ----------
+   100 points = the median man of 40–49 in his weight class who logs his training. Half the weight is half the points, so every added kilo shows.
+   Medians (1RM, kg) for the 83–93 kg class: FitnessVolt Strength Standards API, self-reported gym population, June 2026; another weight class is asked for live (world.js).
+   Pull-up: the data is total load (body plus added weight), median 114 kg, so about 10 strict reps at his weight. One rep is worth 55 points and each next one 5, which puts
+   the 10th, 25th and 50th percentile at the same points as for the barbell lifts; counting reps from zero would punish the first pull-up. Row 2000 m: 7:38, the Concept2 ranking median for men 40–49, compared in watts (speed cubed). */
+const MED = {"bb-back-squat":125, "bb-front-squat":94, "bb-dl":151, "power-clean":74, "hang-power-clean":74, "bb-strict-press":61, "bb-push-press":75, "bb-row":82, pullup:10, "row-2k":458};
 const KGS0 = {bw:0, kb4:4, kb8:8, kb16:16, kb20:20, db15x2:30, db225x2:45};
 const KGS = new Proxy(KGS0, {get:(t, k) => k in t ? t[k] : LOADS[k] && LOADS[k].bb ? LOADS[k].bb : undefined});
-const clamp01 = x => Math.max(0, Math.min(1, x));
-const STD = {pullup:[1, 6, 13, 24, 34], pushup:[1, 18, 41, 68, 99], "bb-push-press":[37, 57, 83, 114, 147], db:[13, 21, 32, 45, 60],
-  "bb-dl":[80, 113, 154, 202, 253], "bb-front-squat":[55, 77, 105, 137, 172], "bb-back-squat":[64, 93, 130, 173, 219], bss:[10, 18, 30, 44, 60], carry:[9, 20, 37, 58, 84]};
-const lift = (it, std, per = 1) => KGS[it.load] ? pctFrom(e1rm(KGS[it.load] * per, it.reps), STD[std || it.ex]) : null;
-const LEVEL_CATS = [
-  // "also": lifts shown with their progress that have no scale of their own, so they do not set the level.
-  {id:"pull", name:"Pull", also:["bb-row", "db-row"],
-    score(it){ const r = it.reps; switch (it.ex){
-      case "ring-row": return 1.5 * clamp01(r / 12); case "ring-row-box": case "archer-ring-row": return 1.5 + clamp01(r / 12); case "sa-ring-row": return 2 + 0.5 * clamp01(r / 10);
-      case "pullup-negative": case "neg-chinup": return 2.5 + clamp01(r / 5); case "band-pullup": return 3.5 + 1.5 * clamp01(r / 8);
-      case "pullup": return pctFrom(r, STD.pullup); } return null; }},
-  {id:"push", name:"Push",
-    score(it){ const r = it.reps; switch (it.ex){
-      case "incline-pushup-75": case "incline-pushup-60": case "incline-pushup-50": return 1.5 * clamp01(r / 15); case "knee-pushup": return 1.5 + 1.5 * clamp01(r / 15);
-      case "pushup-negative": return 3 + clamp01(r / 8); case "pushup": case "ring-pushup": case "band-pushup": return pctFrom(r, STD.pushup);
-      case "ring-dip": return Math.max(pctFrom(30, STD.pushup), pctFrom(r, STD.pullup)); } return null; }},
-  {id:"press", name:"Press",
-    score(it){ switch (it.ex){
-      case "bb-push-press": return lift(it); case "bb-strict-press": return lift(it, "bb-push-press", 1 / .78);   // a strict press is about 78% of a push press (coaching rule of thumb)
-      case "kb-clean-press": return lift(it, "db", .9); case "kb-strict-press": return lift(it, "db");
-      case "db-push-press": return lift(it, "db", .45); case "db-strict-press": return lift(it, "db", .5); } return null; }},
-  {id:"hinge", name:"Hinge", also:["power-clean", "hang-power-clean", "bb-rdl", "db-rdl"],
-    // Swings have no community data, only a guess that used to outrank real deadlifts: they count only without a barbell.
-    score(it){ switch (it.ex){
-      case "bb-dl": return lift(it); }
-      const kg = KGS[it.load], eq = bbOn() || !kg ? 0 : it.ex === "kb-swing-1a" ? kg * 1.3 : it.ex === "kb-swing" || it.ex === "kb-swing-am" ? kg : 0; if (!eq) return null;
-      return Math.max(0, pctFrom(eq, [16, 24, 32, 40, 48]) + (Math.max(10, Math.min(30, it.reps)) - 15) * 0.4); }},
-  {id:"legs", name:"Legs",
-    score(it){ switch (it.ex){
-      case "bb-front-squat": case "bb-back-squat": return lift(it);
-      case "bss": return it.load === "bw" ? 1.5 * clamp01(it.reps / 12) : lift(it, "bss", .5); } return null; }},
-  {id:"carry", name:"Carry",
-    score(it){ const kg = KGS[it.load]; if (!kg) return null; const hand = it.ex === "suitcase-carry" ? kg : it.ex === "farmer-carry" ? kg / 2 : 0; if (!hand) return null;
-      return pctFrom(hand, STD.carry) + (Math.max(20, Math.min(60, it.reps)) - 20) / 10; }},
-  {id:"cond", name:"Conditioning", bench:true,
-    scoreBench(sec){ return pctFrom(2000 / sec, [570, 520, 470, 430, 400].map(t => 2000 / t)); }}
-];
-// Value of one item in its area: its score, or for an "also" lift its estimated max (out = does not set the level). Null when it is not from this area.
-const valueIn = (c, it) => { if (c.bench) return null; const v = c.score(it); return v != null ? {v} : (c.also || []).includes(it.ex) && KGS[it.load] ? {v:e1rm(KGS[it.load], it.reps), out:true} : null; };
+// Max of a set: the weight for a single, Epley up to 10 reps, nothing added for reps in reserve.
+const oneRm = (kg, reps) => reps === 1 ? kg : kg * (1 + Math.min(10, reps) / 30);
+const medOf = ex => World.median(ex) || MED[ex];
+const ptsKg = (ex, kg, reps) => oneRm(kg, reps) / medOf(ex) * 100;
+const ptsRow = sec => Math.pow(MED["row-2k"] / sec, 3) * 100;
+function ptsOf(it){ if (!MED[it.ex]) return null; if (it.ex === "pullup") return it.reps ? 50 + it.reps * 5 : 0; const kg = KGS[it.load]; return kg ? ptsKg(it.ex, kg, it.reps) : null; }
+/* Overall = the mean of five areas, each its best exercise. Two squats do not count twice and one new, weak lift never pulls the total down. */
+const AREAS = [{id:"squat", name:"Squat", ex:["bb-back-squat", "bb-front-squat"]}, {id:"hinge", name:"Hinge", ex:["bb-dl", "power-clean", "hang-power-clean"]}, {id:"press", name:"Press", ex:["bb-strict-press", "bb-push-press"]},
+  {id:"pull", name:"Pull", ex:["pullup", "bb-row"]}, {id:"engine", name:"Engine", ex:["row-2k"]}];
 const ddmm = d => { const x = parseYmd(d); return x.getDate() + "." + (x.getMonth() + 1); };
 const exLabel = id => { const ex = exOf(id); return ex.name + (ex.tag ? " (" + ex.tag + ")" : ""); };
+const fmtTime = t => Math.floor(t / 60) + ":" + String(Math.round(t % 60)).padStart(2, "0");
 // A result without the exercise's name: "35 kg × 7", "16 kg, 2 × 5", "10 reps", "2 × 22,5 kg, 40 m".
 function perfText(it){
   const ex = exOf(it.ex), kg = it.load && it.load !== "bw" && LOADS[it.load] ? LOADS[it.load].label : "", u = ex.timed ? " s" : ex.dist ? " m" : "", n = ex.side ? "2 × " + it.reps : String(it.reps);
   return kg ? kg + (ex.side || u ? ", " : " × ") + n + u : n + (u || (ex.side ? "" : " reps"));
 }
 const resText = it => exLabel(it.ex) + " " + perfText(it).replace(/^(\d+) reps$/, "× $1");
-const unlockN = c => c.bench ? 1 : 2;
-// Unlocked after that many sessions with a result, even when the level stayed the same.
-const unlocked = (c, a) => (a.length ? a[a.length - 1].n || a.length : 0) >= unlockN(c);
-// Results count for 12 weeks: tests come back every 4–6, so a planned set of 5 never pulls down what a real test has shown.
-const FRESH_DAYS = 84;
+const FRESH_DAYS = 84;   // results count for 12 weeks; tests come back every 4–6
 const daysApart = (a, b) => Math.round((parseYmd(b) - parseYmd(a)) / 86400000);
-// Every scored result of an area, oldest first. A test with 0 reps is a result, an empty item is not.
-function areaResults(c){
+// Every result with points in this app, oldest first. A test with 0 reps is a result, an empty item is not.
+function pointResults(){
   const out = [];
   for (const x of trainedSessions().sort((a, b) => a.date.localeCompare(b.date))){
-    if (c.bench){ const t = x.bench && x.bench.row2000; if (t) out.push({date:x.date, v:c.scoreBench(t), ex:"row-2k", sec:t, text:"Row 2000 m " + fmtTime(t)}); continue; }
+    if (x.bench && x.bench.row2000) out.push({date:x.date, ex:"row-2k", v:ptsRow(x.bench.row2000), sec:x.bench.row2000, text:"Row 2000 m " + fmtTime(x.bench.row2000), res:fmtTime(x.bench.row2000)});
     const tests = maxItems(x);
-    for (const it0 of x.items || []){ if (!it0.reps && !tests.includes(it0)) continue; const it = {...it0, ex:exKey(it0.ex)}, q = valueIn(c, it); if (q) out.push({date:x.date, ...q, ex:it.ex, it, text:resText(it)}); }
+    for (const it0 of x.items || []){ if (!it0.reps && !tests.includes(it0)) continue; const it = {...it0, ex:exKey(it0.ex)}, v = ptsOf(it); if (v != null) out.push({date:x.date, ex:it.ex, v, it, text:resText(it), res:perfText(it)}); }
   }
   return out;
 }
-// Level of an area = its best result of the last 12 weeks; with none in that time the last known one stays. One entry per training day that changed it.
+// The best of the last 12 weeks before a day; with none in that time, the last known one.
+const bestAt = (rows, d) => { const past = rows.filter(r => r.date <= d), fresh = past.filter(r => daysApart(r.date, d) <= FRESH_DAYS); return (fresh.length ? fresh : past.slice(-1)).sort((a, b) => b.v - a.v || b.date.localeCompare(a.date))[0] || null; };
+const toLv = v => Math.round(v);
+// Points of every area over time, one entry per training day that changed them.
 function levelHistory(){
-  return Object.fromEntries(LEVEL_CATS.map(c => {
-    const all = areaResults(c).filter(r => !r.out), out = []; let n = 0;
-    for (const d of [...new Set(all.map(r => r.date))]){ n++;
-      const best = all.filter(r => r.date <= d && daysApart(r.date, d) <= FRESH_DAYS).sort((a, b) => b.v - a.v || b.date.localeCompare(a.date))[0], prev = out[out.length - 1], level = toLv(best.v);
-      if (!prev || level !== prev.level || best.text !== prev.text) out.push({...best, on:best.date, date:d, level, n}); else { prev.n = n; prev.on = best.date; } }
+  const all = pointResults();
+  return Object.fromEntries(AREAS.map(c => { const rows = all.filter(r => c.ex.includes(r.ex)), out = [];
+    for (const d of [...new Set(rows.map(r => r.date))]){ const b = bestAt(rows, d), prev = out[out.length - 1], level = toLv(b.v); if (!prev || level !== prev.level || b.text !== prev.text) out.push({...b, on:b.date, date:d, level}); }
     return [c.id, out]; }));
 }
 function overallSeries(H){
   const dates = [...new Set(Object.values(H).flat().map(r => r.date))].sort();
-  return dates.map(d => { const lv = LEVEL_CATS.map(c => [c, H[c.id].filter(r => r.date <= d)]).filter(([c, a]) => unlocked(c, a)).map(([, a]) => a[a.length - 1].level);
-    return lv.length ? {date:d, level:Math.round(lv.reduce((a, b) => a + b, 0) / lv.length), n:lv.length} : null; }).filter(Boolean);
+  return dates.map(d => { const lv = AREAS.map(c => H[c.id].filter(r => r.date <= d).pop()).filter(Boolean).map(r => r.level); return lv.length ? {date:d, level:Math.round(lv.reduce((a, b) => a + b, 0) / lv.length), n:lv.length} : null; }).filter(Boolean);
 }
-// How far to the next animal, 0–100 for a bar (never quite empty or full).
 const wayTo = lv => { const g = groupOf(lv), n = nextGroup(g); return n ? Math.max(3, Math.min(97, (lv - g.min) / (n.min - g.min) * 100)) : 100; };
-function renderProgress(){
-  const H = levelHistory(), O = overallSeries(H), ov = O.length ? O[O.length - 1].level : null;
-  const cats = LEVEL_CATS.map(c => { const h = H[c.id], last = h[h.length - 1]; return {c, last, open:unlocked(c, h), got:last ? last.n || h.length : 0}; });
-  const openC = cats.filter(x => x.open).sort((a, b) => a.last.level - b.last.level), locked = cats.filter(x => !x.open);
-  const bar = x => { const g = groupOf(x.last.level), n = nextGroup(g), way = wayTo(x.last.level);
-    return `<button class="area zoo" data-act="area" data-c="${x.c.id}" aria-label="${x.c.name}: ${g.name}${n ? ", " + Math.round(way) + "% drogi do " + n.name : ""}"><span class="a-n">${x.c.name}</span><span class="a-bar"><i style="width:${way.toFixed(0)}%;background:${g.color}"></i></span></button>`; };
-  const lockRow = x => `<div class="area off"><span class="a-n">${x.c.name}</span><span class="a-wait">${x.c.bench ? "po teście Row 2000 m" : "po 2 treningach (" + x.got + " z 2)"}</span><b class="a-lv"></b></div>`;
-  // Each animal once, with the areas that have reached it; the strongest on top, inside it the closest to moving up.
-  const packs = GROUPS.slice().reverse().map(q => ({q, xs:openC.filter(x => groupOf(x.last.level) === q).reverse()})).filter(p => p.xs.length);
-  const areas = `<div class="packs">${packs.map(p => `<section class="pack">${badge(p.q, 40)}<div>${p.xs.map(bar).join("")}</div></section>`).join("")}${locked.length ? `<section class="pack off"><div>${locked.map(lockRow).join("")}</div></section>` : ""}</div>`;
-  const g = ov == null ? null : groupOf(ov);
-  return `<section class="screen tabbed"><header class="head home-head">${g ? `<button class="title-btn" data-act="scale" aria-label="${g.name}. Pokaż wszystkie zwierzęta">${badge(g, 56)}<h1 class="title">${g.name}</h1></button>` : `<h1 class="title">Progres</h1>`}<button class="icon-btn" data-act="go" data-v="settings" aria-label="Ustawienia">${GEAR}</button></header>${areas}</section>`;
-}
-/* An area: what he does in it, from the first result to the best one, and when it comes next. */
+const srcLink = () => `<p class="note src"><a href="${World.link}" target="_blank" rel="noopener">Strength standards by FitnessVolt</a></p>`;
 // Only days the coach has planned: the fallback skeleton of an unplanned week promises nothing.
 const comingDays = () => [...Array(14)].map((_, i) => addDays(today(), i)).filter(d => ((S.profile.plan || {}).days || {})[d] && !isDone(S.sessions[d]) && !isDone(S.sessions[d + "-cond"]) && blockDay(d));
 const whenText = d => d === today() ? "dziś" : d === addDays(today(), 1) ? "jutro" : ["w niedzielę", "w poniedziałek", "we wtorek", "w środę", "w czwartek", "w piątek", "w sobotę"][parseYmd(d).getDay()] + (daysApart(today(), d) > 6 ? " " + ddmm(d) : "");
-function areaRows(c){
-  const days = comingDays();
-  if (c.bench) return TESTS.filter(t => t.cat === c.id).map(t => { const a = testResults(t).filter(x => x.show), best = a.slice().sort((x, y) => x.num - y.num)[0];
-    return {ex:"t:" + t.n, name:t.n, from:a.length && a[0] !== best && a[0].num !== best.num ? a[0].show : "", to:best ? best.show : "", next:days.find(d => t.hit({block:blockDay(d), score:{}, items:blockItems(d)}))}; }).filter(r => r.to || r.next);
-  const by = {}; areaResults(c).forEach(r => (by[r.ex] || (by[r.ex] = [])).push(r));
-  const next = {}; days.forEach(d => blockItems(d).forEach(it => { const ex = exKey(it.ex); if (!next[ex] && valueIn(c, {...it, ex})) next[ex] = d; }));
-  const h = levelHistory()[c.id], top = h.length ? h[h.length - 1].ex : null, now = trainedSessions().map(x => x.date).sort().pop() || today();
-  // What he trains now: done in the last 4 weeks of training, coming up, or holding the level. The soonest first, then the latest done.
-  return [...new Set(Object.keys(by).concat(Object.keys(next)))].map(ex => { const a = by[ex] || [], last = a[a.length - 1], best = a.slice().sort((x, y) => y.v - x.v || y.date.localeCompare(x.date))[0];
-    return {ex, name:exLabel(ex), last:last ? last.date : "", show:next[ex] || ex === top || last && daysApart(last.date, now) <= 28, from:best && best.v > a[0].v ? perfText(a[0].it) : "", to:best ? perfText(best.it) : "", next:next[ex]}; })
-    .filter(r => r.show).sort((x, y) => (x.next || "9").localeCompare(y.next || "9") || y.last.localeCompare(x.last));
+// The whole screen: every measured exercise under its animal, one tap from its details.
+function renderProgress(){
+  const all = pointResults(), O = overallSeries(levelHistory()), ov = O.length ? O[O.length - 1].level : null, g = ov == null ? null : groupOf(ov);
+  const lifts = [...new Set(all.map(r => r.ex))].map(ex => ({ex, b:bestAt(all.filter(r => r.ex === ex), today())})).filter(x => x.b.v > 0).sort((a, b) => b.b.v - a.b.v);
+  const name = ex => ex === "row-2k" ? "Row 2000 m" : exLabel(ex), view = ex => ex === "row-2k" ? "t:Row 2000 m" : ex;
+  const row = ({ex, b}) => { const lv = toLv(b.v), q = groupOf(lv);
+    return `<button class="pr" data-act="ex-hist" data-ex="${view(ex)}" aria-label="${esc(name(ex))}, ${lv} ${plural(lv, "punkt", "punkty", "punktów")}, ${esc(b.res)}"><span class="pr-t"><b>${esc(name(ex))}</b><small>${esc(b.res)}</small></span><b class="pr-n">${lv}</b><span class="a-bar"><i style="width:${wayTo(lv).toFixed(0)}%;background:${q.color}"></i></span></button>`; };
+  const packs = GROUPS.slice().reverse().map(q => ({q, xs:lifts.filter(x => groupOf(toLv(x.b.v)) === q)})).filter(p => p.xs.length);
+  // No points: nothing honest to compare with, or no first result yet.
+  const days = comingDays(), next = ex => days.find(d => blockItems(d).some(it => exKey(it.ex) === ex)), last = ex => trainedSessions().sort((a, b) => a.date.localeCompare(b.date)).flatMap(x => { const t = maxItems(x); return (x.items || []).filter(i => exKey(i.ex) === ex && (i.reps || t.includes(i))); }).sort((a, b) => b.reps - a.reps)[0];
+  const rest = ["pullup", "pushup"].filter(ex => !lifts.some(x => x.ex === ex)).map(ex => { const l = last(ex), n = next(ex); return l || n ? `<button class="pr" data-act="ex-hist" data-ex="${ex}"><span class="pr-t"><b>${exLabel(ex)}</b><small>${n && !l ? whenText(n) : ""}</small></span><b class="pr-n off">${l ? perfText({...l, ex}) : ""}</b></button>` : ""; }).join("");
+  return `<section class="screen tabbed"><header class="head home-head">${g ? `<button class="title-btn" data-act="scale" aria-label="${g.name}, ${ov} ${plural(ov, "punkt", "punkty", "punktów")}. Pokaż, z czego się składa">${badge(g, 56)}<h1 class="title">${g.name}</h1><b class="pr-ov">${ov}</b></button>` : `<h1 class="title">Progres</h1>`}<button class="icon-btn" data-act="go" data-v="settings" aria-label="Ustawienia">${GEAR}</button></header>
+    ${lifts.length ? `<div class="packs">${packs.map(p => `<section class="pack">${badge(p.q, 40)}<div>${p.xs.map(row).join("")}</div></section>`).join("")}${rest ? `<section class="pack off"><div>${rest}</div></section>` : ""}</div>${srcLink()}` : `<p class="note">Punkty pojawią się po pierwszym treningu ze sztangą albo teście Row 2000 m.</p>`}</section>`;
 }
-function areaSheetHtml(id){
-  const c = LEVEL_CATS.find(x => x.id === id); if (!c) return "";
-  // "6 reps → 10 reps" reads "6 → 10 reps".
-  const from = r => r.to.endsWith(" reps") ? r.from.replace(/ reps$/, "") : r.from;
-  const row = r => { const body = `<span class="ar-n"><b>${esc(r.name)}</b>${r.next ? `<small>${whenText(r.next)}</small>` : ""}</span>${r.to ? `<span class="ar-v">${r.from ? `<i>${esc(from(r))}</i>` : ""}<b>${esc(r.to)}</b></span>` : ""}`;
-    return r.ex && r.to ? `<button class="ar" data-act="ex-hist" data-ex="${esc(r.ex)}">${body}</button>` : `<div class="ar">${body}</div>`; };
-  return `<div class="sheet area-sheet" role="dialog" aria-modal="true" aria-label="${esc(c.name)}">${SHEET_X}
-    <header class="as-head"><h2>${esc(c.name)}</h2></header><div>${areaRows(c).map(row).join("")}</div></div>`;
-}
-// All the animals, the strongest on top; the current one with its bar.
+// The total: its five areas, then all the animals with their thresholds.
 function scaleSheetHtml(){
-  const O = overallSeries(levelHistory()), ov = O.length ? O[O.length - 1].level : 0, cur = groupOf(ov);
-  const row = g => { const on = g === cur, ahead = ov < g.min;
-    return `<div class="sc-r${on ? " on" : ""}${ahead ? " ahead" : ""}">${badge(g, 36, ahead)}<span class="sc-n">${g.name}${on && nextGroup(g) ? `<span class="a-bar"><i style="width:${wayTo(ov).toFixed(0)}%;background:${g.color}"></i></span>` : ""}</span></div>`; };
-  return `<div class="sheet scale-sheet" role="dialog" aria-modal="true" aria-label="Zwierzęta">${SHEET_X}
-    <header class="as-head"><h2>Zwierzęta</h2></header><div class="sc-list">${GROUPS.slice().reverse().map(row).join("")}</div></div>`;
+  const H = levelHistory(), O = overallSeries(H), ov = O.length ? O[O.length - 1].level : 0, cur = groupOf(ov);
+  const area = c => { const r = H[c.id][H[c.id].length - 1], lv = r ? r.level : 0; return `<div class="pr"><span class="pr-t"><b>${c.name}</b></span><b class="pr-n">${r ? lv : "–"}</b><span class="a-bar"><i style="width:${Math.min(100, lv)}%;background:var(--acc)"></i></span></div>`; };
+  const row = g => { const ahead = ov < g.min; return `<div class="sc-r${g === cur ? " on" : ""}${ahead ? " ahead" : ""}">${badge(g, 36, ahead)}<span class="sc-n">${g.name}</span><b>${g.min}</b></div>`; };
+  return `<div class="sheet scale-sheet" role="dialog" aria-modal="true" aria-label="${cur.name}, ${ov}">${SHEET_X}
+    <header class="as-head"><h2>${cur.name} ${ov}</h2></header><p class="note">Średnia z pięciu obszarów. 100 to przeciętny trenujący mężczyzna w Twoim wieku i wadze.</p>
+    <div class="ov-a">${AREAS.map(area).join("")}</div><div class="sc-list">${GROUPS.slice().reverse().map(row).join("")}</div>${srcLink()}</div>`;
 }
 // Which modalities a workout had: Weightlifting, Gymnastics, Monostructural.
 const MODS = [["W", "Weightlifting"], ["G", "Gymnastics"], ["M", "Monostructural"]];
@@ -310,54 +249,55 @@ function lastPerf(exId, before){
     const it = (x.items || []).find(i => exKey(i.ex) === id); if (it && (!best || x.date > best.date)) best = {date:x.date, it}; }
   return best;
 }
-// Score of one performed item for its category (same scale as the levels), or null.
-const itemScore = it => { const i = {...it, ex:exKey(it.ex)}; for (const c of LEVEL_CATS){ const q = valueIn(c, i); if (q) return {c, v:q.v}; } return null; };
-/* Today against his own peak. Max of a set: the weight for a single, Epley for up to 10 reps, nothing added for reps in reserve. */
-const oneRm = (kg, reps) => reps === 1 ? kg : kg * (1 + reps / 30);
-function peakOf(id){
-  const mine = trainedSessions().flatMap(x => (x.items || []).filter(i => exKey(i.ex) === id && LOADS[i.load] && LOADS[i.load].bb && i.reps && i.reps <= 10).map(i => ({d:x.date, v:oneRm(LOADS[i.load].bb, i.reps), t:perfText({...i, ex:id}), kg:LOADS[i.load].bb, reps:i.reps})));
-  const old = histExRows(id).filter(r => r.q.sets).flatMap(r => r.q.lines.filter(l => l.ex === id && l.kg && l.reps <= 10).map(l => ({d:r.x.date, v:oneRm(l.kg, l.reps), t:plKg(l.kg) + " kg × " + l.reps, kg:l.kg, reps:l.reps})));
-  const top = a => a.sort((x, y) => y.v - x.v || y.d.localeCompare(x.d))[0];
-  return {now:top(mine.filter(r => daysApart(r.d, today()) <= FRESH_DAYS)), top:top(mine.concat(old))};
+// One number to compare a set with earlier sets of the same exercise: points, or weight and reps where there are none.
+const PR_EX = ["ring-row", "band-pullup", "pullup-negative", "pushup", "ring-dip", "kb-clean-press", "kb-strict-press", "bss", "farmer-carry", "suitcase-carry"];
+const itemScore = it0 => { const it = {...it0, ex:exKey(it0.ex)}, v = ptsOf(it); if (v != null) return {v}; if (!PR_EX.includes(it.ex) || !it.reps) return null; const kg = KGS[it.load] || 0; return {v:exOf(it.ex).dist ? kg * 1000 + it.reps : kg ? oneRm(kg, it.reps) : it.reps}; };
+/* One exercise: points, where he stands (curve) and how he got here (line since 2015), then every result. */
+function seriesOf(id){
+  const mine = trainedSessions().flatMap(x => (x.items || []).filter(i => exKey(i.ex) === id && LOADS[i.load] && LOADS[i.load].bb && i.reps).map(i => ({d:x.date, kg:LOADS[i.load].bb, reps:i.reps})));
+  const old = histExRows(id).filter(r => r.q.sets).flatMap(r => r.q.lines.filter(l => l.ex === id && l.kg && l.reps <= 10).map(l => ({d:r.x.date, kg:l.kg, reps:l.reps})));
+  return old.concat(mine).map(r => ({...r, v:oneRm(r.kg, r.reps), p:MED[id] ? ptsKg(id, r.kg, r.reps) : 0, t:plKg(r.kg) + " kg × " + r.reps})).sort((a, b) => a.d.localeCompare(b.d));
 }
-// Row 2000 m: speed counts, so 60% means 60% of the best speed.
-function peakRow(){
-  const mine = areaResults(LEVEL_CATS.find(c => c.bench)).map(r => ({d:r.date, s:r.sec})), old = histSessions().flatMap(x => x.posts.map(q => ({x, m:/^Row (?:2 km|2000 m) TT/.test(q.p.w) && /^(\d+) mins?(?: (\d+) secs?)?/.exec(q.p.r)}))).filter(q => q.m).map(q => ({d:q.x.date, s:+q.m[1] * 60 + +(q.m[2] || 0)}));
-  const f = a => a.map(r => ({d:r.d, v:1 / r.s, t:mmss(r.s)})).sort((x, y) => y.v - x.v)[0];
-  return {now:f(mine.filter(r => daysApart(r.d, today()) <= FRESH_DAYS)), top:f(mine.concat(old))};
+function seriesRow(){
+  const mine = pointResults().filter(r => r.ex === "row-2k").map(r => ({d:r.date, s:r.sec})), old = histSessions().flatMap(x => x.posts.map(q => ({x, m:/^Row (?:2 km|2000 m) TT/.test(q.p.w) && /^(\d+) mins?(?: (\d+) secs?)?/.exec(q.p.r)}))).filter(q => q.m).map(q => ({d:q.x.date, s:+q.m[1] * 60 + +(q.m[2] || 0)}));
+  return old.concat(mine).map(r => ({d:r.d, v:1 / r.s, p:ptsRow(r.s), t:fmtTime(r.s)})).sort((a, b) => a.d.localeCompare(b.d));
 }
-function peakHtml({now, top}){
-  if (!now || !top) return "";
-  const pct = Math.round(now.v / top.v * 100), at = pct >= 100, day = d => d.slice(0, 4) === today().slice(0, 4) ? ddmm(d) : histDate(d);
-  return `<section class="sec pk"><b class="pk-n">${at ? "Szczyt" : pct + "% szczytu"}</b><span class="a-bar"><i style="width:${Math.min(100, pct)}%;background:var(--acc)"></i></span>
-    <p><span>${esc(now.t)}<small>${day(now.d)}</small></span>${at ? "" : `<span>${esc(top.t)}<small>${day(top.d)}</small></span>`}</p></section>`;
+const topOf = a => a.slice().sort((x, y) => y.v - x.v || y.d.localeCompare(x.d))[0];
+const peakOf = id => { const a = seriesOf(id); return {now:topOf(a.filter(r => daysApart(r.d, today()) <= FRESH_DAYS)), top:topOf(a)}; };
+// What the next animal takes, as a set of 5 (the way he trains), a time or reps.
+function nextText(ex, lv){
+  const n = nextGroup(groupOf(lv)); if (!n) return ""; const q = n.min / 100;
+  const t = ex === "row-2k" ? fmtTime(Math.floor(MED["row-2k"] / Math.cbrt(q))) : ex === "pullup" ? Math.max(1, Math.ceil((n.min - 50) / 5)) + " reps" : plKg(BB_LOADS.map(l => LOADS[l].bb).find(k => ptsKg(ex, k, 5) >= n.min) || Math.ceil(q * medOf(ex) / (1 + 5 / 30))) + " kg × 5";
+  return `<p class="ex-nx">${badge(n, 28)}<span>${n.name}</span><b>${t}</b></p>`;
+}
+const exHead = (ex, v) => { if (v == null) return ""; const lv = toLv(v), g = groupOf(lv); return `<div class="ex-pt">${badge(g, 48)}<b>${lv}</b>${nextText(ex, lv)}</div>`; };
+// Best of each quarter since the first result, in points; peak and today are written on it.
+function lineHtml(a){
+  const q = {}; a.forEach(r => { const k = r.d.slice(0, 4) + Math.floor((+r.d.slice(5, 7) - 1) / 3); if (!q[k] || r.v > q[k].v) q[k] = r; });
+  const pts = Object.values(q).sort((x, y) => x.d.localeCompare(y.d)); if (pts.length < 2) return "";
+  const z = pts[pts.length - 1], top = topOf(pts), d0 = pts[0].d, span = Math.max(1, daysApart(d0, z.d)), hi = top.p, lo = Math.min(...pts.map(r => r.p)) * .75, x = r => 6 + daysApart(d0, r.d) / span * 330, y = r => 116 - (r.p - lo) / (hi - lo) * 92, f = n => n.toFixed(1);
+  const lab = (r, cls) => { const X = x(r), an = X > 270 ? "end" : X < 70 ? "start" : "middle"; return `<text x="${f(an === "end" ? Math.min(342, X + 6) : an === "start" ? Math.max(0, X - 6) : X)}" y="${f(y(r) - 11)}" text-anchor="${an}" class="${cls}">${esc(r.t)}</text>`; };
+  return `<section class="sec wd"><h2 class="sec-h">Ja</h2><svg viewBox="0 0 342 140" role="img" aria-label="Najlepiej ${esc(top.t)} w ${top.d.slice(0, 4)}, teraz ${esc(z.t)}"><line x1="0" y1="116" x2="342" y2="116" style="stroke:var(--line)"/>
+    <polyline points="${pts.map(r => f(x(r)) + "," + f(y(r))).join(" ")}" fill="none" style="stroke:var(--muted)" stroke-width="2" stroke-linejoin="round"/>
+    ${top !== z ? `<circle cx="${f(x(top))}" cy="${f(y(top))}" r="6" style="fill:var(--bg);stroke:var(--ink)" stroke-width="2"/>${lab(top, "wd-o")}` : ""}<circle cx="${f(x(z))}" cy="${f(y(z))}" r="7" style="fill:var(--acc)"/>${lab(z, "wd-o")}
+    <text x="0" y="136">${d0.slice(0, 4)}</text><text x="342" y="136" text-anchor="end">${z.d.slice(0, 4)}</text></svg></section>`;
 }
 function renderTestHistory(t){
-  const a = testResults(t).filter(x => x.show).reverse(), is2k = t.n === "Row 2000 m";
-  return `<section class="screen">${topBar("", `data-act="go" data-v="${S.exFrom || "home"}"`)}<header class="head"><div><h1 class="title">${esc(t.n)}</h1></div></header>${is2k ? peakHtml(peakRow()) : ""}
-    <section class="sec"><div class="card">${a.map(r => `<div class="row"><span class="main"><span class="name">${esc(r.show)}</span></span><span class="s">${ddmm(r.date)}</span></div>`).join("")}</div></section></section>`;
+  const a = testResults(t).filter(x => x.show).reverse(), is2k = t.n === "Row 2000 m", s = is2k ? seriesRow() : [], now = topOf(s.filter(r => daysApart(r.d, today()) <= FRESH_DAYS)) || s[s.length - 1];
+  const mine = new Set(a.map(r => r.date)), old = s.filter(r => !mine.has(r.d)).reverse();
+  return `<section class="screen">${topBar("", `data-act="go" data-v="${S.exFrom || "home"}"`)}<header class="head"><div><h1 class="title">${esc(t.n)}</h1></div></header>${is2k && now ? exHead("row-2k", now.p) + lineHtml(s) : ""}
+    <section class="sec"><div class="card">${a.map(r => `<div class="row"><span class="main"><span class="name">${esc(r.show)}</span></span><span class="s">${ddmm(r.date)}</span></div>`).join("")}${old.map(r => `<div class="row"><span class="main"><span class="name">${r.t}</span></span><span class="s">${histDate(r.d)}</span></div>`).join("")}</div></section></section>`;
 }
 function renderExHistory(){
   const test = TESTS.find(t => "t:" + t.n === S.exView); if (test) return renderTestHistory(test);
-  const id = exKey(S.exView), ex = exOf(id), pk = peakHtml(peakOf(id));
-  const rows = trainedSessions().flatMap(x => { const tests = maxItems(x); return (x.items || []).filter(i => exKey(i.ex) === id && (i.reps || tests.includes(i))).map(it => ({date:x.date, t:hasPrev(ex) ? perfText({...it, ex:id}) : doseText(id, it.load, it.reps), it, sc:itemScore(it)})); })
-    .filter((r, i, a) => a.findIndex(q => q.date === r.date && q.t === r.t) === i).sort((a, b) => b.date.localeCompare(a.date));
-  const best = rows.filter(r => r.sc).sort((a, b) => b.sc.v - a.sc.v)[0];
-  const all = histExRows(id), old = all.filter(r => r.l.kg && r.q.sets).sort((a, b) => b.l.kg - a.l.kg || b.l.reps - a.l.reps)[0], kg = best && LOADS[best.it.load] ? LOADS[best.it.load].bb || 0 : 0;
-  // The best ever, from this app or BTWB, whichever is heavier.
-  const top = old && old.l.kg > kg ? {t:plKg(old.l.kg) + " kg × " + old.l.reps, d:histDate(old.x.date)} : best ? {t:best.t, d:ddmm(best.date)} : null;
-  const list = rows.map(r => `<div class="row"><span class="main"><span class="name">${esc(r.t)}</span></span><span class="s">${ddmm(r.date)}</span></div>`).join("") + histExHtml(all, ex.name);
+  const id = exKey(S.exView), ex = exOf(id), b = bestAt(pointResults().filter(r => r.ex === id), today());
+  const rows = trainedSessions().flatMap(x => { const tests = maxItems(x); return (x.items || []).filter(i => exKey(i.ex) === id && (i.reps || tests.includes(i))).map(it => ({date:x.date, t:hasPrev(ex) ? perfText({...it, ex:id}) : doseText(id, it.load, it.reps)})); })
+    .filter((r, i, a) => a.findIndex(q => q.date === r.date && q.t === r.t) === i).sort((x, y) => y.date.localeCompare(x.date));
+  const list = rows.map(r => `<div class="row"><span class="main"><span class="name">${esc(r.t)}</span></span><span class="s">${ddmm(r.date)}</span></div>`).join("") + histExHtml(histExRows(id), ex.name);
   return `<section class="screen">${topBar("", `data-act="go" data-v="${S.exFrom || "home"}"`)}
-    <header class="head"><div><h1 class="title">${esc(ex.name)}</h1>${top && !pk && rows.length + all.length > 1 ? `<p class="goal"><small>Najlepiej</small><b>${esc(top.t)}</b><small>${top.d}</small></p>` : ""}</div></header>
-    ${meWorld(id, pk + trendHtml(rows.filter(r => r.sc).reverse(), ex.name))}
+    <header class="head"><div><h1 class="title">${esc(ex.name)}</h1></div></header>${b ? exHead(id, b.v) : ""}
+    ${World.lifts[id] ? worldHtml(id) : ""}${ex.bb ? lineHtml(seriesOf(id)) : ""}
     <section class="sec"><div class="card">${list || `<div class="row"><span class="main"><span class="sub">Jeszcze nie robione.</span></span></div>`}</div></section></section>`;
-}
-// The line of one exercise on its own scale, with the first and the last result written at its ends. Real time on the x axis.
-function trendHtml(rows, name){
-  const pts = rows.filter((r, i) => !rows.some((q, j) => q.date === r.date && (q.sc.v > r.sc.v || q.sc.v === r.sc.v && j < i))); if (pts.length < 3) return "";
-  const v = pts.map(p => p.sc.v), lo = Math.min(...v), hi = Math.max(...v); if (hi - lo < 1e-9) return "";
-  const d0 = pts[0].date, span = daysApart(d0, pts[pts.length - 1].date), x = p => 6 + daysApart(d0, p.date) / span * 330, y = p => 74 - (p.sc.v - lo) / (hi - lo) * 64, a = pts[0], z = pts[pts.length - 1];
-  return `<section class="sec tr"><svg viewBox="0 0 342 84" role="img" aria-label="${esc(name + ": " + pts.map(p => p.t).join(", "))}"><polyline points="${pts.map(p => x(p).toFixed(1) + "," + y(p).toFixed(1)).join(" ")}" fill="none" style="stroke:var(--acc)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${pts.map(p => `<circle cx="${x(p).toFixed(1)}" cy="${y(p).toFixed(1)}" r="4" style="fill:var(--acc)"/>`).join("")}</svg><p><span>${esc(a.t)}<small>${ddmm(a.date)}</small></span><span>${esc(z.t)}<small>${ddmm(z.date)}</small></span></p></section>`;
 }
 // Benchmark value of a session's score: bigger is better, or smaller for times.
 function benchVal(x){
@@ -385,7 +325,7 @@ function newsOf(s){
   const a = benchVal(s), b = last && benchVal(last);
   if (a && b && (a.hi ? a.v > b.v : a.v < b.v)) out.push({k:"Benchmark", t:scoreText(s) + " (poprzednio " + scoreText(last) + ")", big:scoreText(s), lab:"Benchmark · było " + scoreText(last), icon:"up"});
   const H = levelHistory();
-  for (const c of LEVEL_CATS){ const h = H[c.id], i = h.findIndex(r => r.date === s.date); if (i > 0 && h[i].level > h[i - 1].level && unlocked(c, h.slice(0, i + 1))) { const g = groupOf(h[i].level); if (g !== groupOf(h[i - 1].level)) out.push({k:"Poziom", t:c.name + ": " + g.name, big:g.name, lab:c.name, group:g}); } }
+  for (const c of AREAS){ const h = H[c.id], i = h.findIndex(r => r.date === s.date); if (i > 0 && h[i].level > h[i - 1].level) { const g = groupOf(h[i].level); if (g !== groupOf(h[i - 1].level)) out.push({k:"Poziom", t:c.name + ": " + g.name, big:g.name, lab:c.name, group:g}); } }
   const O = overallSeries(H), j = O.findIndex(p => p.date === s.date);
   if (j > 0 && O[j].level > O[j - 1].level){ out.push({k:"Ogólnie", t:O[j - 1].level + " → " + O[j].level, big:O[j - 1].level + " → " + O[j].level, lab:"Ogólnie", hide:true, from:O[j - 1].level, to:O[j].level});
     const g0 = groupOf(O[j - 1].level), g1 = groupOf(O[j].level); if (g1 && g0 && g1.id !== g0.id) out.unshift({k:"Nowa grupa", t:g1.name, big:g1.name, lab:"Nowa grupa", group:g1}); }

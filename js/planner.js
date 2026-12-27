@@ -79,7 +79,7 @@ const Planner = {
   },
   levels(){
     const H = levelHistory();
-    return LEVEL_CATS.map(c => { const l = H[c.id][H[c.id].length - 1]; return c.name + ": " + (l ? l.level + "/100 (" + l.text + ", " + l.on + ")" : "brak danych"); }).join("\n");
+    return AREAS.map(c => { const l = H[c.id][H[c.id].length - 1]; return c.name + ": " + (l ? l.level + " pkt (" + l.text + ", " + l.on + ")" : "brak danych"); }).join("\n");
   },
   history(){
     const from = addDays(today(), -112);
@@ -98,7 +98,7 @@ const Planner = {
   prompt(mon, comment, previous){
     const dates = planDates(mon);
     return PAT_RULES +
-      "\nPOZIOMY W APLIKACJI:\n" + this.levels() +
+      "\nPUNKTY W APLIKACJI (100 = przeciętny trenujący mężczyzna w jego wieku i wadze; ogólny wynik to średnia obszarów):\n" + this.levels() +
       "\n\nTRENINGI Z OSTATNICH 16 TYGODNI:\n" + this.history() +
       (histRecords().length ? "\n\nREKORDY SPRZED PRZERWY (BTWB, 2015–2026; tylko tło: co już umie i do czego wraca, nigdy podstawa obecnych ciężarów):\n" + histRecords().map(x => x.n + " " + x.kg + " kg × " + x.reps + ", " + x.date).join("\n") : "") +
       (lastWeight() ? "\n\nWAGA: " + lastWeight().kg + " kg (" + lastWeight().d + ")" : "") + bodyNote() +
