@@ -116,7 +116,7 @@ function renderSheet(){
 /* ---------- render ---------- */
 function render(){
   const v = S.view;
-  const html = !S.loaded || v === "home" ? renderHome() : v === "note" ? renderNote() : v === "detail" ? (S.sessions[S.detail?.id] ? doneScreen(S.sessions[S.detail.id]) : renderHome()) : v === "plan" ? planScreen(S.detail.date, S.detail.kind) : v === "progress" ? renderProgress() : v === "cat" ? renderCat() : v === "ex" ? renderExHistory() : v === "coverage" ? renderCoverage()
+  const html = !S.loaded || v === "home" ? renderHome() : v === "note" ? renderNote() : v === "detail" ? (S.sessions[S.detail?.id] ? doneScreen(S.sessions[S.detail.id]) : renderHome()) : v === "plan" ? planScreen(S.detail.date, S.detail.kind) : v === "progress" ? renderProgress() : v === "ex" ? renderExHistory() : v === "coverage" ? renderCoverage()
     : v === "settings" ? renderSettings() : v === "week" ? renderWeek() : v === "anim" ? renderAnimLab() : v === "donedet" && String(S.detId).startsWith("h:") ? renderHistDay(S.detId) : v === "donedet" ? (S.sessions[S.detId] ? doneScreen(S.sessions[S.detId], S.detBack || "home") : renderHome()) : renderPrep();
   const g = applyAccent();
   $("#app").innerHTML = html + (S.loaded && TAB_VIEWS.includes(v) ? tabsHtml(g) : "");
@@ -133,7 +133,7 @@ function afterRender(){
   const once = (k, f) => { if (!played.has(k)){ played.add(k); f(); } };
   if (S.justDone && $(".screen.fin")){ once("fin" + S.justDone, () => { if ($(".cheer.lu.ev")) playLevelUp(); else playSummary(); }); }
   const card = $(".day-card.just"); if (card) once("card" + S.cheerCard, () => playCardDone(card));
-  if ((S.view === "progress" || S.view === "cat" || S.view === "anim") && S.lastView !== S.view) growBars();
+  if ((S.view === "progress" || S.view === "anim") && S.lastView !== S.view) growBars();
   if (S.glideFrom){ glideDay(S.glideFrom); S.glideFrom = null; }
   if (S.wrapFrom){ wrapDay(S.wrapFrom); S.wrapFrom = null; }
   if (pressed && performance.now() - pressed.t < 500){ const p = pressed; pressed = null;
@@ -322,7 +322,6 @@ document.addEventListener("click", e => {
   const editIt = () => s.items.find(i => i.key === S.sheet?.key);
   switch (act){
     case "go": { const back = S.view === "donedet" && b.dataset.v === "coverage"; if (b.dataset.v === "coverage" && !back) S.hMon = null, S.hLv = null; go(b.dataset.v); if (back) window.scrollTo(0, S.covY || 0); break; }
-    case "cat": S.cat = b.dataset.c; S.catGroup = null; go("cat"); break;
     case "area": S.sheet = {type:"area", c:b.dataset.c}; renderSheet(); break;
     case "how": S.sheet = {type:"how", ex:b.dataset.ex, dose:b.dataset.dose}; renderSheet(); break;
     case "hold-timer": holdToggle(); break;
@@ -336,7 +335,6 @@ document.addEventListener("click", e => {
     case "open": S.kind = b.dataset.kind; go("prep"); break;
     case "detail": try { localStorage.setItem("trening:seen-review", b.dataset.id); } catch(e2){} S.detail = {id:b.dataset.id}; go("detail"); break;
     case "plan-detail": S.detail = {date:b.dataset.date, kind:b.dataset.kind}; go("plan"); break;
-    case "cat-g": S.catGroup = b.dataset.g; render(); break;
     case "pick-day": { const o = $(".wk-c.on .n"); if (o) S.glideFrom = o.getBoundingClientRect(); } S.sel = b.dataset.date === today() ? null : b.dataset.date; render(); break;
     case "wk": { const off = Math.max(wkMin(), Math.min(WK_MAX, (S.weekOff || 0) + Number(b.dataset.d))); if (off === (S.weekOff || 0)) break; S.weekOff = off;
       // Another week always opens on its Monday.
@@ -591,7 +589,7 @@ function pressBounce(el, from){ spring(el, p => ({transform:`scale(${from + (1 -
 
 /* ---------- Settings › Test animacji: every animation on demand, on made-up data, nothing is saved ---------- */
 const LAB_NEWS = () => { const g = groupOf(12) || GROUPS[2], g0 = groupOf(11) || GROUPS[1];
-  return [{k:"Nowa grupa", t:g.name, big:g.name, lab:"Nowa grupa", group:g}, {k:"Rekord", big:"5 × 5 · 60 kg", lab:"Deadlift · PR", icon:"bar"}, {k:"Poziom", big:"19 → 25", lab:"Core & Carry", icon:"up", from:19, to:25}, {k:"Ogólnie", big:"11 → 12", lab:"Ogólnie", icon:"up", from:11, to:12}]; };
+  return [{k:"Nowa grupa", t:g.name, big:g.name, lab:"Nowa grupa", group:g}, {k:"Rekord", big:"5 × 5 · 60 kg", lab:"Deadlift · PR", icon:"bar"}, {k:"Poziom", big:g.name, lab:"Carry", group:g}, {k:"Ogólnie", big:"11 → 12", lab:"Ogólnie", icon:"up", from:11, to:12}]; };
 function renderAnimLab(){
   const row = (v, name, sub) => `<button class="row" data-act="lab" data-v="${v}" style="min-height:64px"><span class="main"><span class="name">${name}</span><span class="sub">${sub}</span></span>${CHEV}</button>`;
   const ov = S.lab === "lu" ? levelUpHtml(LAB_NEWS(), true).replace(/data-act="event-close"/g, 'data-act="lab-close"') : "";

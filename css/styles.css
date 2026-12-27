@@ -480,11 +480,6 @@ html.skin2.dark .eff-bar span.on{background:var(--ink)}
 .lu-back{transform:rotateY(180deg)}
 .lu-name{position:relative;font:700 96px/.9 "Barlow Condensed",Barlow,sans-serif;letter-spacing:.02em;margin-top:10px}
 .lu-name span{display:inline-block}
-.lu-lvl{position:relative;display:flex;align-items:baseline;gap:10px}
-.lu-lvl small{text-transform:uppercase;letter-spacing:.1em;font-size:12px;font-weight:700;color:var(--muted)}
-.lu-odo{display:block;height:44px;overflow:hidden}
-.lu-odo>span{display:flex;flex-direction:column;transform:translateY(-44px)}
-.lu-odo b{font:700 44px/44px "Barlow Condensed",Barlow,sans-serif}
 .lu-track{position:relative;width:100%;display:flex;flex-direction:column;gap:8px;margin-top:8px}
 .lu-bar{position:relative;height:8px;background:var(--raised);overflow:hidden}
 .lu-bar span{position:absolute;inset:0;transform-origin:left}
@@ -609,19 +604,12 @@ html .icon-btn.streak-mini,html.skin2 .icon-btn.streak-mini{background:transpare
 
 .scale-sheet{display:flex;flex-direction:column;gap:22px}
 .as-head b small{font:400 15px Barlow,sans-serif;color:var(--muted);margin-left:6px;text-transform:none}
-.sc-bar{position:relative;display:flex;height:10px;gap:2px}
-.sc-bar i{display:block;height:100%}
-.sc-bar em{position:absolute;top:-6px;bottom:-6px;width:2px;margin-left:-1px;background:var(--ink)}
 .sc-list{display:flex;flex-direction:column}
 .sc-r{display:flex;align-items:center;gap:14px;padding:10px 0;color:var(--muted)}
 .sc-r+.sc-r{border-top:1px solid var(--line)}
 .sc-n{flex:1;font-size:17px}
-.sc-rg{font-size:14px;font-variant-numeric:tabular-nums}
-.sc-r b{font:700 22px/1 "Barlow Condensed",Barlow,sans-serif;width:40px;text-align:right}
 .sc-r.on{color:var(--ink)}
 .sc-r.on .sc-n{font-weight:600}
-.sc-r.ahead b{font-size:17px;font-weight:600}
-.sc-eta{font-size:13px;color:var(--ink)}
 .noeq{margin:10px 0 0;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .noeq span{border:1px solid var(--line);padding:5px 10px;text-transform:uppercase;letter-spacing:.1em;font-size:11px;font-weight:700;color:var(--muted)}
 .noeq small{font-size:13px;color:var(--muted)}
@@ -895,11 +883,6 @@ html.skin2 .pf,html.skin2 .pf input,html.skin2 select.pf{border-radius:0}
 .w-front{z-index:16}
 html.winter-on body{background:transparent}
 
-/* Tests in an area: name and last result, under them the previous one. */
-.as-t{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;padding:12px 0}
-.as-t+.as-t{border-top:1px solid var(--line)}
-.as-t span{font-size:16px;color:var(--ink)}
-.as-t b{font:700 26px/1 "Barlow Condensed",Barlow,sans-serif;text-align:right;white-space:nowrap}
 /* Historia: month calendar, log, years. */
 .h-open{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
 .h-open svg{transform:rotate(90deg);color:var(--muted)}
@@ -927,10 +910,20 @@ html.dark{--mW:#5E9BEB;--mG:#F0A640;--mM:#43C296}
 @media (max-width:374px){.cov-t{font-size:27px!important}}
 .cm-b i{min-width:2px}
 .cm-b>span{gap:2px}
-.as-t b i{font-style:normal;font-weight:600;color:var(--muted)}
-.as-t b i::after{content:"→";margin:0 8px}
-.as-two{display:flex;flex-direction:column;gap:16px}
-.as-a{display:flex;align-items:center;gap:16px}
-.as-a p{margin:0}
-.as-a small{display:block;font-size:14px;color:var(--muted)}
-.as-a b{display:block;font-size:20px;font-weight:600;line-height:1.25}
+
+/* An area: one row per exercise, first result → best one. */
+.ar{display:flex;flex-direction:column;gap:6px;width:100%;padding:14px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left}
+.ar+.ar{border-top:1px solid var(--line)}
+button.ar{cursor:pointer}
+.ar-n{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.ar-n b{font-size:16px;font-weight:500;color:var(--muted)}
+.ar-n small{font-size:14px;color:var(--ink);white-space:nowrap}
+.ar-v{font:700 26px/1.1 "Barlow Condensed",Barlow,sans-serif}
+.ar-v i{font-style:normal;font-weight:600;color:var(--muted)}
+.ar-v i::after{content:"→";margin:0 10px}
+.sc-n .a-bar{margin-top:8px}
+.tr svg{display:block;width:100%;height:auto}
+.tr p{display:flex;justify-content:space-between;margin:0;font-size:16px;font-weight:600}
+.tr small{display:block;font-size:14px;font-weight:400;color:var(--muted)}
+.tr p span:last-child{text-align:right}
+.ar-v i,.ar-v>b{white-space:nowrap}

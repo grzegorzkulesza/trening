@@ -197,14 +197,14 @@ function doneScreen(s, back){
   const top = topBar(midDate(s.date), back ? `data-act="go" data-v="${esc(back)}"` : "");
   const head = `${top}<header class="head"><div>${kickP(s.kind, s.date, s.block)}<h1 class="title">${esc(sessTitle(s))}</h1></div></header>`;
   const review = tr ? (isToday || S.reviewing === s.id || (Sync.pendingReview() || {}).id === s.id ? reviewBlock(s, r) : r ? reviewHtml(r, false) : "") : "";
-  const news = tr ? newsOf(s) : [];
+  const all = tr ? newsOf(s) : [], news = all.filter(x => !x.hide);
   const newsSec = news.length ? `<section class="sec"><h2 class="sec-h">Nowe</h2><div class="card fin-news">${news.map(x => `<div class="fin-row"><span class="fin-ic">${x.group ? badge(x.group, 36) : x.icon === "bar" ? IC_BARS : IC_UPS}</span><span class="fin-t"><b>${esc(nb(x.big || x.t))}</b><small>${esc(x.lab || x.k)}</small></span></div>`).join("")}</div></section>` : "";
   // What was done, right under the result. The score is repeated only for intervals, where it is a list.
   const row = (n, v) => `<div class="row"><span class="main"><span class="name">${n}</span></span><b class="sc-v">${esc(v)}</b></div>`;
   const splits = scoreText(s) && scoreType(s).k === "intervals" && scoreMode(s) !== "total" ? row("Czasy", scoreText(s)) : "", pm5 = s.pm5 ? row("PM5", pm5Text(s.pm5)) : "", extra = splits || pm5 ? `<section class="sec"><div class="lines">${splits}${pm5}</div></section>` : "";
   const done = s.block ? blockSections(s.block, s.items || [], doneRow, null, null, doneHead(s)) + extra
     : `<section class="sec">${strength ? `<h2 class="sec-h">${roundsText(s.rounds)}</h2>` : ""}<div class="card">${(s.items || []).map(doneRow).join("")}${pm5}</div></section>${strength && s.fin ? finRow(s.fin) : ""}`;
-  const ev = tr && S.justDone === s.id && levelUpOf(news) ? levelUpHtml(news, true) : "";
+  const ev = tr && S.justDone === s.id && levelUpOf(all) ? levelUpHtml(all, true) : "";
   return `<section class="screen fin">${head}${tr ? finStrip(s) : ""}${done}${s.note ? `<p class="done-note">${esc(s.note)}</p>` : ""}${review}${newsSec}
     ${s.photoLost && photoOf(s.id) ? `<p class="note">Zdjęcie nie dotarło do trenera. Zaktualizuj skrypt w arkuszu i zapisz notatkę jeszcze raz.</p>` : ""}
     <div class="done-acts"><button class="btn outline" data-act="edit-done" data-id="${esc(s.id)}">Popraw wynik</button><button class="btn outline" data-act="undo-ask" data-id="${esc(s.id)}">Cofnij trening</button></div>${ev}</section>`;
