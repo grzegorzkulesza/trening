@@ -926,15 +926,7 @@ html.dark{--mW:#5E9BEB;--mG:#F0A640;--mM:#43C296}
 .lg-r small{display:block;font-size:14px;line-height:1.35;color:var(--muted);margin-top:3px}
 .lg-n b{font-size:17px;font-weight:600}
 .lg-s{font:700 22px/1 "Barlow Condensed",Barlow,sans-serif;text-align:right;white-space:nowrap}
-.hy{display:flex;flex-direction:column;gap:8px}
-.hy header{display:flex;justify-content:space-between;align-items:baseline}
-.hy h2,.hy header b{font:700 28px/1 "Barlow Condensed",Barlow,sans-serif;margin:0}
-.hy header b{color:var(--muted)}
-.hy-m{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
-.hy-m>*{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:52px;padding:0;border:0;background:var(--surface);color:var(--ink);font:inherit}
-.hy-m>span{background:none}
-.hy-m button{cursor:pointer}
-.hy-m small{font-size:13px;color:var(--muted)}
-.hy-m b{font:700 20px/1 "Barlow Condensed",Barlow,sans-serif}
 .lg-n small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 @media (max-width:374px){.cov-t{font-size:27px!important}}
+.cm-b i{min-width:2px}
+.cm-b>span{gap:2px}

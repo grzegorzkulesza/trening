@@ -88,7 +88,7 @@ const histExHtml = (rows, name) => rows.slice(0, 60).map(({x, q, l}) => { const 
   return `<button class="row" data-act="done-det" data-id="${x.id}"><span class="main"><span class="name">${esc(l.kg ? plKg(l.kg) + " kg" + (q.sets ? " × " + l.reps : "") : q.p.r || "Zrobione")}</span><span class="sub">${esc(w)}</span></span><span class="s">${histDate(x.date)}</span>${CHEV}</button>`; }).join("");
 function importHist(file){
   const r = new FileReader();
-  r.onload = () => { try { const list = readBtwb(String(r.result)); if (!list.length) throw new Error("plik jest pusty"); saveHist(list); S.notice = "Wczytano " + list.length + " " + plural(list.length, "trening", "treningi", "treningów") + " z BTWB."; S.hYears = true; go("coverage"); }
+  r.onload = () => { try { const list = readBtwb(String(r.result)); if (!list.length) throw new Error("plik jest pusty"); saveHist(list); S.notice = "Wczytano " + list.length + " " + plural(list.length, "trening", "treningi", "treningów") + " z BTWB."; S.hLv = "all"; go("coverage"); }
     catch(e){ S.notice = "Nie udało się wczytać: " + e.message; render(); } };
   r.readAsText(file);
 }

@@ -357,7 +357,7 @@ function logRow(x){
   return rows.length === 1 ? rows[0] : {title:rows[0].title, sub:[rows[0].sub].concat(rows.slice(1).map(r => r.title)).filter(Boolean).join(", "), res:rows[0].res};
 }
 function renderCoverage(){
-  return S.hYears ? renderYears() : renderMonth();
+  return S.hLv === "all" ? renderYears() : S.hLv === "year" ? renderYear() : renderMonth();
 }
 function renderMonth(){
   const mo = hMonth(), all = hMonths(), t = today(), [y, m] = mo.split("-").map(Number), xs = covAll().filter(x => x.date.slice(0, 7) === mo).sort((a, b) => b.date.localeCompare(a.date));
@@ -367,17 +367,36 @@ function renderMonth(){
   const row = x => { const r = logRow(x), dt = parseYmd(x.date);
     return `<button class="lg-r" data-act="done-det" data-id="${esc(x.id)}"><span class="lg-d"><b>${dt.getDate()}</b><small>${["nd", "pn", "wt", "śr", "cz", "pt", "sb"][dt.getDay()]}</small></span><span class="lg-n"><b>${esc(r.title)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ""}</span><span class="lg-s">${esc(r.res)}</span></button>`; };
   const many = all.length > 1;
-  return `<section class="screen tabbed"><header class="head home-head cov-nav"><h1 class="title cov-t">${many ? `<button class="h-open" data-act="h-years" aria-label="${MON_N[m - 1]} ${y}, pokaż wszystkie lata">` : ""}${MON_N[m - 1]}${y !== +t.slice(0, 4) ? " " + y : ""}${many ? `${CHEV}</button>` : ""}</h1><span class="wk-arrows"><button data-act="h-go" data-m="${prev || ""}" aria-label="Wcześniej" ${prev ? "" : "disabled"}>${BACK}</button><button data-act="h-go" data-m="${next || ""}" aria-label="Później" ${next ? "" : "disabled"}><span style="display:inline-flex;transform:scaleX(-1)">${BACK}</span></button></span></header>
+  return `<section class="screen tabbed"><header class="head home-head cov-nav"><h1 class="title cov-t">${many ? `<button class="h-open" data-act="h-lv" data-l="year" data-y="${y}" aria-label="${MON_N[m - 1]} ${y}, pokaż cały rok">` : ""}${MON_N[m - 1]}${y !== +t.slice(0, 4) ? " " + y : ""}${many ? `${CHEV}</button>` : ""}</h1><span class="wk-arrows"><button data-act="h-go" data-m="${prev || ""}" aria-label="Wcześniej" ${prev ? "" : "disabled"}>${BACK}</button><button data-act="h-go" data-m="${next || ""}" aria-label="Później" ${next ? "" : "disabled"}><span style="display:inline-flex;transform:scaleX(-1)">${BACK}</span></button></span></header>
     <div class="hc">${["P", "W", "Ś", "C", "P", "S", "N"].map(l => `<span class="hc-l">${l}</span>`).join("")}${"<span></span>".repeat(lead)}${[...Array(len)].map((_, i) => day(i + 1)).join("")}</div>
     ${xs.length ? `<div class="hc-k">${MODS.map(q => `<span><em class="m-${q[0]}"></em>${q[1]}</span>`).join("")}</div>` : ""}
     ${xs.length ? `<section class="sec"><h2 class="sec-h">${covCount(xs)} ${plural(covCount(xs), "trening", "treningi", "treningów")}</h2><div class="lg">${xs.map(row).join("")}</div></section>` : ""}
   </section>`;
 }
+// Trend bars, oldest first: length = days trained, colours = how many of those days had each modality.
+function hStats(){
+  const by = {}; covAll().forEach(x => { const m = by[x.date] || (by[x.date] = new Set()); sessMods(x).forEach(k => m.add(k)); });
+  const o = {}; for (const [d, m] of Object.entries(by)) for (const k of [d.slice(0, 4), d.slice(0, 7)]){ const q = o[k] || (o[k] = {n:0, W:0, G:0, M:0}); q.n++; m.forEach(z => q[z]++); }
+  return o;
+}
+const hBars = (rows, mx) => `<div class="cm">${rows.map(r => { const q = r.q || {n:0}, n = q.n;
+  return `<button class="cm-r" ${r.act} ${n ? "" : "disabled"} aria-label="${r.full}, ${n} ${plural(n, "trening", "treningi", "treningów")}${n ? ": " + MODS.map(m => m[1] + " " + q[m[0]]).join(", ") : ""}"><span>${r.l}</span><span class="cm-b"><span style="width:${n / mx * 100}%">${MODS.filter(m => q[m[0]]).map(m => `<i class="m-${m[0]}" style="flex:${q[m[0]]}"></i>`).join("")}</span></span><b>${n || ""}</b></button>`; }).join("")}</div>
+  <div class="hc-k">${MODS.map(q => `<span><em class="m-${q[0]}"></em>${q[1]}</span>`).join("")}</div>`;
+const hCount = n => `<h2 class="sec-h">${n} ${plural(n, "trening", "treningi", "treningów")}</h2>`;
+const hArrows = (act, a, b) => `<span class="wk-arrows"><button ${act(a)} aria-label="Wcześniej" ${a ? "" : "disabled"}>${BACK}</button><button ${act(b)} aria-label="Później" ${b ? "" : "disabled"}><span style="display:inline-flex;transform:scaleX(-1)">${BACK}</span></button></span>`;
+function renderYear(){
+  const o = hStats(), t = today(), ks = Object.keys(o), ys = [...new Set(ks.filter(k => k.length === 4).concat(t.slice(0, 4)))].sort(), y = S.hYr || t.slice(0, 4), first = ks.filter(k => k.length === 7).sort()[0] || t.slice(0, 7);
+  // One scale for every year, so years can be compared by flipping through them.
+  const mx = Math.max(1, ...ks.filter(k => k.length === 7).map(k => o[k].n));
+  const rows = MON3.map((l, i) => ({l, k:y + "-" + String(i + 1).padStart(2, "0"), full:MON_N[i] + " " + y})).filter(r => r.k >= first && r.k <= t.slice(0, 7)).map(r => ({...r, q:o[r.k], act:`data-act="h-go" data-m="${r.k}"`}));
+  return `<section class="screen tabbed"><header class="head home-head cov-nav"><h1 class="title cov-t"><button class="h-open" data-act="h-lv" data-l="all" aria-label="${y}, pokaż wszystkie lata">${y}${CHEV}</button></h1>${hArrows(k => `data-act="h-lv" data-l="year" data-y="${k || ""}"`, ys.filter(k => k < y).pop(), ys.find(k => k > y))}</header>
+    <section class="sec">${hCount((o[y] || {n:0}).n)}${hBars(rows, mx)}</section></section>`;
+}
 function renderYears(){
-  const all = covAll(), n = {}, days = new Set(all.map(x => x.date)); days.forEach(d => { n[d.slice(0, 7)] = (n[d.slice(0, 7)] || 0) + 1; n[d.slice(0, 4)] = (n[d.slice(0, 4)] || 0) + 1; });
-  const ys = [...new Set([...days].map(d => +d.slice(0, 4)))].sort((a, b) => b - a), rec = histRecords();
-  return `<section class="screen tabbed"><header class="head home-head cov-nav"><h1 class="title cov-t">${days.size} ${plural(days.size, "trening", "treningi", "treningów")}</h1><button class="icon-btn" data-act="h-go" data-m="${hMonth()}" aria-label="Zamknij"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
-    ${ys.map(y => `<section class="hy"><header><h2>${y}</h2><b>${n[y]}</b></header><div class="hy-m">${MON3.map((l, i) => { const k = y + "-" + String(i + 1).padStart(2, "0"); return n[k] ? `<button data-act="h-go" data-m="${k}" aria-label="${MON_N[i]} ${y}, ${n[k]} ${plural(n[k], "trening", "treningi", "treningów")}"><small>${l}</small><b>${n[k]}</b></button>` : `<span><small>${l}</small></span>`; }).join("")}</div></section>`).join("")}
+  const o = hStats(), yT = +today().slice(0, 4), has = Object.keys(o).filter(k => k.length === 4).sort(), y0 = +(has[0] || yT), rec = histRecords();
+  const rows = [...Array(yT - y0 + 1)].map((_, i) => ({l:y0 + i, full:y0 + i, q:o[y0 + i], act:`data-act="h-lv" data-l="year" data-y="${y0 + i}"`}));
+  return `<section class="screen tabbed"><header class="head home-head cov-nav"><h1 class="title cov-t">${y0 < yT ? y0 + " – " + yT : yT}</h1><button class="icon-btn" data-act="h-go" data-m="${hMonth()}" aria-label="Zamknij"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <section class="sec">${hCount(has.reduce((a, k) => a + o[k].n, 0))}${hBars(rows, Math.max(1, ...has.map(k => o[k].n)))}</section>
     ${rec.length ? `<section class="sec"><h2 class="sec-h">Rekordy z BTWB</h2><div class="card">${rec.map(x => `<button class="row" data-act="done-det" data-id="${x.id}"><span class="main"><span class="name">${x.n}</span><span class="sub">${histDate(x.date)}</span></span><b class="cm-k">${plKg(x.kg)} kg × ${x.reps}</b>${CHEV}</button>`).join("")}</div></section>` : ""}
   </section>`;
 }
