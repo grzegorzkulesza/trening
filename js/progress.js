@@ -53,7 +53,7 @@ const badge = (g, size, dim) => { const sq = skinOf() === "2";
    100 points = stronger than 90% of the men of 40–49 in his weight class who log their training; the median man has about 75. Points grow in step with the weight, so every added kilo shows.
    Top-10% results (1RM, kg) for the 83–93 kg class: FitnessVolt Strength Standards API, self-reported gym population, June 2026; another weight class is asked for live (world.js).
    Barbell row: from the Pendlay row median, scaled like the other lifts. Row 2000 m: 6:48, the 90th percentile of the Concept2 ranking for men 40–49, compared in watts (speed cubed).
-   Push-up: US Navy Guide 5A (public document), men 45–49: 21, 32, 52 and 63 reps are the 10th, 25th, 75th and 90th percentile. 22 points plus 1.24 a rep puts them where the lifts have them.
+   Push-up: US Navy Guide 5A (public document), men 45–49: 21, 32, 52 and 63 reps are the 10th, 25th, 75th and 90th percentile. 22 points plus 1.24 a rep puts them where the lifts have them. The curve on the screen uses ordinary men (Cooper) instead; the points stay on the fitter group, like the lifts.
    Pull-up: the data is total load (body plus added weight). One strict rep is worth 40 points and each next one 3.6, which puts the percentiles at the same points as for the
    barbell lifts (10 reps = median, 18 = top 10%); counting reps from zero would punish the first pull-up.
    The US Marine Corps gives men of 46–50 its full score for 19, which agrees. */
