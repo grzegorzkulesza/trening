@@ -269,6 +269,8 @@ function finishSession(){
   // Row 2000 m time straight from the note ("8:45", "8 min 45 s"), so the level shows up even before Claude's review.
   if (s.items.some(it => exOf(it.ex).test)){ const n = s.note || "", m = n.match(/(\d{1,2})\s*[:.]\s*(\d{2})\b/) || n.match(/(\d{1,2})\s*min\w*\s*(?:i\s*)?(\d{1,2})\s*s/i);
     const sec = m ? +m[1] * 60 + +m[2] : 0; if (sec >= 300 && sec <= 900) s.bench = {...(s.bench || {}), row2000:sec}; }
+  if (s.items.some(it => it.ex === "row-2k") && (s.score || {}).time >= 300) s.bench = {...(s.bench || {}), row2000:s.score.time};
+  if (noteOk(s)) maxItems(s).forEach(it => { it.reps = it.planReps = s.score["x-" + it.key]; });
   S.micHint = false;
   const had = reviewFor(s.id);
   if (!noteOk(s)) return;

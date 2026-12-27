@@ -369,7 +369,7 @@ function warmupFor(items){
   return out;
 }
 
-const MIG = 5; // 1: barbell switched on; 2: Steady at least 40 min; 3: circuits A and B, 3 rounds, finisher (Nov 2026); 4: longer mobility
+const MIG = 6; // 1: barbell switched on; 2: Steady at least 40 min; 3: circuits A and B, 3 rounds, finisher (Nov 2026); 4: longer mobility
 function defaultProfile(){
   return {v:2, mig:MIG, schedule:[1,3,5], condSchedule:[2,4], mobSchedule:[], rounds:3, rest:120, warmStart:"rope", equip:{...DEFAULT_EQUIP}, slots:DEFAULT_SLOTS.map(s => ({...s})), custom:{}, analysis:null, over:{}};
 }
@@ -387,6 +387,13 @@ function mergeProfile(p){
     if ((p.mig || 0) < 2){ const st = out.slots.find(x => x.key === "c-steady"); if (st && st.reps < 40) st.reps = 40; }
     if ((p.mig || 0) < 3){ out.rounds = 3; out.finStart = ymd(mondayOf(today())); }
     if ((p.mig || 0) < 5) out.slots.forEach(sl => { if (sl.ex === "ring-row-box") sl.ex = "ring-row"; });
+    // 27 Dec 2026: the week already on the phone gets tests that can be compared, instead of work that leaves no number.
+    if ((p.mig || 0) < 6 && out.plan && out.plan.days){ const D = out.plan.days, is = d => D[d] && D[d].rev === "mxyvsxo5";
+      if (is("2026-12-28")) D["2026-12-28"] = {type:"heavy", effort:4, min:22, rev:"test1", why:"Miesiąc negatywów bez pomiaru: sprawdzamy, ile jest strict i ile na tej samej gumie co 18.11. Potem Deadlift.", parts:[{fmt:"Max reps · strict", items:[["pullup","bw",3]]}, {fmt:"Max reps · czerwona guma, po 3:00 przerwy", items:[["band-pullup","bw",5]]}, {fmt:"7-7 · zapas 1–2 powtórzeń", items:[["bb-dl","bb65",7]]}]};
+      if (is("2026-12-29")) D["2026-12-29"] = {type:"engine", effort:3, min:30, rev:"test1", why:"Te same 30 minut co 10.12 (5504 m), żeby było z czym porównać.", target:"więcej niż 5504 m", parts:[{fmt:"Steady · na dystans", items:[["row-steady","bw",30]]}]};
+      if (is("2026-12-30")) D["2026-12-30"] = {type:"heavy", effort:4, min:22, rev:"test1", why:"Strict Press 5 × 30 kg jak 18.11, a Barbell Row zamiast Ring Row, bo Ring Row jest już za łatwy.", parts:[{fmt:"5-5-5 · zapas 1–2 powtórzeń", items:[["bb-strict-press","bb30",5]]}, {fmt:"8-8-8 · zapas 2 powtórzeń", items:[["bb-row","bb35",8]]}]};
+      if (is("2027-01-01")) D["2027-01-01"] = {...D["2027-01-01"], rev:"test1", parts:D["2027-01-01"].parts.map(q => ({...q, items:q.items.map(([e, l, n]) => [e, l, e === "farmer-carry" && n < 10 ? 40 : n])}))};
+    }
     if ((p.mig || 0) < 4) out.slots.forEach(sl => { if (sl.group === "mobility") sl.reps = Math.max(sl.reps, exOf(sl.ex).def[1]); });
   }
   return out;

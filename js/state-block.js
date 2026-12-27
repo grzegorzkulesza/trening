@@ -166,6 +166,7 @@ function fmtKind(fmt){
   if (/not for time/i.test(f)) return {k:"nft"};
   if (/for time, or not/i.test(f)) return {k:"ftornot"};
   if ((m = f.match(/^(\d+)\s*(?:intervals?\b|×)/i))) return {k:"intervals", n:+m[1]};
+  if (/^max reps/i.test(f)) return {k:"max"};
   if (/^część\s*\d/i.test(f)) return {k:"part"};
   if (/for time/i.test(f)) return {k:"fortime"};
   return {k:"other"};
@@ -185,7 +186,11 @@ function scoreType(s){
 }
 // Multi-part and interval days: one total time (start to finish) by default for "Część" days, piece by piece for intervals.
 const scoreMode = s => { const sc = s.score || {}; if (sc.mode) return sc.mode; return s.block && s.block.parts.every(p => fmtKind(p.fmt).k === "part") ? "total" : "split"; };
+// Tests: "Max reps" parts, one movement each. The number he types becomes the result of that movement.
+const maxNote = fmt => String(fmt).split(" · ").slice(1).join(" · ");
+const maxItems = s => s && s.block ? (s.items || []).filter(it => { const p = s.block.parts[it.part || 0]; return p && fmtKind(p.fmt).k === "max"; }) : [];
 function scoreOk(s){
+  if (maxItems(s).some(it => (s.score || {})["x-" + it.key] == null)) return false;
   const t = scoreType(s), sc = s.score || {};
   if (!t) return true;
   if (t.k === "amrap") return sc.rounds != null;

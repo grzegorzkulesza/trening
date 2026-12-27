@@ -21,6 +21,7 @@ function wodTitle(b, items){
   // Parts that all start with the same lift are called by it.
   if (k === "part"){ const a = b.parts.map((_, i) => ((items || []).find(it => (it.part || 0) === i) || {}).ex); return (a[0] && a.every(x => x === a[0]) ? exOf(a[0]).name + ", " : "") + b.parts.length + " części"; }
   const f = shortFmt(p.fmt, its), one = its.length === 1 ? exOf(its[0].ex).name : "";
+  if (one && k === "max") return one + " max";
   return one && (k === "load" || k === "intervals") ? one + " " + f : f;
 }
 const sessTitle = s => s.block ? wodTitle(s.block, s.items) : s.kind === "cond" && s.items && s.items[0] ? exOf(s.items[0].ex).name : s.kind === "strength" ? "Circuit" : "Mobility";

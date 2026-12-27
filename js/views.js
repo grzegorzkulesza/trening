@@ -39,9 +39,9 @@ function fmtPartsRaw(f){
 function blockSections(b, items, rowFn, head = "Workout", partFn = null, headFn = null){
   const many = b.parts.length > 1;
   return b.parts.map((p, pi) => { const its = items.filter(it => (it.part || 0) === pi), f = fmtParts(p.fmt, pi), mod = headFn && headFn(pi, p, f, true), before = f.before && pi ? f.before : "";
-    const rest = f.rest && !/^zapas/i.test(f.rest) && !headFn ? f.rest : "";
-    const k = fmtKind(p.fmt).k, all = !mod && its.length === 1 && !its[0].sets && (k === "load" || k === "intervals") && /×/.test(shortFmt(p.fmt, its)) ? shortFmt(p.fmt, its) : "";
-    const h = mod ? headFn(pi, p, f) : many ? esc(/^Część/.test(p.fmt) ? f.main : all && pi === 0 ? head || "" : all ? "Potem" : shortFmt(p.fmt, its)) : head ? esc(head) : "", sub = [before, rest].filter(Boolean).join(" · ");
+    const rest = /^max reps/i.test(p.fmt) ? maxNote(p.fmt) : f.rest && !/^zapas/i.test(f.rest) && !headFn ? f.rest : "";
+    const k = fmtKind(p.fmt).k, all = !mod && its.length === 1 && !its[0].sets && (k === "load" || k === "intervals") && /×/.test(shortFmt(p.fmt, its)) ? shortFmt(p.fmt, its) : k === "max" && !headFn ? "max" : "";
+    const h = mod ? headFn(pi, p, f) : many ? esc(/^Część/.test(p.fmt) ? f.main : k === "max" ? "Test" : all && pi === 0 ? head || "" : all ? "Potem" : shortFmt(p.fmt, its)) : head ? esc(head) : "", sub = [before, rest].filter(Boolean).join(" · ");
     return `<section class="sec">${h ? `<h2 class="sec-h">${h}${sub ? `<small>${esc(sub)}</small>` : ""}</h2>` : ""}<div class="${partFn ? "card" : "lines"}">${partFn ? partFn(pi, p) : ""}${its.map((it, i) => rowFn(it, its.length > 1 ? i : null)).join("").replace(/(<span class="rp">)[^<]*/, all ? (_, a) => a + esc(all) : "$&")}</div></section>`; }).join("");
 }
 // Every training screen: title = the name on the day list (Strength / Conditioning / Mobility); date, type and status in the line above.
@@ -280,7 +280,8 @@ function needText(s){
 const syncFinish = s => { const b = $("[data-act=finish]"), n = $("#need"); if (b) b.disabled = !noteOk(s); if (n) n.textContent = needText(s); };
 // Score fields by format: rounds + reps, last full minute, time, interval times or distance. Times are typed as digits ("358" = 3:58).
 function scoreCard(s){
-  const t = scoreType(s); if (!t) return "";
+  const mx = maxItems(s).map(it => `<section class="sec"><h2 class="sec-h">${esc(exOf(it.ex).name)}<small>${esc(["max reps", maxNote(s.block.parts[it.part || 0].fmt)].filter(Boolean).join(" · "))}</small></h2><div class="card"><div class="lab-ms"><label><input data-sc="x-${esc(it.key)}" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="0" value="${(s.score || {})["x-" + it.key] ?? ""}" aria-label="${esc(exOf(it.ex).name)}, ile powtórzeń">reps</label></div></div></section>`).join("");
+  const t = scoreType(s); if (!t) return mx;
   const sc = s.score || {};
   const num = (k, lab, w) => `<label><input data-sc="${k}" inputmode="numeric" pattern="[0-9]*" maxlength="${w}" autocomplete="off" placeholder="0" value="${sc[k] ?? ""}" aria-label="${lab}">${lab}</label>`;
   // Time as two fields, minutes and seconds, like the workout time; n = interval number shown before the fields.
@@ -300,7 +301,7 @@ function scoreCard(s){
       ? head("Czas od startu do końca") + tim("total")
       : head("Czasy części") + [...Array(t.n)].map((_, i) => tim("t" + i, String(i + 1))).join("")); }
   else if (t.k === "steady") body = head("Dystans") + `<div class="lab-ms">${num("dist", "m", 5)}</div>`;
-  return body ? `<div class="card">${body}</div>` : "";
+  return mx + (body ? `<div class="card">${body}</div>` : "");
 }
 function timeCard(s){
   const t = tmOf(s);

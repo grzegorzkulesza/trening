@@ -175,7 +175,7 @@ function levelHistory(){
       if (c.bench){ const t = x.bench && x.bench.row2000; if (t) out[c.id].push({date:x.date, level:toLv(c.scoreBench(t)), text:"Row 2000 m " + fmtTime(t)}); continue; }
       // Conditioning days count too: Carry lives on Thursdays.
       const mine = {};
-      for (const it0 of x.items || []){ const it = {...it0, ex:EX_ALIAS[it0.ex] || it0.ex}; const v = c.score(it); if (v == null) continue;
+      for (const it0 of x.items || []){ const it = {...it0, ex:EX_ALIAS[it0.ex] || it0.ex}; if (!it.reps) continue; const v = c.score(it); if (v == null) continue;
         const l = toLv(v); if (!mine[it.ex] || l > mine[it.ex].level) mine[it.ex] = {date:x.date, level:l, text:resText(it), it}; }
       if (!Object.keys(mine).length) continue;
       for (const [ex, r] of Object.entries(mine)) latest[c.id][ex + "@" + x.date] = r; cnt[c.id] = (cnt[c.id] || 0) + 1;   // sessions with a result in this category, for unlocking

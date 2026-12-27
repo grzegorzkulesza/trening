@@ -84,7 +84,7 @@ function dayBoard(date, b, done){
   const part = fmtKind(raw).k === "part", title0 = wodTitle(b, its);
   // One movement (a lift, row intervals): its name is the title, so the row keeps only the load.
   const p0 = its.filter(it => (it.part || 0) === 0), k0 = fmtKind(raw).k, solo = p0.length === 1 && (k0 === "load" || k0 === "intervals") ? p0[0] : null;
-  const rows = its.map(it => { if (k0 === "steady" && p0.length === 1 && it === p0[0]) return "";   // the title says it all
+  const rows = its.map(it => { const mp = b.parts[it.part || 0]; if (!done && mp && fmtKind(mp.fmt).k === "max") return `<span class="db-row"><b>max</b><span>${esc(exOf(it.ex).name)}</span></span>`; if (k0 === "steady" && p0.length === 1 && it === p0[0]) return "";   // the title says it all
     if (it === solo){ const e = exOf(it.ex), l = it.sets && it.scheme ? setLoadsText(it) : LOADS[it.load] && it.load !== "bw" ? loadLabel(e, it.load) : ""; return l ? `<span class="db-row db-one">${esc(l)}</span>` : ""; }
     const ex = exOf(it.ex), d = it.sets && it.scheme ? {r:it.setReps ? it.setReps.join("-") : "", rest:setLoadsText(it)} : boardText(doseText(it.ex, it.load, it.reps));
     if (!d.r && /^\d+ (m|cal)$/.test(d.rest)){ d.r = d.rest; d.rest = ""; }

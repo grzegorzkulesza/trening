@@ -42,10 +42,31 @@ USTALENIA Z GRZEGORZEM:
 `;
 
 const FMT_RULES = `FORMATY (pole fmt, dokładnie w tym stylu, bo aplikacja je czyta):
-"5-5-5-5-5" albo "15-10-5 · każda seria ciężej, 5 na ok. 60 kg" (klasyczny ciężki dzień) | "AMRAP 15 min" | "EMOM 12 min" | "5 rounds for time" | "21-15-9 for time" | "4 rounds for time, or not" | "3 × 1000 m · przerwa 3:00" | "Steady · na dystans" (tylko row-steady, reps = minuty) | "Death by Calories" (tylko row-death). Po " · " możesz dodać krótką wskazówkę.
+"5-5-5-5-5" albo "15-10-5 · każda seria ciężej, 5 na ok. 60 kg" (klasyczny ciężki dzień) | "AMRAP 15 min" | "EMOM 12 min" | "5 rounds for time" | "21-15-9 for time" | "4 rounds for time, or not" | "3 × 1000 m · przerwa 3:00" | "Steady · na dystans" (tylko row-steady, reps = minuty) | "Death by Calories" (tylko row-death) | "Max reps · strict" (test, jedno ćwiczenie w części, wynik wpisuje sam) | "For time" (tylko row-2k). Po " · " możesz dodać krótką wskazówkę.
 type: heavy (klasyczny ciężki), hr (Heavy przy wysokim tętnie), engine, cond (lekki dzień), workout. effort 1–5. min = czas samego treningu.
 why: jedno zdanie po polsku, konkretne: dlaczego ten trening w ten dzień (co obciąża, co oszczędza). Nazwy ćwiczeń i terminy treningowe po angielsku.
 target: krótki cel po polsku, najwyżej 40 znaków, realny dla jego obecnego tempa: zakres czasu („10:30–12:00”), rund („5–6 rund”), ciężar najcięższej serii albo tempo wiosła. Bez motywowania.`;
+
+/* Tests: the same thing done the same way, so progress is measured and not guessed. The coach books them himself. */
+const TESTS = [
+  {n:"Pull-up strict", how:'"Max reps · strict", pullup', every:28, hit:s => maxItems(s).find(it => it.ex === "pullup"), res:(s, it) => it.reps + " reps"},
+  {n:"Band-assisted Pull-up, czerwona guma", how:'"Max reps · czerwona guma", band-pullup', every:28, hit:s => maxItems(s).find(it => it.ex === "band-pullup"), res:(s, it) => it.reps + " reps"},
+  {n:"Push-up", how:'"Max reps", pushup', every:28, hit:s => maxItems(s).find(it => it.ex === "pushup"), res:(s, it) => it.reps + " reps"},
+  {n:"Row 2000 m", how:'"For time", row-2k, reps 2000', every:28, hit:s => (s.items || []).find(it => it.ex === "row-2k"), res:s => scoreText(s) || (s.bench && s.bench.row2000 ? mmss(s.bench.row2000) : "bez czasu")},
+  {n:"Row 30 min na dystans", how:'"Steady · na dystans", row-steady, reps 30', every:42, hit:s => (s.items || []).find(it => it.ex === "row-steady" && it.reps === 30), res:s => scoreText(s)},
+  {n:"Row 10 × 250 m, przerwa 1:00", how:'"10 × 250 m · przerwa 1:00", row-m, reps 250', every:42, hit:s => s.block && /^10 × 250 m/.test(s.block.parts[0].fmt) && s.items[0], res:s => scoreText(s)}
+];
+function testResults(t){ return Object.values(S.sessions).filter(s => s.v === 2 && isDone(s) && t.hit(s)).sort((a, b) => a.date.localeCompare(b.date)).map(s => ({date:s.date, r:t.res(s, t.hit(s))})); }
+function testsBrief(mon){
+  const end = addDays(mon, 6), planned = d => { for (let x = today(); x < mon; x = addDays(x, 1)){ const b = isDone(S.sessions[x]) || isDone(S.sessions[x + "-cond"]) ? null : blockDay(x); if (b && d.hit({block:b, score:{}, items:blockItems(x)})) return x; } return null; };
+  return TESTS.map(t => { const a = testResults(t), last = a[a.length - 1], p = planned(t), at = p || (last && last.date), due = !at || at <= addDays(end, -t.every);
+    return "- " + t.n + " [" + t.how + "]: " + (a.length ? a.map(x => x.date + " " + x.r).join(", ") : "brak wyniku") + (p ? ", zaplanowane " + p : "") + (due ? " → NALEŻNY" : ""); }).join("\n");
+}
+const TEST_RULES = `TESTY (to samo, tak samo zrobione, żeby postęp był zmierzony, a nie zgadnięty):
+- Z testów oznaczonych NALEŻNY wstaw w tym tygodniu 1–2, nie więcej, w podanym formacie, na świeżo i nie dzień po dniu. Resztę zostaw na następny tydzień.
+- Nie wnioskuj o postępie ani jego braku z dwóch pomiarów ani z nieporównywalnych treningów. Gdy danych brakuje, zaplanuj pomiar.
+- Ćwiczenie pomocnicze (np. pullup-negative) ma prowadzić do testu. Bez wyniku testu z ostatnich 4 tygodni nie dawaj go dalej.
+`;
 
 const Planner = {
   catalog(){
@@ -79,8 +100,9 @@ const Planner = {
       "\n\nTRENINGI Z OSTATNICH 16 TYGODNI:\n" + this.history() +
       (histRecords().length ? "\n\nREKORDY SPRZED PRZERWY (BTWB, 2015–2026; tylko tło: co już umie i do czego wraca, nigdy podstawa obecnych ciężarów):\n" + histRecords().map(x => x.n + " " + x.kg + " kg × " + x.reps + ", " + x.date).join("\n") : "") +
       bodyNote() +
+      "\n\n" + TEST_RULES + testsBrief(mon) +
       "\n\nJESZCZE PRZED NOWYM TYGODNIEM (zaplanowane):\n" + (this.ahead(mon) || "nic") +
-      "\n\nDOSTĘPNE ĆWICZENIA (tylko te id):\n" + this.catalog() +
+      "\n\nDOSTĘPNE ĆWICZENIA (tylko te id):\n" + this.catalog() + "\nrow-2k | Row 2000 m | test | reps=metry | bw" +
       "\n\nZADANIE: ułóż tydzień od " + mon + ". Dni treningowe (dokładnie te daty): " + dates.map(d => d + " (" + DAYS[parseYmd(d).getDay()] + ")").join(", ") +
       ". Wolne: pozostałe. Dzień tygodnia bez treningu to dla ciebie rest.\n" +
       (previous ? "Poprzednia propozycja: " + JSON.stringify(previous.days) + "\n" : "") +
@@ -109,6 +131,7 @@ Każda pozycja to [id, kod ciężaru, reps].`;
       return {fmt, items:p.items.map(([id, load, reps]) => {
         const e = EX[id]; if (!e || !exAvailable(e)) throw new Error(date + ": nieznane ćwiczenie " + id);
         const n = Math.round(+reps); if (!(n > 0 && n <= 10000)) throw new Error(date + ": złe powtórzenia przy " + e.name);
+        if (e.dist && n < 10) throw new Error(date + ": " + e.name + " podaje się w metrach");
         return [id, fitLoad(e, load), storedReps(e, n)];
       })};
     });
