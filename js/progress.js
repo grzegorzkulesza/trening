@@ -310,7 +310,7 @@ function renderExHistory(){
     .filter(r => { const k = r.d + r.t; return !seen.has(k) && seen.add(k); }).sort((x, y) => y.d.localeCompare(x.d));
   return `<section class="screen">${topBar("", `data-act="go" data-v="${S.exFrom || "home"}"`)}
     <header class="head"><div><h1 class="title">${esc(ex.name)}</h1></div></header>${b ? exHead(id, b.v) : ""}
-    ${ex.bb ? lineHtml(seriesOf(id)) : ""}${World.lifts[id] ? worldHtml(id) : id === "pullup" ? pullHtml(b ? b.it.reps : null) : NORMS[id] && b && b.v ? normHtml(id, b.it.reps) : ""}${resultsHtml(rows, !ex.bb && !NORMS[id])}</section>`;
+    ${ex.bb ? lineHtml(seriesOf(id)) : ""}${World.lifts[id] ? worldHtml(id) : NORMS[id] && (b || id === "pullup") ? normHtml(id, b ? b.it.reps : null) : ""}${resultsHtml(rows, !ex.bb && !NORMS[id])}</section>`;
 }
 // Benchmark value of a session's score: bigger is better, or smaller for times.
 function benchVal(x){

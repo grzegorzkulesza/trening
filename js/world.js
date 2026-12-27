@@ -47,30 +47,26 @@ const wX = z => 171 + z * 66, wY = z => 124 - 108 * Math.exp(-z * z / 2);
 function curveSvg(label, d){
   const line = (a, b) => [...Array(61)].map((_, i) => { const z = a + (b - a) * i / 60; return wX(z).toFixed(1) + "," + wY(z).toFixed(1); }).join(" "), base = `<polyline points="${line(-2.58, 2.58)}" fill="none" style="stroke:var(--muted)" stroke-width="2"/><line x1="0" y1="124" x2="342" y2="124" style="stroke:var(--line)"/>`;
   if (!d) return `<svg viewBox="0 0 342 168" role="img" aria-label="${label}">${base}</svg>`;
-  const z = Math.max(-2.4, Math.min(2.4, d.z)), x = wX(z).toFixed(1), y = wY(z), next = d.t.find(q => zOf(q[0]) > z), left = z > -1.8;
-  return `<svg viewBox="0 0 342 168" role="img" aria-label="${label}"><polygon points="${wX(-2.58).toFixed(1)},124 ${line(-2.58, z)} ${x},124" style="fill:var(--acc)" opacity=".35"/>${base}
+  const none = d.z == null, z = none ? -9 : Math.max(-2.4, Math.min(2.4, d.z)), x = wX(z).toFixed(1), y = wY(z), next = d.t.find(q => zOf(q[0]) > z), left = z > -1.8;
+  return `<svg viewBox="0 0 342 168" role="img" aria-label="${label}">${none ? "" : `<polygon points="${wX(-2.58).toFixed(1)},124 ${line(-2.58, z)} ${x},124" style="fill:var(--acc)" opacity=".35"/>`}${base}
     ${d.t.map(([p, t]) => { const q = zOf(p), X = wX(q).toFixed(1); return `<line x1="${X}" y1="${wY(q).toFixed(1)}" x2="${X}" y2="130" style="stroke:var(--rule)" stroke-dasharray="3 3"/><text x="${X}" y="146" text-anchor="middle" class="wd-p">${p}%</text><text x="${X}" y="164" text-anchor="middle" class="wd-k${next && next[0] === p ? " on" : ""}">${t}</text>`; }).join("")}<text x="342" y="164" text-anchor="end">${d.unit}</text>
     ${d.old && d.old.z > z ? `<circle cx="${wX(d.old.z).toFixed(1)}" cy="${wY(d.old.z).toFixed(1)}" r="6" style="fill:var(--bg);stroke:var(--ink)" stroke-width="2"/><text x="${(wX(d.old.z) - 12).toFixed(1)}" y="${(wY(d.old.z) - 4).toFixed(1)}" text-anchor="end" class="wd-o">${d.old.t}</text>` : ""}
-    <line x1="${x}" y1="${y.toFixed(1)}" x2="${x}" y2="124" style="stroke:var(--acc)" stroke-width="2"/><circle cx="${x}" cy="${y.toFixed(1)}" r="7" style="fill:var(--acc)"/><text x="${(wX(z) + (left ? -13 : 0)).toFixed(1)}" y="${(y - (left ? 4 : 16)).toFixed(1)}" text-anchor="${left ? "end" : "middle"}" class="wd-now">${d.now}</text></svg>`;
+    ${none ? "" : `<line x1="${x}" y1="${y.toFixed(1)}" x2="${x}" y2="124" style="stroke:var(--acc)" stroke-width="2"/><circle cx="${x}" cy="${y.toFixed(1)}" r="7" style="fill:var(--acc)"/><text x="${(wX(z) + (left ? -13 : 0)).toFixed(1)}" y="${(y - (left ? 4 : 16)).toFixed(1)}" text-anchor="${left ? "end" : "middle"}" class="wd-now">${d.now}</text>`}</svg>`;
 }
 const worldBox = (id, svg, line, src, cls = "") => `<section class="sec wd${cls}" id="world" data-ex="${id}"><h2 class="sec-h">Świat</h2><div class="wd-c">${svg}${line ? `<p>${line}</p>` : ""}</div>${src}</section>`;
 /* US Navy Physical Readiness Test, Guide 5A, men 45–49 (a public US government document): the lowest pass is the 10th percentile, Good starts at the 25th, Excellent at the 75th, Outstanding at the 90th. */
-const NORMS = {pushup:{unit:"reps", hi:true, p:[[10, 21], [25, 32], [75, 52], [90, 63]], f:String}, "row-2k":{unit:"", hi:false, p:[[10, 590], [25, 560], [75, 500], [90, 470]], f:s => fmtTime(s)}};
+/* Pull-up: FitnessVolt (CC BY 4.0), 10 226 logged sets of men aged 40–49, as the best single in kg of body plus added weight: 25% / 50% / 75% / 90%.
+   Turned into strict reps at his own weight with the same Epley formula as the points. */
+const PULL_KG = [[25, 95.6], [50, 108.2], [75, 121.6], [90, 132.1]];
+const NORMS = {pullup:{unit:"reps", hi:true, get p(){ const w = lastWeight(); return w ? PULL_KG.map(([p, kg]) => [p, Math.max(1, (kg / w.kg - 1) * 30)]) : []; }, f:v => String(Math.ceil(v - 1e-9)), who:"mężczyzn 40–49 z siłowni"}, pushup:{unit:"reps", hi:true, p:[[10, 21], [25, 32], [75, 52], [90, 63]], f:String}, "row-2k":{unit:"", hi:false, p:[[10, 590], [25, 560], [75, 500], [90, 470]], f:s => fmtTime(s)}};
 const NAVY = `<p class="note src"><a href="https://www.mynavyhr.navy.mil/Portals/55/Support/Culture%20Resilience/Physical/Guide-5A%20Physical%20Readiness%20Test.pdf" target="_blank" rel="noopener">US Navy, mężczyźni 45–49</a></p>`;
-// Between the published points the place on the curve is read on a straight line; outside them the line goes on, and the label only says "under 10%" or "over 90%".
+// Between the published points the place on the curve is read on a straight line; outside them the line goes on, and the label only says "under" the first or "over" the last of them.
 function normHtml(id, now, top, yr){
-  const n = NORMS[id], q = n.p.map(([p, v]) => [zOf(p), n.hi ? v : -v]), z = v0 => { const v = n.hi ? v0 : -v0; let i = q.findIndex(a => v < a[1]); i = i < 0 ? q.length - 1 : Math.max(1, i); const [a, b] = [q[i - 1], q[i]]; return a[0] + (v - a[1]) / (b[1] - a[1]) * (b[0] - a[0]); };
-  const t = v => { const s = z(v); return s < zOf(10) ? "<10%" : s > zOf(90) ? ">90%" : Math.round(phi(s) * 100) + "%"; }, zz = z(now);
-  return worldBox(id, curveSvg("Lepszy niż " + t(now) + " mężczyzn 45–49 z US Navy", {z:zz, now:t(now), t:n.p.map(([p, v]) => [p, n.f(v)]), unit:n.unit, old:top && top !== now ? {z:Math.min(2.4, z(top)), t:yr + ", " + t(top)} : null}), "", NAVY);
-}
-/* No percentiles by age exist for strict pull-ups, so this is a scale of pass marks for men of 46–50.
-   Polish Army, Dz.U. 2024 poz. 396, table 3: 1 rep = 15,4 points, 9 needed. US Marines, MCO 6100.13A, table 2-2: 4 reps pass, 19 score 100. */
-const PULL = [[1, "Wojsko Polskie", "zalicza"], [4, "Marines", "zalicza"], [19, "Marines", "maksimum"]];
-function pullHtml(now){
-  const X = r => (6 + Math.min(20, r) * 16.5).toFixed(1), has = now != null, next = PULL.find(p => p[0] > (now || 0));
-  const lab = ([r, who, what], i) => { const up = i === 0, a = i === 2 ? "end" : "start", x = i === 2 ? 342 : X(r), y = up ? 132 : 82; return `<line x1="${X(r)}" y1="52" x2="${X(r)}" y2="${y - 15}" style="stroke:var(--rule)" stroke-dasharray="3 3"/><text x="${x}" y="${y}" text-anchor="${a}" class="wd-k${next && next[0] === r ? " on" : ""}">${r}</text><text x="${i === 2 ? 320 : +x + 14}" y="${y}" text-anchor="${a}">${who}, ${what}</text>`; };
-  const svg = `<svg viewBox="0 0 342 140" role="img" aria-label="${has ? "Twój wynik: " + now + " reps. " : ""}${PULL.map(p => p[1] + " " + p[2] + ": " + p[0]).join(", ")}"><line x1="6" y1="46" x2="336" y2="46" style="stroke:var(--line)" stroke-width="8"/>${has ? `<line x1="6" y1="46" x2="${X(now)}" y2="46" style="stroke:var(--acc)" stroke-width="8"/>` : ""}${PULL.map(lab).join("")}${PULL.map(p => `<circle cx="${X(p[0])}" cy="46" r="5" style="fill:var(--bg);stroke:var(--ink)" stroke-width="2"/>`).join("")}${has ? `<circle cx="${X(now)}" cy="46" r="8" style="fill:var(--acc)"/><text x="${X(now)}" y="26" text-anchor="${now < 1 ? "start" : "middle"}" class="wd-now">${now}</text>` : ""}</svg>`;
-  return worldBox("pullup", svg, "", `<p class="note src"><a href="https://www.dziennikustaw.gov.pl/D2024000039601.pdf" target="_blank" rel="noopener">Dz.U. 2024/396</a>, <a href="https://www.fitness.marines.mil/Portals/211/Docs/PFT_CFT/PFT_CFT%20Standards/Table%202-2%20Hybrid%20Pull-up%20Push-up%20Test%20Scoring%20Tables.pdf" target="_blank" rel="noopener">US Marines</a>, mężczyźni <span style="white-space:nowrap">46–50</span></p>`);
+  const n = NORMS[id], P = n.p, src = id === "pullup" ? srcLink() : NAVY;
+  if (!P.length) return worldBox(id, curveSvg("Brak wagi"), `<button class="lnk" data-act="go" data-v="settings">Wpisz wagę</button>, żeby się porównać`, src, " wd-load");
+  const lo = P[0][0], hi = P[P.length - 1][0], q = P.map(([p, v]) => [zOf(p), n.hi ? v : -v]), z = v0 => { const v = n.hi ? v0 : -v0; let i = q.findIndex(a => v < a[1]); i = i < 0 ? q.length - 1 : Math.max(1, i); const [a, b] = [q[i - 1], q[i]]; return a[0] + (v - a[1]) / (b[1] - a[1]) * (b[0] - a[0]); };
+  const t = v => { const s = z(v); return s < zOf(lo) ? "<" + lo + "%" : s > zOf(hi) ? ">" + hi + "%" : Math.round(phi(s) * 100) + "%"; }, has = now != null, marks = P.map(([p, v]) => [p, n.f(v)]);
+  return worldBox(id, curveSvg((has ? "Lepszy niż " + t(now) + " " + (n.who || "mężczyzn 45–49 z US Navy") + ". " : "") + "Progi: " + marks.map(m => m[0] + "% od " + m[1]).join(", "), {z:has ? z(now) : null, now:has ? t(now) : "", t:marks, unit:n.unit, old:top && top !== now ? {z:Math.min(2.4, z(top)), t:yr + ", " + t(top)} : null}), "", src);
 }
 function worldHtml(id){
   const {now, top} = peakOf(id); if (!now) return "";
