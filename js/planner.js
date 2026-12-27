@@ -101,7 +101,7 @@ const Planner = {
       "\nPOZIOMY W APLIKACJI:\n" + this.levels() +
       "\n\nTRENINGI Z OSTATNICH 16 TYGODNI:\n" + this.history() +
       (histRecords().length ? "\n\nREKORDY SPRZED PRZERWY (BTWB, 2015–2026; tylko tło: co już umie i do czego wraca, nigdy podstawa obecnych ciężarów):\n" + histRecords().map(x => x.n + " " + x.kg + " kg × " + x.reps + ", " + x.date).join("\n") : "") +
-      bodyNote() +
+      (lastWeight() ? "\n\nWAGA: " + lastWeight().kg + " kg (" + lastWeight().d + ")" : "") + bodyNote() +
       "\n\n" + TEST_RULES + testsBrief(mon) +
       "\n\nJESZCZE PRZED NOWYM TYGODNIEM (zaplanowane):\n" + (this.ahead(mon) || "nic") +
       "\n\nDOSTĘPNE ĆWICZENIA (tylko te id):\n" + this.catalog() + "\nrow-2k | Row 2000 m | test | reps=metry | bw" +

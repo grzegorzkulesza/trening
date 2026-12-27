@@ -122,7 +122,7 @@ const daysApart = (a, b) => Math.round((parseYmd(b) - parseYmd(a)) / 86400000);
 function areaResults(c){
   const out = [];
   for (const x of trainedSessions().sort((a, b) => a.date.localeCompare(b.date))){
-    if (c.bench){ const t = x.bench && x.bench.row2000; if (t) out.push({date:x.date, v:c.scoreBench(t), ex:"row-2k", text:"Row 2000 m " + fmtTime(t)}); continue; }
+    if (c.bench){ const t = x.bench && x.bench.row2000; if (t) out.push({date:x.date, v:c.scoreBench(t), ex:"row-2k", sec:t, text:"Row 2000 m " + fmtTime(t)}); continue; }
     const tests = maxItems(x);
     for (const it0 of x.items || []){ if (!it0.reps && !tests.includes(it0)) continue; const it = {...it0, ex:exKey(it0.ex)}, q = valueIn(c, it); if (q) out.push({date:x.date, ...q, ex:it.ex, it, text:resText(it)}); }
   }
@@ -164,7 +164,7 @@ const whenText = d => d === today() ? "dziś" : d === addDays(today(), 1) ? "jut
 function areaRows(c){
   const days = comingDays();
   if (c.bench) return TESTS.filter(t => t.cat === c.id).map(t => { const a = testResults(t).filter(x => x.show), best = a.slice().sort((x, y) => x.num - y.num)[0];
-    return {name:t.n, from:a.length && a[0] !== best && a[0].num !== best.num ? a[0].show : "", to:best ? best.show : "", next:days.find(d => t.hit({block:blockDay(d), score:{}, items:blockItems(d)}))}; }).filter(r => r.to || r.next);
+    return {ex:"t:" + t.n, name:t.n, from:a.length && a[0] !== best && a[0].num !== best.num ? a[0].show : "", to:best ? best.show : "", next:days.find(d => t.hit({block:blockDay(d), score:{}, items:blockItems(d)}))}; }).filter(r => r.to || r.next);
   const by = {}; areaResults(c).forEach(r => (by[r.ex] || (by[r.ex] = [])).push(r));
   const next = {}; days.forEach(d => blockItems(d).forEach(it => { const ex = exKey(it.ex); if (!next[ex] && valueIn(c, {...it, ex})) next[ex] = d; }));
   const h = levelHistory()[c.id], top = h.length ? h[h.length - 1].ex : null, now = trainedSessions().map(x => x.date).sort().pop() || today();
@@ -178,7 +178,7 @@ function areaSheetHtml(id){
   // "6 reps → 10 reps" reads "6 → 10 reps".
   const from = r => r.to.endsWith(" reps") ? r.from.replace(/ reps$/, "") : r.from;
   const row = r => { const body = `<span class="ar-n"><b>${esc(r.name)}</b>${r.next ? `<small>${whenText(r.next)}</small>` : ""}</span>${r.to ? `<span class="ar-v">${r.from ? `<i>${esc(from(r))}</i>` : ""}<b>${esc(r.to)}</b></span>` : ""}`;
-    return r.ex && r.to ? `<button class="ar" data-act="ex-hist" data-ex="${r.ex}">${body}</button>` : `<div class="ar">${body}</div>`; };
+    return r.ex && r.to ? `<button class="ar" data-act="ex-hist" data-ex="${esc(r.ex)}">${body}</button>` : `<div class="ar">${body}</div>`; };
   return `<div class="sheet area-sheet" role="dialog" aria-modal="true" aria-label="${esc(c.name)}">${SHEET_X}
     <header class="as-head"><h2>${esc(c.name)}</h2></header><div>${areaRows(c).map(row).join("")}</div></div>`;
 }
@@ -268,12 +268,19 @@ function renderYears(){
 }
 const fold = (id, t, sub, body) => `<details class="fold" data-fold="${id}" ${(S.folds || {})[id] ? "open" : ""}><summary><span><b>${t}</b><small>${sub}</small></span>${CHEV}</summary><div class="fold-b">${body}</div></details>`;
 document.addEventListener("toggle", e => { const k = e.target && e.target.dataset && e.target.dataset.fold; if (k) (S.folds || (S.folds = {}))[k] = e.target.open; }, true);
+// Body weight, kept with its date: one entry a day, the newest last.
+const lastWeight = () => (S.profile.weight || []).slice(-1)[0] || null;
+function setWeight(txt){
+  const kg = Math.round(parseFloat(String(txt).replace(",", ".")) * 10) / 10, l = lastWeight(); if (!(kg >= 40 && kg <= 200)) return false; if (l && l.kg === kg) return true;
+  S.profile.weight = (S.profile.weight || []).filter(w => w.d !== today()).concat({d:today(), kg}); return true;
+}
 function renderSettings(){
   const p = S.profile, off = EQUIP.filter(e => !p.equip[e.id]).length;
   return `<section class="screen">${backHead("Ustawienia", "progress")}
     <section class="sec"><h2 class="sec-h">Dni treningowe</h2><div class="days">${[1,2,3,4,5,6,0].map(d => `<button class="choice ${trainDays().includes(d) ? "on" : ""}" data-act="tday" data-d="${d}" aria-pressed="${trainDays().includes(d)}">${DAYS_SHORT[d]}</button>`).join("")}</div>
       <div class="card"><button class="row" data-act="go" data-v="week" style="min-height:60px"><span class="main"><span class="name">Plan tygodnia od ${ddmm(weekTarget())}</span></span>${CHEV}</button></div></section>
     <section class="sec"><h2 class="sec-h">Wygląd</h2><div class="choices" style="grid-template-columns:1fr 1fr 1fr">${[["auto", "Jak telefon"], ["light", "Jasny"], ["dark", "Ciemny"]].map(([v, n]) => `<button class="choice ${themeOf() === v ? "on" : ""}" data-act="theme" data-v="${v}" aria-pressed="${themeOf() === v}">${n}</button>`).join("")}</div></section>
+    <section class="sec"><h2 class="sec-h">Waga</h2><label class="wt"><input id="weight" inputmode="decimal" autocomplete="off" placeholder="–" aria-label="Waga w kilogramach" value="${lastWeight() ? plKg(lastWeight().kg) : ""}"><span>kg</span>${lastWeight() ? `<small>${histDate(lastWeight().d)}</small>` : ""}</label></section>
     ${S.notice ? `<p class="note">${esc(S.notice)}</p>` : ""}
     <div class="folds">${fold("eq", "Sprzęt", off ? "Wyłączone: " + off : "Wszystko włączone", `<div class="card">${EQUIP.map(e => `<div class="opt"><label for="eq-${e.id}">${esc(e.label)}${e.note ? `<small>${esc(e.note)}</small>` : ""}</label><input type="checkbox" class="sw" id="eq-${e.id}" data-eq="${e.id}" ${p.equip[e.id] ? "checked" : ""}></div>`).join("")}</div>`)}
     ${fold("data", "Dane i trener", Sync.url ? "Arkusz połączony" : "Arkusz niepołączony", `<section class="sec"><h2 class="sec-h">Arkusz Google</h2>${Sync.url
@@ -305,8 +312,57 @@ function lastPerf(exId, before){
 }
 // Score of one performed item for its category (same scale as the levels), or null.
 const itemScore = it => { const i = {...it, ex:exKey(it.ex)}; for (const c of LEVEL_CATS){ const q = valueIn(c, i); if (q) return {c, v:q.v}; } return null; };
+/* Today against his own peak. Max of a set: the weight for a single, Epley for up to 10 reps, nothing added for reps in reserve. */
+const oneRm = (kg, reps) => reps === 1 ? kg : kg * (1 + reps / 30);
+function peakOf(id){
+  const mine = trainedSessions().flatMap(x => (x.items || []).filter(i => exKey(i.ex) === id && LOADS[i.load] && LOADS[i.load].bb && i.reps && i.reps <= 10).map(i => ({d:x.date, v:oneRm(LOADS[i.load].bb, i.reps), t:perfText({...i, ex:id})})));
+  const old = histExRows(id).filter(r => r.q.sets).flatMap(r => r.q.lines.filter(l => l.ex === id && l.kg && l.reps <= 10).map(l => ({d:r.x.date, v:oneRm(l.kg, l.reps), t:plKg(l.kg) + " kg × " + l.reps})));
+  const top = a => a.sort((x, y) => y.v - x.v || y.d.localeCompare(x.d))[0];
+  return {now:top(mine.filter(r => daysApart(r.d, today()) <= FRESH_DAYS)), top:top(mine.concat(old))};
+}
+// Row 2000 m: speed counts, so 60% means 60% of the best speed.
+function peakRow(){
+  const mine = areaResults(LEVEL_CATS.find(c => c.bench)).map(r => ({d:r.date, s:r.sec})), old = histSessions().flatMap(x => x.posts.map(q => ({x, m:/^Row (?:2 km|2000 m) TT/.test(q.p.w) && /^(\d+) mins?(?: (\d+) secs?)?/.exec(q.p.r)}))).filter(q => q.m).map(q => ({d:q.x.date, s:+q.m[1] * 60 + +(q.m[2] || 0)}));
+  const f = a => a.map(r => ({d:r.d, v:1 / r.s, t:mmss(r.s)})).sort((x, y) => y.v - x.v)[0];
+  return {now:f(mine.filter(r => daysApart(r.d, today()) <= FRESH_DAYS)), top:f(mine.concat(old))};
+}
+function peakHtml({now, top}){
+  if (!now || !top) return "";
+  const pct = Math.round(now.v / top.v * 100), at = pct >= 100, day = d => d.slice(0, 4) === today().slice(0, 4) ? ddmm(d) : histDate(d);
+  return `<section class="sec pk"><b class="pk-n">${at ? "Szczyt" : pct + "% szczytu"}</b><span class="a-bar"><i style="width:${Math.min(100, pct)}%;background:var(--acc)"></i></span>
+    <p><span>${esc(now.t)}<small>${day(now.d)}</small></span>${at ? "" : `<span>${esc(top.t)}<small>${day(top.d)}</small></span>`}</p></section>`;
+}
+// Their pages are linked, never copied: their terms allow links and nothing more.
+const SL = {"bb-dl":"deadlift", "bb-back-squat":"squat", "bb-front-squat":"front-squat", "bb-push-press":"push-press", "bb-strict-press":"shoulder-press", "bb-row":"bent-over-row", "power-clean":"power-clean", pushup:"push-ups", pullup:"pull-ups"};
+const worldOf = key => key === "t:Row 2000 m" ? {url:"https://rowinglevel.com/rowing-times/2000m-times", site:"Rowing Level"} : SL[key] ? {url:"https://strengthlevel.com/strength-standards/" + SL[key] + "/kg", site:"Strength Level"} : null;
+// "Me / World": the percentage is his own note, typed in after checking it there; the curve is the plain normal distribution.
+const worldLog = key => ((S.profile.world || {})[key] || []);
+function setWorld(key, txt){
+  const p = Math.round(parseFloat(String(txt).replace(",", ".")) * 10) / 10, a = worldLog(key), l = a[a.length - 1]; if (!(p > 0 && p < 100)) return false; if (l && l.p === p) return true;
+  S.profile.world = {...(S.profile.world || {}), [key]:a.filter(w => w.d !== today()).concat({d:today(), p})}; return true;
+}
+// Percent → place on the curve, by bisection of the normal distribution.
+const phi = z => { const t = 1 / (1 + .2316419 * Math.abs(z)), d = .3989423 * Math.exp(-z * z / 2), q = d * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - q : q; };
+const zOf = p => { let a = -3, b = 3; for (let i = 0; i < 40; i++){ const m = (a + b) / 2; if (phi(m) * 100 < p) a = m; else b = m; } return (a + b) / 2; };
+function worldHtml(key){
+  const w = worldOf(key), a = worldLog(key), l = a[a.length - 1], prev = a[a.length - 2], X = z => 171 + z * 56, Y = z => 128 - 108 * Math.exp(-z * z / 2);
+  const line = (from, to) => [...Array(61)].map((_, i) => { const z = from + (to - from) * i / 60; return X(z).toFixed(1) + "," + Y(z).toFixed(1); }).join(" "), z = l ? zOf(l.p) : 0;
+  const pct = n => String(n).replace(".", ",");
+  return `<section class="sec wd"><svg viewBox="0 0 342 130" role="img" aria-label="${l ? "Lepszy niż " + pct(l.p) + "% ćwiczących" : "Brak wpisu"}">${l ? `<polygon points="${X(-3)},128 ${line(-3, z)} ${X(z).toFixed(1)},128" style="fill:var(--acc)" opacity=".35"/>` : ""}<polyline points="${line(-3, 3)}" fill="none" style="stroke:var(--muted)" stroke-width="2"/><line x1="0" y1="128" x2="342" y2="128" style="stroke:var(--line)"/>
+      ${prev ? `<circle cx="${X(zOf(prev.p)).toFixed(1)}" cy="${Y(zOf(prev.p)).toFixed(1)}" r="5" fill="none" style="stroke:var(--muted)" stroke-width="2"/>` : ""}${l ? `<line x1="${X(z).toFixed(1)}" y1="${Y(z).toFixed(1)}" x2="${X(z).toFixed(1)}" y2="128" style="stroke:var(--acc)" stroke-width="2"/><circle cx="${X(z).toFixed(1)}" cy="${Y(z).toFixed(1)}" r="7" style="fill:var(--acc)"/>` : ""}</svg>
+    <label class="wt"><span>Lepszy niż</span><input id="world" data-key="${esc(key)}" inputmode="decimal" autocomplete="off" placeholder="–" aria-label="Lepszy niż ile procent ćwiczących" value="${l ? pct(l.p) : ""}"><span>%</span>${l ? `<small>${prev ? pct(prev.p) + "% → " + pct(l.p) + "%<br>" : ""}${ddmm(l.d)}</small>` : ""}</label>
+    <a class="btn outline" href="${w.url}" target="_blank" rel="noopener">Sprawdź na ${w.site}</a></section>`;
+}
+// Tabs only where there is something to compare with.
+const meWorld = (key, me) => !worldOf(key) ? me : `<div class="rng" role="group" aria-label="Porównanie">${[["me", "Ja"], ["world", "Świat"]].map(([k, n]) => `<button class="${(S.exTab || "me") === k ? "on" : ""}" data-act="ex-tab" data-v="${k}" aria-pressed="${(S.exTab || "me") === k}">${n}</button>`).join("")}</div>${S.exTab === "world" ? worldHtml(key) : me}`;
+function renderTestHistory(t){
+  const a = testResults(t).filter(x => x.show).reverse(), is2k = t.n === "Row 2000 m";
+  return `<section class="screen">${topBar("", `data-act="go" data-v="${S.exFrom || "home"}"`)}<header class="head"><div><h1 class="title">${esc(t.n)}</h1></div></header>${is2k ? meWorld(S.exView, peakHtml(peakRow())) : ""}
+    <section class="sec"><div class="card">${a.map(r => `<div class="row"><span class="main"><span class="name">${esc(r.show)}</span></span><span class="s">${ddmm(r.date)}</span></div>`).join("")}</div></section></section>`;
+}
 function renderExHistory(){
-  const id = exKey(S.exView), ex = exOf(id);
+  const test = TESTS.find(t => "t:" + t.n === S.exView); if (test) return renderTestHistory(test);
+  const id = exKey(S.exView), ex = exOf(id), pk = peakHtml(peakOf(id));
   const rows = trainedSessions().flatMap(x => { const tests = maxItems(x); return (x.items || []).filter(i => exKey(i.ex) === id && (i.reps || tests.includes(i))).map(it => ({date:x.date, t:hasPrev(ex) ? perfText({...it, ex:id}) : doseText(id, it.load, it.reps), it, sc:itemScore(it)})); })
     .filter((r, i, a) => a.findIndex(q => q.date === r.date && q.t === r.t) === i).sort((a, b) => b.date.localeCompare(a.date));
   const best = rows.filter(r => r.sc).sort((a, b) => b.sc.v - a.sc.v)[0];
@@ -315,8 +371,8 @@ function renderExHistory(){
   const top = old && old.l.kg > kg ? {t:plKg(old.l.kg) + " kg × " + old.l.reps, d:histDate(old.x.date)} : best ? {t:best.t, d:ddmm(best.date)} : null;
   const list = rows.map(r => `<div class="row"><span class="main"><span class="name">${esc(r.t)}</span></span><span class="s">${ddmm(r.date)}</span></div>`).join("") + histExHtml(all, ex.name);
   return `<section class="screen">${topBar("", `data-act="go" data-v="${S.exFrom || "home"}"`)}
-    <header class="head"><div><h1 class="title">${esc(ex.name)}</h1>${top && rows.length + all.length > 1 ? `<p class="goal"><small>Najlepiej</small><b>${esc(top.t)}</b><small>${top.d}</small></p>` : ""}</div></header>
-    ${trendHtml(rows.filter(r => r.sc).reverse(), ex.name)}
+    <header class="head"><div><h1 class="title">${esc(ex.name)}</h1>${top && !pk && rows.length + all.length > 1 ? `<p class="goal"><small>Najlepiej</small><b>${esc(top.t)}</b><small>${top.d}</small></p>` : ""}</div></header>
+    ${meWorld(id, pk + trendHtml(rows.filter(r => r.sc).reverse(), ex.name))}
     <section class="sec"><div class="card">${list || `<div class="row"><span class="main"><span class="sub">Jeszcze nie robione.</span></span></div>`}</div></section></section>`;
 }
 // The line of one exercise on its own scale, with the first and the last result written at its ends. Real time on the x axis.

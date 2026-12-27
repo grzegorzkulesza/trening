@@ -927,3 +927,19 @@ button.ar{cursor:pointer}
 .tr small{display:block;font-size:14px;font-weight:400;color:var(--muted)}
 .tr p span:last-child{text-align:right}
 .ar-v i,.ar-v>b{white-space:nowrap}
+
+/* Today against the peak, body weight. */
+.pk{gap:10px}
+.pk-n{font:700 34px/1 "Barlow Condensed",Barlow,sans-serif}
+.pk .a-bar{height:12px}
+.pk p,.tr p{gap:12px}
+.pk p{display:flex;justify-content:space-between;margin:0;font-size:16px;font-weight:600}
+.pk small{display:block;font-size:14px;font-weight:400;color:var(--muted)}
+.pk p span:last-child:not(:first-child){text-align:right}
+a.btn{text-decoration:none}
+.wt{display:flex;align-items:baseline;gap:10px}
+.wt input{width:130px;height:64px;padding:0 12px;border:1px solid var(--rule);border-radius:0;background:var(--surface);color:var(--ink);font:700 34px/1 "Barlow Condensed",Barlow,sans-serif;text-align:center}
+.wt span{font-size:18px}
+.wt small{margin-left:auto;font-size:14px;color:var(--muted)}
+.pk .a-bar i{height:100%}
+.wd .btn{margin-top:4px}
