@@ -478,7 +478,7 @@ document.addEventListener("change", e => {
 // - open sheet, swipe down from its top: close.
 // The target screen is rendered for real under a snapshot of the current one; a cancelled drag restores the state.
 let swp = null;
-const noSwipe = el => el.closest("input, textarea, select, .eff-bar, [data-noswipe]");
+const noSwipe = el => el.closest("input, textarea, select, .eff-bar, [data-noswipe], svg[data-scr]");
 const backBtn = () => document.querySelector('#app .topbar .icon-btn, #app .head .icon-btn[aria-label^="Wróć"]');
 const SNAP_KEYS = ["view", "sel", "weekOff", "detail", "editId", "kind", "sheet"];
 // Day swipe: only the day's content moves, the next day's page sits right next to it; header and week strip update after the swipe.

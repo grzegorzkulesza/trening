@@ -993,3 +993,16 @@ button.rs{cursor:pointer}
 .wd-c{position:relative}
 .wd-c p{position:absolute;inset:0;display:grid;place-content:center;margin:0;text-align:center;font-size:16px}
 .wd .wd-now{font:700 24px "Barlow Condensed",Barlow,sans-serif;fill:var(--ink)}
+
+/* Reading a chart with a finger. */
+svg[data-scr]{touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.wd{position:relative}
+.scr-o{position:absolute;top:0;right:0;display:flex;align-items:baseline;gap:10px;font-size:17px;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scr-o b{font-weight:700}
+.scr-o span{color:var(--muted)}
+.scr-o i{font-style:normal;font-weight:700;color:var(--acc)}
+.scr-l{stroke:var(--ink);stroke-width:1.5}
+.scr-d{fill:var(--ink);stroke:var(--bg);stroke-width:3}
+.scr-n{stroke:var(--acc);stroke-width:1.5;stroke-dasharray:4 4}
+.scr-a{fill:var(--ink);opacity:.16}
+#world .scr-on .wd-o{opacity:0}
