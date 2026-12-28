@@ -35,36 +35,28 @@ function workSec(it){
   if (e.m) return n * (/^run/.test(it.ex) ? .4 : .29); if (e.cal) return n * 4;
   return n * (REP_SEC[EX_ALIAS[it.ex] || it.ex] || (e.bb ? 4 : 3));
 }
-const roundSec = its => its.reduce((a, it) => a + workSec(it), 0) + (its.length > 1 ? its.length * 8 : 0);
-function partSec(fmt, its){
+// q = how much slower than the plain estimate he works. The rower is left out of it: there his pace is steady and known.
+const isErg = it => /^row/.test(it.ex);
+const workAt = (its, q) => its.reduce((a, it) => a + workSec(it) * (isErg(it) ? 1 : q), 0);
+const roundSec = (its, q = 1) => workAt(its, q) + (its.length > 1 ? its.length * 8 * q : 0);
+function partSec(fmt, its, q = 1){
   const n = +(String(fmt).match(/^(\d+) rounds/) || [])[1] || 1, sch = (String(fmt).match(/^(\d+(?:-\d+)+) for time/) || [])[1];
-  if (sch){ const a = sch.split("-").map(Number), sum = a.reduce((x, y) => x + y, 0); return its.reduce((x, it) => x + workSec(it), 0) * sum / a[0] + a.length * its.length * 8; }
-  return roundSec(its) * n;
+  if (sch){ const a = sch.split("-").map(Number), sum = a.reduce((x, y) => x + y, 0); return workAt(its, q) * sum / a[0] + a.length * its.length * 8 * q; }
+  return roundSec(its, q) * n;
 }
-// How his real times compare with the plain estimate: the median of recent workouts.
+// His own q: the median over the workouts of the last 12 weeks with a time or a number of rounds.
 function myPace(){
-  const from = addDays(today(), -84), q = [];
+  const from = addDays(today(), -84), all = [];
   for (const x of trainedSessions()){
     if (!x.block || x.date < from) continue;
-    const its = (x.items || []).filter(it => (it.part || 0) === 0), k = scoreType(x), sc = x.score || {}, r = roundSec(its); if (!k || !its.length || !r) continue;
-    if ((k.k === "fortime" || k.k === "ftornot") && sc.time && its.length > 1) q.push(sc.time / partSec(x.block.parts[0].fmt, its));
-    if (k.k === "amrap" && sc.rounds) q.push(k.min * 60 / (r * (sc.rounds + .4)));
+    const its = (x.items || []).filter(it => (it.part || 0) === 0), k = scoreType(x), sc = x.score || {}; if (!k || its.length < 2) continue;
+    const reps = its.reduce((a, it) => a + (exOf(it.ex).m ? 1 : it.reps * (exOf(it.ex).side ? 2 : 1)), 0);
+    const T = ["fortime", "ftornot", "nft"].includes(k.k) ? sc.time : k.k === "amrap" && sc.rounds ? k.min * 60 / (sc.rounds + (sc.reps || 0) / reps) : null; if (!T) continue;
+    const at = q => k.k === "amrap" ? roundSec(its, q) : partSec(x.block.parts[0].fmt, its, q), still = at(0), moving = at(1) - still;
+    if (moving > 0) all.push((T - still) / moving);
   }
-  if (q.length < 3) return 1.15;
-  q.sort((a, b) => a - b); return Math.max(.75, Math.min(1.7, q[q.length >> 1]));
-}
-function goalText(b, items){
-  if (!b || !b.parts) return "";
-  if (b.target) return b.target;
-  const p = b.parts[0], its = (items || []).filter(it => (it.part || 0) === 0), k = fmtKind(p.fmt); if (!its.length) return "";
-  const r15 = s => mmss(Math.round(s / 15) * 15);
-  if (k.k === "fortime" || k.k === "ftornot"){ if (its.length < 2) return ""; const e = partSec(p.fmt, its) * myPace(); return r15(e * .93) + "–" + r15(e * 1.08); }
-  if (k.k === "amrap"){ const n = k.min * 60 / (roundSec(its) * myPace()), lo = Math.max(1, Math.floor(n * .95)), hi = Math.max(lo + 1, Math.ceil(n * 1.02)); return lo + "–" + hi + " " + plural(hi, "runda", "rundy", "rund"); }
-  if (k.k === "load") return "Zapas 1–2 powtórzeń";
-  if (k.k === "emom") return "Praca do 40 s w każdej minucie";
-  if (k.k === "intervals" && its.length === 1 && exOf(its[0].ex).m) return "Równe odcinki, ±3\u00a0s";
-  if (k.k === "steady") return "Równe tempo, możesz rozmawiać";
-  return "";
+  if (all.length < 3) return 1.3;
+  all.sort((a, b) => a - b); return Math.max(.8, Math.min(1.8, all[all.length >> 1]));
 }
 // The closest earlier result: the same workout in the app, else the same movements in the same kind of workout in BTWB.
 const canonEx = id => ({"kb-swing-am":"kb-swing", situp:"abmat-situp", "knee-pushup":"pushup", "pushup-negative":"pushup", "bb-strict-press":"press"})[EX_ALIAS[id] || id] || EX_ALIAS[id] || id;
@@ -79,8 +71,8 @@ function closest(b, items, date){
   return hit ? {id:hit.x.id, date:hit.x.date, text:hit.q.p.r.split(" | ")[0], name:hit.q.p.w.split(":")[0]} : null;
 }
 function goalHtml(b, items, date){
-  const g = goalText(b, items), c = closest(b, items, date);
-  return `${g ? `<p class="goal"><small>Cel</small><b>${esc(g)}</b></p>` : ""}${c ? `<button class="goal-was" data-act="done-det" data-id="${esc(c.id)}">${c.name ? "Podobny " + esc(c.name) : "Ostatnio"}: <b>${esc(c.text)}</b>, ${c.date.slice(0, 4) === today().slice(0, 4) ? ddmm(c.date) : histDate(c.date)}</button>` : ""}${b.why ? `<p class="why">${esc(b.why)}</p>` : ""}`;
+  const c = closest(b, items, date);
+  return `${factsHtml(b, items, date)}${c ? `<button class="goal-was" data-act="done-det" data-id="${esc(c.id)}">${c.name ? "Podobny " + esc(c.name) : "Ostatnio"}: <b>${esc(c.text)}</b>, ${c.date.slice(0, 4) === today().slice(0, 4) ? ddmm(c.date) : histDate(c.date)}</button>` : ""}${b.why ? `<p class="why">${esc(b.why)}</p>` : ""}`;
 }
 
 /* Quick changes of one day: he picks a ready option, the coach reworks that workout and leaves the rest of the week. */

@@ -192,7 +192,7 @@ function planCard(){
 }
 function renderWeek(){
   const mon = weekTarget(), plan = S.profile.plan || {};
-  const day = ([d, b]) => `<section class="sec"><h2 class="sec-h">${esc(DAYS[parseYmd(d).getDay()])} ${ddmm(d)}${b.min ? " · " + b.min + " min" : ""}</h2><div class="card wp">
+  const day = ([d, b]) => `<section class="sec"><h2 class="sec-h">${esc(DAYS[parseYmd(d).getDay()])} ${ddmm(d)}</h2><div class="card wp">
     ${b.parts.map(p => `<p class="wp-f">${esc(p.fmt)}</p>${p.items.map(([id, load, reps]) => `<p class="wp-i">${esc(EX[id].name)} <span>${esc(doseText(id, load, reps))}</span></p>`).join("")}`).join("")}
     <p class="wp-why">${esc(b.why)}</p></div></section>`;
   const body = S.planning ? `<p class="note">Układam tydzień. To może potrwać kilka minut, nie zamykaj aplikacji.</p>`

@@ -36,14 +36,14 @@ function fmtPartsRaw(f){
 // A block day as cards, one per part: its format as the first row, then the items. rowFn draws one item.
 // Every list of a training looks like the warm-up: a heading and quiet lines. Only the form for a changed workout uses cards.
 // A part's heading is its format; the break before it stands next to it.
-function blockSections(b, items, rowFn, head = "Workout", partFn = null, headFn = null){
+function blockSections(b, items, rowFn, head = "Workout", partFn = null, headFn = null, mins = null){
   const many = b.parts.length > 1;
   return b.parts.map((p, pi) => { const its = items.filter(it => (it.part || 0) === pi), f = fmtParts(p.fmt, pi), mod = headFn && headFn(pi, p, f, true), before = f.before && pi ? f.before : "";
     const rest = /^max reps/i.test(p.fmt) ? maxNote(p.fmt) : f.rest && !/^zapas/i.test(f.rest) && !headFn ? f.rest : "";
     const k = fmtKind(p.fmt).k, all = !mod && its.length === 1 && !its[0].sets && (k === "load" || k === "intervals") && /×/.test(shortFmt(p.fmt, its)) ? shortFmt(p.fmt, its) : k === "max" && !headFn ? "max" : "";
-    const h = mod ? headFn(pi, p, f) : many ? esc(/^Część/.test(p.fmt) ? f.main : k === "max" ? "Test" : all && pi === 0 ? head || "" : all ? "Potem" : shortFmt(p.fmt, its)) : head ? esc(head) : "", lead = !many && head && !headFn && !all && !["load", "max", "steady", "deathby", "part"].includes(k) ? f.main : "",   // how many times the list below is done
+    const h = mod ? headFn(pi, p, f) : many ? esc(/^Część/.test(p.fmt) ? f.main : k === "max" ? "Test" : all && pi === 0 ? head || "" : all ? "Potem" : shortFmt(p.fmt, its)) : head ? esc(head) : "", lead = !many && head && !all && !["load", "max", "steady", "deathby", "part"].includes(k) ? f.main : "",   // how many times the list below is done
       sub = [before, [lead, rest].filter(Boolean).join(/^for time/.test(rest) ? " " : " · ")].filter(Boolean).join(" · ");
-    return `<section class="sec">${h ? `<h2 class="sec-h">${h}${sub ? `<small>${esc(sub)}</small>` : ""}</h2>` : ""}<div class="${partFn ? "card" : "lines"}">${partFn ? partFn(pi, p) : ""}${its.map((it, i) => rowFn(it, its.length > 1 ? i : null)).join("").replace(/(<span class="rp">)[^<]*/, all ? (_, a) => a + esc(all) : "$&")}</div></section>`; }).join("");
+    return `<section class="sec">${h ? `<h2 class="sec-h">${h}${sub ? `<small>${esc(sub).replace(/(przerwa) (\d)/g, "$1\u00a0$2")}</small>` : ""}${mins ? secTime(mins[pi]) : ""}</h2>` : ""}<div class="${partFn ? "card" : "lines"}">${partFn ? partFn(pi, p) : ""}${its.map((it, i) => rowFn(it, its.length > 1 ? i : null)).join("").replace(/(<span class="rp">)[^<]*/, all ? (_, a) => a + esc(all) : "$&")}</div></section>`; }).join("");
 }
 // Every training screen: title = the name on the day list (Strength / Conditioning / Mobility); date, type and status in the line above.
 const kickerOf = (kind, date, b, extra) => [b ? BLOCK_SUB[b.type] : null, b && b.noeq ? "Bez sprzętu" : null, ...(extra || [])].filter(Boolean).join(" · ");
@@ -131,10 +131,11 @@ function renderPrep(){
   const head = title => `${topBar(midDate(today()))}<header class="head"><div><h1 class="title">${kindLabel(s.kind)}</h1></div></header>`;
   if (s.status === "done") return doneScreen(s);
   if (s.block){
+    const tm = timesOf(s.block, s.items, s.date);
     return `<section class="screen">${topBar(midDate(s.date), "", s.status === "prep" ? dayMore(s.date) : "")}${blockHeader(s.kind, s.date, s.block, s.items)}
-      ${warmCard(s.items)}
-      ${blockSections(s.block, s.items, (it, i) => itemRow(it, i, true))}
-      ${coolCard(s.items, s.date)}
+      ${warmCard(s.items, tm.warm)}
+      ${blockSections(s.block, s.items, (it, i) => itemRow(it, i, true), "Workout", null, null, tm.parts)}
+      ${coolCard(s.items, s.date, tm.cool)}
       <div class="stick two">${nowBtns(s.date, s.kind)}</div></section>`;
   }
   if (strength){
@@ -172,25 +173,17 @@ function doneHead(s){
 // After a workout: one light summary. Stats, Claude's review, what is new and a one-line gist; the full record is one tap away.
 const IC_UPS = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--hot)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l6-6 4 4 7-8"/><path d="M15 7h6v6"/></svg>`;
 const IC_BARS = `<svg width="24" height="24" viewBox="0 0 30 30" fill="none" stroke="var(--hot)" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 15h22"/><path d="M7 9v12M10 7v16M20 7v16M23 9v12"/></svg>`;
-// Session time for the summary strip: what he entered, or what the format fixes (AMRAP 15 = 15 min). Never a plan estimate.
-function sessTime(s){
-  if (s.dur) return mmss(s.dur);
-  const t = scoreType(s), sc = s.score || {};
-  if (t){
-    if ((t.k === "fortime" || t.k === "ftornot" || t.k === "nft") && sc.time) return mmss(sc.time);
-    if (t.k === "intervals" && scoreMode(s) === "total" && sc.total) return mmss(sc.total);
-    if (t.k === "amrap") return t.min + " min";
-    if (t.k === "deathby" && sc.rounds != null) return (sc.rounds + (sc.reps ? 1 : 0)) + " min";
-    if (t.k === "steady" && s.block.min) return s.block.min + " min";
-  }
-  if (s.block && s.block.parts.length === 1){ const k = fmtKind(s.block.parts[0].fmt); if (k.k === "emom") return k.min + " min"; }
-  return "";
+// The result as one figure: intervals give their average, everything else its score.
+function scoreMain(s){
+  const t = scoreType(s), sc = s.score || {}; if (!t) return "";
+  if (t.k === "intervals"){ if (scoreMode(s) === "total" && sc.total) return mmss(sc.total); const a = [...Array(t.n)].map((_, i) => sc["t" + i]).filter(Boolean); return a.length ? "średnio " + mmss(Math.round(a.reduce((x, y) => x + y, 0) / a.length)) : ""; }
+  return scoreText(s).replace(" rounds", "");
 }
 // Effort as the same five rising bars he taps after a workout.
 const effBars = n => `<span class="eff-mini" role="img" aria-label="${n ? "Wysiłek " + n + " z 5, " + EFF_TXT[n].toLowerCase() : "Wysiłek nie podany"}">${[1,2,3,4,5].map(k => `<i class="${n >= k ? "on" : ""}" style="height:${25 + k * 15}%"></i>`).join("")}</span>`;
 // Time · Scaling · Effort: the same three facts for every workout, on the summary and in the details.
 const finStrip = s => `<section class="sec"><div class="fin-stats" data-k="stats">
-  ${scoreText(s) && scoreType(s).k !== "intervals" ? `<div><small>Wynik</small><b>${esc(scoreText(s).replace(" rounds", ""))}</b></div>` : sessTime(s) ? `<div><small>Czas</small><b>${sessTime(s)}</b></div>` : ""}
+  ${scoreMain(s) ? `<div><small>Wynik</small><b>${esc(scoreMain(s))}</b></div>` : ""}
   <div><small>Wersja</small><b>${sessionMod(s) ? "Modified" : "Rx"}</b></div>
   <div><small>Wysiłek</small>${effBars(effOf(s))}</div></div></section>`;
 function doneScreen(s, back){
@@ -203,7 +196,7 @@ function doneScreen(s, back){
   // What was done, right under the result. The score is repeated only for intervals, where it is a list.
   const row = (n, v) => `<div class="row"><span class="main"><span class="name">${n}</span></span><b class="sc-v">${esc(v)}</b></div>`;
   const splits = scoreText(s) && scoreType(s).k === "intervals" && scoreMode(s) !== "total" ? row("Czasy", scoreText(s)) : "", pm5 = s.pm5 ? row("PM5", pm5Text(s.pm5)) : "", extra = splits || pm5 ? `<section class="sec"><div class="lines">${splits}${pm5}</div></section>` : "";
-  const done = s.block ? blockSections(s.block, s.items || [], doneRow, null, null, doneHead(s)) + extra
+  const done = s.block ? blockSections(s.block, s.items || [], doneRow, "Workout", null, doneHead(s)) + extra
     : `<section class="sec">${strength ? `<h2 class="sec-h">${roundsText(s.rounds)}</h2>` : ""}<div class="card">${(s.items || []).map(doneRow).join("")}${pm5}</div></section>${strength && s.fin ? finRow(s.fin) : ""}`;
   const ev = tr && S.justDone === s.id && levelUpOf(all) ? levelUpHtml(all, true) : "";
   return `<section class="screen fin">${head}${tr ? finStrip(s) : ""}${done}${s.note ? `<p class="done-note">${esc(s.note)}</p>` : ""}${review}${newsSec}
@@ -219,7 +212,7 @@ function bbWarmNote(items, word = "rundą"){
   return `<p class="note">${esc(exOf(b.ex).name)} przed pierwszą ${word}: 5 × pusty gryf${half > BAR ? ", 3 × " + plKg(half) + " kg" : ""}.</p>`;
 }
 // Cool-down shown like the warm-up, after the workout.
-const coolCard = (items, date) => `<section class="sec"><h2 class="sec-h">Cool-down</h2><div class="lines">${cooldownFor(items, date).map(w => { const b = boardText(w.dose); return `<button class="row cool-row" data-act="how" data-ex="${esc(w.id)}" data-dose="${esc(w.dose)}" aria-label="${esc(w.name)}: jak zrobić">${boardRow(b.r, w.name, b.rest)}${CHEV}</button>`; }).join("")}</div></section>`;
+const coolCard = (items, date, min) => `<section class="sec"><h2 class="sec-h">Cool-down${secTime(min)}</h2><div class="lines">${cooldownFor(items, date).map(w => { const b = boardText(w.dose); return `<button class="row cool-row" data-act="how" data-ex="${esc(w.id)}" data-dose="${esc(w.dose)}" aria-label="${esc(w.name)}: jak zrobić">${boardRow(b.r, w.name, b.rest)}${CHEV}</button>`; }).join("")}</div></section>`;
 // How to do a cool-down move: steps, where to feel it, and a page with a picture.
 // A plain countdown for holds of 20 s or more: one button, Start and Stop.
 function holdTimerHtml(dose){
@@ -236,12 +229,12 @@ function howSheetHtml(id, dose){
     <img class="how-img" src="img/cool/${id}.jpg" alt="" onerror="this.remove()" width="800" height="503">
     <ol class="how-steps">${h.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>`;
 }
-const warmCard = items => { const W = warmupFor(items); return !W.length ? "" : `<section class="sec"><h2 class="sec-h">Warm-up${W.rounds ? `<small>${W.rounds} rundy</small>` : W.note ? `<small>${esc(W.note)}</small>` : ""}</h2><div class="lines">${W.map(w => { const b = boardText(w.dose); return `<div class="ln">${boardRow(b.r, w.name, b.rest)}</div>`; }).join("")}${W.ramp ? `<div class="ln">${boardRow("potem", W.ramp.name, W.ramp.sets)}</div>` : ""}</div></section>`; };
+const warmCard = (items, min) => { const W = warmupFor(items); return !W.length ? "" : `<section class="sec"><h2 class="sec-h">Warm-up${W.rounds ? `<small>${W.rounds} rundy</small>` : ""}${secTime(min)}</h2><div class="lines">${W.map(w => { const b = boardText(w.dose); return `<div class="ln">${boardRow(b.r, w.name, b.rest)}</div>`; }).join("")}${W.ramp ? `<div class="ln">${boardRow("potem", W.ramp.name, W.ramp.sets)}</div>` : ""}</div></section>`; };
 function planScreen(date, kind){
   const b = blockFor(date, kind);
-  if (b){ const its = blockItems(date);
+  if (b){ const its = blockItems(date), tm = timesOf(blockInfo(b), its, date);
     return `<section class="screen">${topBar(midDate(date), "", b && date >= today() ? dayMore(date) : "")}${blockHeader(kind, date, blockInfo(b), its)}
-      ${warmCard(its)}${blockSections(blockInfo(b), its, (it, i) => itemRow(it, i, date >= today() && blockDay(date) ? "future" : false, date))}${coolCard(its, date)}${aheadBtns(date) ? `<div class="stick two">${aheadBtns(date)}</div>` : ""}</section>`; }
+      ${warmCard(its, tm.warm)}${blockSections(blockInfo(b), its, (it, i) => itemRow(it, i, date >= today() && blockDay(date) ? "future" : false, date), "Workout", null, null, tm.parts)}${coolCard(its, date, tm.cool)}${aheadBtns(date) ? `<div class="stick two">${aheadBtns(date)}</div>` : ""}</section>`; }
   const day = dayFor(date) || {date, kind}, strength = kind === "strength";
   const its = strength ? dayPlanItems(day.kind === "strength" ? day : {date, kind:"strength", plan:null})
     : (kind === "cond" ? [slotByKey(condKey(date))].filter(Boolean) : slotsOf("mobility")).map(sl => ({key:sl.key, ex:sl.ex, load:sl.load, reps:sl.reps, planEx:sl.ex, planLoad:sl.load, planReps:sl.reps}));

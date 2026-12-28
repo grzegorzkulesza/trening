@@ -171,13 +171,6 @@ function fmtKind(fmt){
   if (/for time/i.test(f)) return {k:"fortime"};
   return {k:"other"};
 }
-function blockTime(b){
-  const ks = b.parts.map(p => fmtKind(p.fmt));
-  if (ks.some(k => k.k === "deathby")) return "";
-  if (ks.every(k => k.min || k.k === "steady")) return ks.reduce((a, k) => a + (k.min || b.min || 0), 0) + " min";
-  return b.min ? "około " + b.min + " min" : "";
-}
-const blockHead = b => ["Wysiłek " + EFF_TXT[b.effort], blockTime(b)].filter(Boolean).join(" · ");
 function scoreType(s){
   if (!s || !s.block) return null;
   const ks = s.block.parts.map(p => fmtKind(p.fmt)), k = ks[0];

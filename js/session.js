@@ -93,7 +93,6 @@ function doneSub(x){
   return S.reviewing === x.id ? "Trener ocenia trening…" : reviewFor(x.id) ? "Ocena treningu jest gotowa." : p && p.id === x.id ? "Ocena przyjdzie, gdy uda się połączyć z arkuszem." : x.note ? "Notatka zapisana." : "Zapisane.";
 }
 // Mini whiteboard of a block day: format as the title, then reps, movement and load per line.
-const doneTime = x => { const t = sessTime(x); return t && t !== "—" ? t : ""; };
 function dayBoard(date, b, done){
   const its = done ? done.items : blockItems(date), raw = String(b.parts[0].fmt).split(" · ")[0];
   const part = fmtKind(raw).k === "part", title0 = wodTitle(b, its);
@@ -104,9 +103,9 @@ function dayBoard(date, b, done){
     const ex = exOf(it.ex), d = it.sets && it.scheme ? {r:it.setReps ? it.setReps.join("-") : "", rest:setLoadsText(it)} : boardText(doseText(it.ex, it.load, it.reps));
     if (!d.r && /^\d+ (m|cal)$/.test(d.rest)){ d.r = d.rest; d.rest = ""; }
     return `<span class="db-row">${it.sets && it.scheme && !d.r ? "" : `<b>${esc(d.r.replace(/ ×$/, ""))}</b>`}<span>${esc(ex.name)}</span>${d.rest ? `<i>${esc(d.rest)}</i>` : ""}</span>`; }).join("");
-  const title = title0 + (b.parts.length > 1 && !part ? " +" + (b.parts.length - 1) : ""), min = (done ? doneTime(done) : blockTime(b)).replace(/^około /, ""), n = (min.match(/^(\d+) min$/) || [])[1];
-  // Time only when the title does not already give it ("AMRAP 15").
-  return {kick:[BLOCK_SUB[b.type], n && new RegExp("\\b" + n + "(?:\\s?min)?$").test(title0) && b.parts.length === 1 ? "" : done ? doneTime(done) : blockTime(b)].filter(Boolean).join(" · "), title, rows};
+  const title = title0 + (b.parts.length > 1 && !part ? " +" + (b.parts.length - 1) : "");
+  // Below the movements, always the same two facts: planned = time in the garage and the goal, done = the result.
+  return {kick:BLOCK_SUB[b.type] || "", title, rows, facts:done ? (scoreMain(done) ? `<span class="facts"><span><small>Wynik</small><b>${esc(scoreMain(done))}</b></span></span>` : "") : factsHtml(b, its, date)};
 }
 // The same cards for every day: today they open the plan, a done session opens its details, a future day its plan.
 function dayCardsHtml(date){
@@ -120,7 +119,7 @@ function dayCardsHtml(date){
     const chip = done ? `<span class="done-ic" aria-label="Zrobione"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>` : optional ? `<span class="status">Opcjonalnie</span>` : "";
     // T4: a planned block day shows type · time above, the format as the title and the movements like a small whiteboard.
     const inner = board && (done || !past)
-      ? `<span class="day-main"><span class="day-kick">${esc(board.kick)}</span><span class="day-top"><span class="day-title">${esc(board.title)}</span>${chip}</span><span class="day-board">${board.rows}</span></span>`
+      ? `<span class="day-main"><span class="day-kick">${esc(board.kick)}</span><span class="day-top"><span class="day-title">${esc(board.title)}</span>${chip}</span><span class="day-board">${board.rows}</span>${board.facts}</span>`
       : `<span class="day-main"><span class="day-top"><span class="day-title">${title}</span>${chip}</span>${sub ? `<span class="day-sub">${esc(sub)}</span>` : ""}</span>`;
     const act = done ? `data-act="detail" data-id="${esc(x.id)}"` : isToday ? `data-act="open" data-kind="${kind}"` : !past ? `data-act="plan-detail" data-date="${date}" data-kind="${kind}"` : "";
     const just = done && S.cheerCard && x && x.id === S.cheerCard ? " just" : "";
@@ -131,7 +130,7 @@ function dayCardsHtml(date){
     let sub;
     if (isDone(st)) sub = doneSub(st);
     else if (past) sub = "";
-    else if (blockFor(date, "strength")){ const b = blockFor(date, "strength"); sub = [BLOCK_SUB[b.type], blockTime(b)].filter(Boolean).join(" · "); }
+    else if (blockFor(date, "strength")){ const b = blockFor(date, "strength"); sub = BLOCK_SUB[b.type] || ""; }
     else if (isToday && st && st.status === "prep") sub = estText("strength", st.items, st.rounds, st.fin);
     else sub = estText("strength", dayPlanItems(day && day.kind === "strength" ? day : {date, kind:"strength", plan:null}), S.profile.rounds, finFor(date));
     const sb = isDone(st) ? (st.block && st.block.parts && st.block.parts.length ? st.block : null) : !past && blockFor(date, "strength");
@@ -139,7 +138,7 @@ function dayCardsHtml(date){
   }
   if (isDone(cs) || (!past && condDay && !strengthDay)){
     const ck = condKey(date), sl = slotByKey(ck);
-    const cb = blockFor(date, "cond"), sub = isDone(cs) ? doneSub(cs) : cb ? [BLOCK_SUB[cb.type], blockTime(cb)].filter(Boolean).join(" · ") : sl ? estText("cond", [sl]) : "";
+    const cb = blockFor(date, "cond"), sub = isDone(cs) ? doneSub(cs) : cb ? BLOCK_SUB[cb.type] || "" : sl ? estText("cond", [sl]) : "";
     out.push(card("cond", isDone(cs) ? sessTitle(cs) : "Conditioning", sub, cs, false, !condDay && !isDone(cs), isDone(cs) ? (cs.block && cs.block.parts && cs.block.parts.length ? dayBoard(date, cs.block, cs) : null) : cb ? dayBoard(date, cb) : null));
   }
   // Mobility is the cool-down of each workout since 10.12; old Mobility sessions stay visible in history.

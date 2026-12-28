@@ -325,10 +325,10 @@ function warmupFor(items){
   const cardio = x => /^cond-/.test(x.ex.pattern);
   if (!exs.length) return out;
   if (exs.every(cardio)){
-    if (exs.some(x => x.ex.minutes || x.ex.test)) return out;
-    if (exs.some(x => /^run/.test(x.ex.id))) { const r = [{name:"Easy Run", dose:"3 min"}, {name:"High Knees", dose:"20 m"}, {name:"Butt Kicks", dose:"20 m"}, {name:"Walking Lunge", dose:"× 10"}, {name:"Strides", dose:"3 × 100 m, coraz szybciej"}]; r.note = "Bez czasu, ok. 6 min"; return r; }
+    if (exs.some(x => x.ex.minutes)) return out;   // an easy steady piece is its own warm-up
+    if (exs.some(x => /^run/.test(x.ex.id))) { const r = [{name:"Easy Run", dose:"3 min"}, {name:"High Knees", dose:"20 m"}, {name:"Butt Kicks", dose:"20 m"}, {name:"Walking Lunge", dose:"× 10"}, {name:"Strides", dose:"3 × 100 m, coraz szybciej"}]; return r; }
     const r = [{name:"Row", dose:"2 min, łatwo"}, {name:"Air Squat", dose:"× 10"}, {name:"Row", dose:"1 min, mocniej"}, {name:"Hip Hinge", dose:"× 8"}, {name:"Row Sprint", dose:"3 × 10 s"}];
-    r.note = "Bez czasu, ok. 5 min"; return r;
+    return r;
   }
   const half = it => Math.max(3, Math.min(6, Math.ceil(it.reps / 2)));
   // No equipment: only the floor.
