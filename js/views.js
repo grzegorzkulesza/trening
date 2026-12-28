@@ -26,7 +26,7 @@ function fmtPartsRaw(f){
   if ((m = f.match(/^(\d+) rounds?,? ?(?:· )?(.*)$/))) return {main:m[1] + " rounds", rest:m[2]};
   if ((m = f.match(/^AMRAP (\d+) min,? ?(.*)$/))) return {main:"AMRAP " + m[1] + " min", rest:m[2]};
   if ((m = f.match(/^(Potem )?EMOM (\d+) min(.*)$/))) return {main:"EMOM " + roundsText(+m[2]), rest:"", before:m[1] ? "potem" : ""};
-  if ((m = f.match(/^(\d+) intervals? (for time)?(?: · )?(.*)$/))) return {main:m[1] + " intervals", rest:[m[2], m[3]].filter(Boolean).join(" · ")};
+  if ((m = f.match(/^(\d+) intervals? (for time)?(?: · )?(.*)$/))) return {main:m[1] + " rounds", rest:[m[2], m[3]].filter(Boolean).join(" · ")};
   if ((m = f.match(/^(\d+(?:-\d+)+)(?: · (.*))?$/))){ const a = m[1].split("-"); return {main:a.every(x => x === a[0]) ? a.length + " sets" : m[1], rest:m[2] || ""}; }
   if ((m = f.match(/^(\d+(?:-\d+)+) (for time.*)$/))) return {main:m[1], rest:m[2]};
   if ((m = f.match(/^(\d+ × [^·]+?)(?: · (.*))?$/))) return {main:m[1], rest:m[2] || ""};

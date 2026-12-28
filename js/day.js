@@ -10,7 +10,7 @@ function shortFmtRaw(fmt, its){
   if ((m = raw.match(/^(\d+) rounds,? not for time/i))) return m[1] + " rounds";
   if ((m = raw.match(/^(\d+) rounds for time/i))) return m[1] + " RFT";
   if ((m = raw.match(/^([\d-]+) for time/i))) return m[1];
-  if ((m = raw.match(/^(\d+) intervals/i))) return m[1] + " intervals";
+  if ((m = raw.match(/^(\d+) intervals/i))) return m[1] + " rounds";
   if (/^steady/i.test(raw)){ const n = its && its[0] ? exOf(its[0].ex).name : "Steady"; return (/^steady/i.test(n) ? n : "Steady " + n) + (its && its[0] ? " " + its[0].reps + " min" : ""); }
   if (/^for time/i.test(raw) && its && its.length === 1) return exOf(its[0].ex).name;
   return raw;
