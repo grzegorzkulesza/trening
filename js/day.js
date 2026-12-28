@@ -123,13 +123,14 @@ const Adapter = {
 const bodyNote = () => { const b = S.profile.body; return b && b.date >= addDays(today(), -10) ? "\n\nZGŁOSIŁ BÓL: " + b.area + ", " + b.date + ". Przez najbliższy tydzień oszczędzaj to miejsce i wracaj do niego stopniowo." : ""; };
 function changeSheetHtml(date){
   const ad = adaptOf(date), on = noEqOn(date), chips = (t, ks) => `<section class="sec"><h3 class="sec-h">${t}</h3><div class="chips">${ks.map(k => `<button class="pill ${ad && ad.opt === k ? "on" : ""}" data-act="adapt" data-k="${k}" data-date="${esc(date)}">${ADAPT[k].l}</button>`).join("")}</div></section>`;
-  return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Zmień trening">${SHEET_X}<header><h2>Zmień trening</h2></header>
+  return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Zmień trening">${SHEET_X}<header class="as-head"><h2>Zmień trening</h2></header>
+    <div class="chg-rows"><button class="row" data-act="move" data-date="${esc(date)}"><span class="main"><span class="name">Przenieś na inny dzień</span></span>${CHEV}</button></div>
     ${chips("Mam tylko", ["t10", "t15", "t20"])}${chips("Czuję się", ["lzej", "mocniej", "inny"])}${chips("Boli", ["bark", "plecy", "kolano", "reka"])}
     <p class="note">Ostry, drętwiejący albo wracający ból: przerwij i idź do fizjoterapeuty.</p>
-    <div class="card"><button class="row" data-act="noeq-menu" data-date="${esc(date)}"><span class="main"><span class="name">${on ? "Wróć do sprzętu" : "Bez sprzętu"}</span></span>${CHEV}</button>
+    <div class="chg-rows"><button class="row" data-act="noeq-menu" data-date="${esc(date)}"><span class="main"><span class="name">${on ? "Wróć do sprzętu" : "Bez sprzętu"}</span></span>${CHEV}</button>
       ${ad ? `<button class="row" data-act="adapt-reset" data-date="${esc(date)}"><span class="main"><span class="name">Wróć do planu</span></span>${CHEV}</button>` : ""}</div></div>`;
 }
 const adaptBar = date => S.adapting === date ? `<section class="verdict"><div class="wait"><i></i><p class="t" style="margin:0">Trener zmienia trening…</p></div></section>` : S.adaptErr ? `<p class="banner">${esc(S.adaptErr)}</p>` : "";
 
 // The workout screen is copied onto the whiteboard and he trains without the phone, so the only thing left to do is to finish it.
-const nowBtns = (date, kind) => `<button class="btn" data-act="note-now" data-kind="${kind}">Zrobione</button><button class="btn outline" data-act="move" data-date="${esc(date)}">Przenieś</button>`;
+const nowBtns = (date, kind) => `<button class="btn" data-act="note-now" data-kind="${kind}">Zrobione</button>`;

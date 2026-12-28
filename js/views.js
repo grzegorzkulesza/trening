@@ -101,7 +101,7 @@ function startable(){ const b = blockDay(today()); if (!b || blockOff(today())) 
 // A workout planned ahead: do it today (it trades places with today's, if there is one) or put it on another day.
 const aheadBtns = date => { if (date <= today() || !blockDayRaw(date) || blockOff(date)) return "";
   const busy = [sessOf(today()), sessOf(today() + "-cond")].some(isDone);
-  return (busy ? "" : `<button class="btn" data-act="move-to" data-from="${esc(date)}" data-to="${today()}">Zrób dziś</button>`) + `<button class="btn outline" data-act="move" data-date="${esc(date)}">Przenieś</button>`; };
+  return (busy ? "" : `<button class="btn" data-act="move-to" data-from="${esc(date)}" data-to="${today()}">Zrób dziś</button>`); };
 function renderHome(){
   if (S.cheerCard) setTimeout(() => { S.cheerCard = null; }, 0);
   const d = new Date(), r = latestReview(), sel = selDate();

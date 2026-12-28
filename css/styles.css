@@ -1063,3 +1063,11 @@ html.skin2.dark .sheet,.fin-news{--cut:var(--surface)}
 .day-card .day-title{flex:1;min-width:0}
 .day-card .day-top .chev{margin:0;flex:none}
 .day-card .db-row:not(.db-one){grid-template-columns:60px minmax(0,auto) 1fr}
+
+/* Change sheet: rows run edge to edge with the text, hairlines between them. */
+.sheet .chg-rows{display:flex;flex-direction:column;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.sheet .chg-rows .row{width:100%;min-height:60px;padding:0;margin:0;border:0;background:none}
+.sheet .chg-rows .row+.row{border-top:1px solid var(--line)}
+.stick.two .btn:only-child{grid-column:1/-1}
+.sheet.move-sheet .card{padding:0;margin:0;background:none;border-top:1px solid var(--line)}
+.sheet.move-sheet .move-row{padding-left:0!important;padding-right:0!important}
