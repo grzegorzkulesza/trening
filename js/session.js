@@ -13,7 +13,7 @@ const partDone = (s, pi) => { const c = partCount(s.block.parts[pi].fmt); return
 const partMod = (s, pi) => { const c = s.block && s.block.parts[pi] ? partCount(s.block.parts[pi].fmt) : null; return !!c && partDone(s, pi) !== c.n; };
 const partsMod = s => s.block ? s.block.parts.some((p, pi) => partMod(s, pi)) : false;
 const cntField = (s, pi, c) => `<label class="pf pf-c"><input data-pfp="${pi}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${c.label}" value="${partDone(s, pi)}"></label>`;
-const pfRow = (key, chg, name, plan, fields, cls = "", swap = "") => `<div class="row pf-row${chg ? " chg" : ""}${cls}" data-pfrow="${key}"><span class="main">${swap ? `<button class="name pf-name" data-act="pf-swap" data-key="${swap}" aria-label="${esc(name)}, zamień ćwiczenie">${esc(name)}<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11l-3-3M16 13H5l3 3"/></svg></button>` : `<span class="name">${esc(name)}</span>`}<span class="plan">${esc(plan)}</span></span>${fields}</div>`;
+const pfRow = (key, chg, name, plan, fields, cls = "") => `<div class="row pf-row${chg ? " chg" : ""}${cls}" data-pfrow="${key}"><span class="main"><span class="name">${esc(name)}</span><span class="plan">${esc(plan)}</span></span>${fields}</div>`;
 // Everything the review is based on; when any of it changes on save, the session is reviewed again.
 const reviewKey = s => JSON.stringify([s.note || "", s.dur || 0, s.score || {}, s.eff ?? null, modsKey(s)]);
 const modsKey = s => JSON.stringify([s.rx, s.pfmt || {}, (s.items || []).map(i => [i.ex, i.load, i.reps, i.sets, i.setReps])]);
@@ -30,23 +30,30 @@ function perfRow(it){
   const s = current(); if (s && s.items && s.items.includes(it)) ensureSets(s, it);
   const ex = exOf(it.ex);
   if (isMaxItem(s, it)) return pfRow(it.key, false, ex.name, "", `<span class="pf-in"><label class="pf"><input data-sc="x-${esc(it.key)}" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="0" value="${(s.score || {})["x-" + it.key] ?? ""}" aria-label="${esc(ex.name)}, ile powtórzeń"></label><i class="pf-u">reps</i></span>`);
-  if (it.sets && it.scheme) return pfRow(it.key, itemMod(it), ex.name, planDose(it), setsHtml(it), " pf-col", it.key);
+  if (it.sets && it.scheme) return pfRow(it.key, itemMod(it), ex.name, planDose(it), setsHtml(it), " pf-col");
   const ls = loadsOf(ex), unit = ex.timed ? "s" : ex.dist || ex.m ? "m" : ex.minutes ? "min" : ex.cal ? "cal" : "", c = ownCount(s, it), X = `<i class="pf-u">×</i>`;
   const ld = ex.bb ? `<label class="pf"><input data-pf="load" data-key="${it.key}" inputmode="decimal" autocomplete="off" aria-label="Ciężar w kg" value="${LOADS[it.load] && LOADS[it.load].bb != null ? plKg(LOADS[it.load].bb) : ""}"></label><i class="pf-u">kg</i>`
     : ls.length > 1 ? `<select class="pf" data-pf="load" data-key="${it.key}" aria-label="Ciężar">${ls.map(l => `<option value="${l}" ${l === it.load ? "selected" : ""}>${esc(LOADS[l].label)}</option>`).join("")}</select>` : "";
   const v = ex.side ? it.reps : shownReps(ex, it.reps), rp = ex.test || ex.deathby ? "" : `${ex.side ? `<i class="pf-u">2 ×</i>` : ""}<label class="pf${String(v).length > 3 ? " pf-w" : ""}"><input data-pf="reps" data-key="${it.key}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${ex.side ? "Powtórzenia na stronę" : "Powtórzenia"}" value="${v}"></label>${unit ? `<i class="pf-u">${unit}</i>` : ld ? "" : `<i class="pf-u">reps</i>`}`;
   const plan = (it.planEx === it.ex ? "" : exOf(it.planEx).name + " ") + (c ? c.n + " × " : "") + [boardDose(it.planEx, it.planLoad, it.planReps)].map(b => [b.r.replace(/ ×$/, ""), b.rest].filter(Boolean).join(" × "))[0];
-  return pfRow(it.key, pfChanged(s, it), ex.name, plan, `<span class="pf-in">${c ? cntField(s, it.part || 0, c) + X : ""}${rp}${rp && ld ? X : ""}${ld}</span>`, "", it.key);
+  return pfRow(it.key, pfChanged(s, it), ex.name, plan, `<span class="pf-in">${c ? cntField(s, it.part || 0, c) + X : ""}${rp}${rp && ld ? X : ""}${ld}</span>`);
+}
+// Swapping is rare, so it is one labelled button under the list; with more than one movement it first asks which.
+const swappable = s => (s.items || []).filter(it => !isMaxItem(s, it));
+const swapBtn = s => { const a = swappable(s); return a.length ? `<button class="btn outline pf-swap" data-act="pf-swap"${a.length === 1 ? ` data-key="${esc(a[0].key)}"` : ""}>Zamień ćwiczenie</button>` : ""; };
+function whichSheetHtml(s){
+  return `<div class="sheet move-sheet" role="dialog" aria-modal="true" aria-label="Zamień ćwiczenie">${SHEET_X}<header class="as-head"><h2>Co zamieniasz?</h2></header>
+    <div class="card">${swappable(s).map(it => `<button class="row move-row" data-act="pf-swap" data-key="${esc(it.key)}"><span class="move-d"><b>${esc(exOf(it.ex).name)}</b></span><span class="move-what">${esc(itemDose(it))}</span>${CHEV}</button>`).join("")}</div></div>`;
 }
 // The result screen shows the workout once: every number is the planned one until he types over it. Rx or Modified follows from that.
 function perfList(s){
   if (s.kind === "mobility") return "";
   const its = s.items || [], list = h => `<div class="lines pf-list">${h}</div>`;
-  if (!s.block) return `<section class="sec">${list(its.map(perfRow).join(""))}</section>`;
+  if (!s.block) return `<section class="sec">${list(its.map(perfRow).join(""))}${swapBtn(s)}</section>`;
   const many = s.block.parts.length > 1;
   return `<section class="sec">${s.block.parts.map((p, pi) => { const mine = its.filter(it => (it.part || 0) === pi), c = partCount(p.fmt), k = fmtKind(p.fmt).k, own = mine.length === 1 && ownCount(s, mine[0]);
     const head = many && k !== "max" && k !== "load" && !(c && !own) ? `<h3 class="pf-h">${esc(shortFmt(p.fmt, mine))}</h3>` : "";
-    return head + list((c && !own ? pfRow("p" + pi, partMod(s, pi), c.emom ? "EMOM" : c.label, String(c.n), `<span class="pf-in">${cntField(s, pi, c)}${c.emom ? `<i class="pf-u">min</i>` : ""}</span>`) : "") + mine.map(perfRow).join("")); }).join("")}</section>`;
+    return head + list((c && !own ? pfRow("p" + pi, partMod(s, pi), c.emom ? "EMOM" : c.label, String(c.n), `<span class="pf-in">${cntField(s, pi, c)}${c.emom ? `<i class="pf-u">min</i>` : ""}</span>`) : "") + mine.map(perfRow).join("")); }).join("")}${swapBtn(s)}</section>`;
 }
 // Rx = everything as planned. An older session marked Modified only in words stays so until something in it is edited.
 const syncRx = s => { s.rx = !((s.items || []).some(itemMod) || partsMod(s)); };

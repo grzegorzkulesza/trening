@@ -69,6 +69,7 @@ const chg = it.ex !== it.planEx || it.load !== it.planLoad || it.reps !== it.pla
       <div class="card">${opts.map(optRow).join("") || `<div class="row"><span class="main"><span class="sub">Brak zamienników dla włączonego sprzętu.</span></span></div>`}</div></div>`;
   }
   if (sh.type === "how") return howSheetHtml(sh.ex, sh.dose);
+  if (sh.type === "which") return whichSheetHtml(current());
   if (sh.type === "move") return moveSheetHtml(sh.date);
   if (sh.type === "scale") return scaleSheetHtml();
   if (sh.type === "day-menu") return changeSheetHtml(sh.date);
@@ -383,7 +384,7 @@ document.addEventListener("click", e => {
     case "world-retry": delete World.fail[b.dataset.ex]; render(); break;
     case "ex-hist": World.fail = {}; S.exView = b.dataset.ex; S.exFrom = S.view; S.sheet = null; renderSheet(); go("ex"); break;
     case "sc-mode": { const sc = s.score || (s.score = {}); sc.mode = b.dataset.v; commitSession(s, true); render(); setTimeout(() => tapPop("sc-mode", b.dataset.v), 0); break; }
-    case "pf-swap": S.sheet = {type:"swap", key:b.dataset.key, perf:true}; renderSheet(); break;
+    case "pf-swap": S.sheet = b.dataset.key ? {type:"swap", key:b.dataset.key, perf:true} : {type:"which"}; renderSheet(); break;
     case "pick": {
       const it = editIt(); if (!it) return;
       const id = b.dataset.ex, ex = exOf(id), sl = slotOfItem(it), conv = convertM(it.ex, id, it.reps);
