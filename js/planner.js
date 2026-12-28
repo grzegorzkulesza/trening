@@ -98,7 +98,7 @@ const Planner = {
   prompt(mon, comment, previous){
     const dates = planDates(mon);
     return PAT_RULES +
-      "\nPUNKTY W APLIKACJI (100 = lepszy niż 90% trenujących w jego wieku i wadze, przeciętny ma ok. 75; ogólny wynik to średnia obszarów):\n" + this.levels() +
+      "\nPUNKTY W APLIKACJI (100 = lepszy niż 90% trenujących w jego wieku i wadze, mediana trenujących ma ok. 75; ogólny wynik to średnia obszarów):\n" + this.levels() +
       "\n\nTRENINGI Z OSTATNICH 16 TYGODNI:\n" + this.history() +
       (histRecords().length ? "\n\nREKORDY SPRZED PRZERWY (BTWB, 2015–2026; tylko tło: co już umie i do czego wraca, nigdy podstawa obecnych ciężarów):\n" + histRecords().map(x => x.n + " " + x.kg + " kg × " + x.reps + ", " + x.date).join("\n") : "") +
       (lastWeight() ? "\n\nWAGA: " + lastWeight().kg + " kg (" + lastWeight().d + ")" : "") + bodyNote() +

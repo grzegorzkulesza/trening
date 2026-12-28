@@ -108,7 +108,7 @@ function scaleSheetHtml(){
   const mark = (v, t) => `<line x1="52" y1="${f(Y(v))}" x2="342" y2="${f(Y(v))}" style="stroke:var(--muted)" stroke-dasharray="4 4"/><text x="342" y="${f(Y(v) - 6)}" text-anchor="end">${t}</text>`;
   return `<div class="sheet scale-sheet" role="dialog" aria-modal="true" aria-label="${cur.name}, ${ov}">${SHEET_X}
     <header class="as-head"><h2>${cur.name} ${ov}</h2></header>
-    <svg class="lad" viewBox="0 0 342 408" role="img" aria-label="${AREAS.map(c => { const r = H[c.id][H[c.id].length - 1]; return c.name + " " + (r ? r.level : "brak"); }).join(", ")}. Przeciętny trenujący: 75, najlepsze 10%: 100">${zoo}${mark(75, "przeciętny")}${mark(100, "najlepsze 10%")}${bars}</svg>${srcLink()}</div>`;
+    <svg class="lad" viewBox="0 0 342 408" role="img" aria-label="${AREAS.map(c => { const r = H[c.id][H[c.id].length - 1]; return c.name + " " + (r ? r.level : "brak"); }).join(", ")}. Lepszy niż 50% trenujących: 75, lepszy niż 90%: 100">${zoo}${mark(75, "50% trenujących")}${mark(100, "90% trenujących")}${bars}</svg>${srcLink()}</div>`;
 }
 // Which modalities a workout had: Weightlifting, Gymnastics, Monostructural.
 const MODS = [["W", "Weightlifting"], ["G", "Gymnastics"], ["M", "Monostructural"]];
