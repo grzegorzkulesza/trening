@@ -1048,3 +1048,12 @@ html.skin2 .btn.outline.pf-swap,html.skin2.dark .btn.outline.pf-swap{width:100%;
 html.skin2 .wk-c .dot.plan,html.skin2 .wk-c.on .dot.plan{background:var(--muted)}
 html.skin2 .wk-c .dot.done,html.skin2 .wk-c.on .dot.done{background:var(--ink)}
 html.skin2 .wk-c.today:not(.on) .n,html.skin2.dark .wk-c.today:not(.on) .n{box-shadow:none}
+
+/* Colour has one job each. Orange: act here, chosen, today, and where he stands. Animals: black and white. Gymnastics is pink so that orange stays free. */
+html{--cut:var(--bg)}
+html.skin2{--acc:#C8642F;--acc-t:#AB4C1C;--on-acc:#FFFFFF;--mG:#C2418E}
+html.skin2.dark{--acc:#C8642F;--acc-t:#EC8650;--on-acc:#FFFFFF;--mG:#E98AC2}
+html.skin2.dark .sheet,.fin-news{--cut:var(--surface)}
+.lu-face{box-shadow:none}
+.badge,.lad g{color:var(--ink)}
+.pr .a-bar i{background:var(--acc)}

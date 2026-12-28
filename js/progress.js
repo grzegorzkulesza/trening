@@ -1,54 +1,28 @@
 "use strict";
 /* ---------- groups: animals for level ranges, like the old BTWB badges ----------
    Thresholds in points: Bison is the median man who trains, Eagle the top 10%. */
+// Bold shapes in the text colour, told apart by their outline; the details are cut out in the colour of the ground (--cut).
 const ANIMAL = {
-  hedgehog: c => {
-    const pts = []; const cx = 29, cy = 45;
-    for (let i = 0; i <= 18; i++){ const a = Math.PI + i * Math.PI / 18 * 1.0, r = i % 2 ? 24 : 18; pts.push((cx + r * Math.cos(a)).toFixed(1) + "," + (cy + r * Math.sin(a)).toFixed(1)); }
-    return `<polygon points="${pts.join(" ")}" fill="#fff"/><path d="M40 45 L41 33 Q47 34 54 42 Q55 45 52 46 Z" fill="#fff"/><circle cx="54.5" cy="43.2" r="2.2" fill="${c}"/><rect x="12" y="45" width="42" height="2.4" rx="1.2" fill="#fff"/><circle cx="46" cy="38.5" r="1.7" fill="${c}"/>`;
-  },
-  hare: c => `<ellipse cx="25" cy="21" rx="4.6" ry="13" transform="rotate(-14 25 21)" fill="#fff"/><ellipse cx="39" cy="21" rx="4.6" ry="13" transform="rotate(14 39 21)" fill="#fff"/>
-    <ellipse cx="25" cy="21" rx="1.8" ry="8.5" transform="rotate(-14 25 21)" fill="${c}" opacity=".35"/><ellipse cx="39" cy="21" rx="1.8" ry="8.5" transform="rotate(14 39 21)" fill="${c}" opacity=".35"/>
-    <ellipse cx="32" cy="40" rx="13" ry="12" fill="#fff"/><circle cx="27" cy="38" r="1.8" fill="${c}"/><circle cx="37" cy="38" r="1.8" fill="${c}"/><path d="M30 43 h4 l-2 2.4 z" fill="${c}"/>`,
-  fox: c => `<polygon points="13,13 27,25 32,27 37,25 51,13 52,31 32,53 12,31" fill="#fff"/><polygon points="17,19 24,26 18,28" fill="${c}" opacity=".35"/><polygon points="47,19 40,26 46,28" fill="${c}" opacity=".35"/>
-    <polygon points="22,36 28,35 27,38" fill="${c}"/><polygon points="42,36 36,35 37,38" fill="${c}"/><circle cx="32" cy="49" r="2.2" fill="${c}"/>`,
-  wolf: c => `<polygon points="17,8 27,23 37,23 47,8 49,26 54,35 42,42 38,54 26,54 22,42 10,35 15,26" fill="#fff"/><polygon points="19,14 24,22 19,24" fill="${c}" opacity=".35"/><polygon points="45,14 40,22 45,24" fill="${c}" opacity=".35"/>
-    <polygon points="22,32 29,33 27,35.5" fill="${c}"/><polygon points="42,32 35,33 37,35.5" fill="${c}"/><polygon points="29,50 35,50 32,53" fill="${c}"/><path d="M32 26 V40" stroke="${c}" stroke-width="1.6" opacity=".35"/>`,
-  lynx: c => `<path d="M17 9 L17 7 M47 9 L47 7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><polygon points="17,9 26,22 13,25" fill="#fff"/><polygon points="47,9 38,22 51,25" fill="#fff"/>
-    <path d="M14 24 Q32 16 50 24 L52 38 L56 42 L50 44 L52 48 L42 50 L32 55 L22 50 L12 48 L14 44 L8 42 L12 38 Z" fill="#fff"/>
-    <path d="M23 34 Q26 31.5 29 34 Q26 36 23 34Z M35 34 Q38 31.5 41 34 Q38 36 35 34Z" fill="${c}"/><path d="M30 42 h4 l-2 2.4 z" fill="${c}"/><path d="M32 44.5 v2.5" stroke="${c}" stroke-width="1.3"/>`,
-  bison: c => `<path d="M17 27 Q8 24 10 13 Q14 21 21 21" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><path d="M47 27 Q56 24 54 13 Q50 21 43 21" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/>
-    <path d="M18 22 Q20 14 26 16 Q29 11 32 14 Q35 11 38 16 Q44 14 46 22 L48 32 L44 44 L39 49 L25 49 L20 44 L16 32 Z" fill="#fff"/><path d="M25 48 L32 59 L39 48 Z" fill="#fff"/>
-    <circle cx="25" cy="32" r="1.9" fill="${c}"/><circle cx="39" cy="32" r="1.9" fill="${c}"/><ellipse cx="29" cy="44" rx="1.6" ry="1.2" fill="${c}"/><ellipse cx="35" cy="44" rx="1.6" ry="1.2" fill="${c}"/>`,
-  bear: c => `<circle cx="19" cy="21" r="7" fill="#fff"/><circle cx="45" cy="21" r="7" fill="#fff"/><circle cx="19" cy="21" r="3.2" fill="${c}" opacity=".35"/><circle cx="45" cy="21" r="3.2" fill="${c}" opacity=".35"/>
-    <ellipse cx="32" cy="36" rx="17" ry="16" fill="#fff"/><ellipse cx="32" cy="43" rx="7.5" ry="5.6" fill="${c}" opacity=".2"/><circle cx="25.5" cy="33" r="1.9" fill="${c}"/><circle cx="38.5" cy="33" r="1.9" fill="${c}"/><ellipse cx="32" cy="40.6" rx="2.8" ry="2" fill="${c}"/>`,
-  eagle: c => `<polygon points="22,17 32,12 42,17 47,27 46,38 42,44 39,48 36,45 32,50 28,45 25,48 22,44 18,38 17,27" fill="#fff"/><path d="M28 18.5 L32 21.5 L36 18.5" fill="none" stroke="${c}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".35"/>
-    <polygon points="20.5,27 28,28 26,31" fill="${c}"/><polygon points="43.5,27 36,28 38,31" fill="${c}"/><polygon points="28,31.5 36,31.5 35.5,37 33.5,43 32,45 30.5,43 28.5,37" fill="${c}"/>`
+  hedgehog: `<path d="M2 50 L7 44 L1 38 L9 35 L5 26 L14 27 L14 17 L22 21 L26 11 L32 19 L40 13 L42 23 L50 23 L48 31 Q58 38 62 46 Q62 52 56 52 L4 52 Z" fill="currentColor"/><path d="M47 31 Q38 38 40 52" fill="none" style="stroke:var(--cut)" stroke-width="2"/><circle cx="50" cy="41" r="2.5" style="fill:var(--cut)"/><circle cx="60" cy="46.5" r="2.6" style="fill:var(--cut)"/>`,
+  hare: `<ellipse cx="22" cy="18" rx="7" ry="17" transform="rotate(-10 22 18)" fill="currentColor"/><ellipse cx="42" cy="18" rx="7" ry="17" transform="rotate(10 42 18)" fill="currentColor"/><ellipse cx="22" cy="18" rx="2.4" ry="11" transform="rotate(-10 22 18)" style="fill:var(--cut)"/><ellipse cx="42" cy="18" rx="2.4" ry="11" transform="rotate(10 42 18)" style="fill:var(--cut)"/><ellipse cx="32" cy="45" rx="18" ry="17" fill="currentColor"/><circle cx="24.5" cy="42" r="2.6" style="fill:var(--cut)"/><circle cx="39.5" cy="42" r="2.6" style="fill:var(--cut)"/><path d="M28.5 49 h7 l-3.5 4 z" style="fill:var(--cut)"/>`,
+  fox: `<polygon points="7,7 25,22 39,22 57,7 57,32 32,60 7,32" fill="currentColor"/><polygon points="13,16 21,23 13,29" style="fill:var(--cut)"/><polygon points="51,16 43,23 51,29" style="fill:var(--cut)"/><polygon points="19,34 28,36 26,40" style="fill:var(--cut)"/><polygon points="45,34 36,36 38,40" style="fill:var(--cut)"/><circle cx="32" cy="54" r="3.4" style="fill:var(--cut)"/>`,
+  lynx: `<path d="M15 3 L18 12 L29 20 Q32 19 35 20 L46 12 L49 3 L52 26 L53 36 L61 43 L53 44 L56 51 L47 50 L45 57 L38 53 L32 59 L26 53 L19 57 L17 50 L8 51 L11 44 L3 43 L11 36 L12 26 Z" fill="currentColor"/><path d="M19 33 Q24 29 28 35 Q23 37 19 33Z M45 33 Q40 29 36 35 Q41 37 45 33Z" style="fill:var(--cut)"/><path d="M29 43 h6 l-3 3.4 z" style="fill:var(--cut)"/><path d="M32 46 v4 M27 25 v-3 M32 26 v-4 M37 25 v-3" style="stroke:var(--cut)" stroke-width="1.8" stroke-linecap="round"/>`,
+  wolf: `<polygon points="14,3 26,18 38,18 50,3 52,22 62,35 53,36 56,44 45,43 40,61 24,61 19,43 8,44 11,36 2,35 12,22" fill="currentColor"/><polygon points="17,14 22,20 17,23" style="fill:var(--cut)"/><polygon points="47,14 42,20 47,23" style="fill:var(--cut)"/><polygon points="18,30 28,32 25,36" style="fill:var(--cut)"/><polygon points="46,30 36,32 39,36" style="fill:var(--cut)"/><polygon points="27,54 37,54 32,60" style="fill:var(--cut)"/><path d="M32 24 V40" style="stroke:var(--cut)" stroke-width="2"/>`,
+  bison: `<path d="M13 28 Q-1 24 5 5 Q9 17 20 18 Z" fill="currentColor"/><path d="M51 28 Q65 24 59 5 Q55 17 44 18 Z" fill="currentColor"/><path d="M14 22 Q15 11 23 13 Q27 6 32 10 Q37 6 41 13 Q49 11 50 22 L52 32 L45 45 L40 50 L32 63 L24 50 L19 45 L12 32 Z" fill="currentColor"/><circle cx="22" cy="31" r="2.8" style="fill:var(--cut)"/><circle cx="42" cy="31" r="2.8" style="fill:var(--cut)"/><ellipse cx="27.5" cy="45" rx="2.4" ry="1.9" style="fill:var(--cut)"/><ellipse cx="36.5" cy="45" rx="2.4" ry="1.9" style="fill:var(--cut)"/>`,
+  bear: `<circle cx="14" cy="17" r="10" fill="currentColor"/><circle cx="50" cy="17" r="10" fill="currentColor"/><circle cx="14" cy="17" r="4.4" style="fill:var(--cut)"/><circle cx="50" cy="17" r="4.4" style="fill:var(--cut)"/><ellipse cx="32" cy="35" rx="25" ry="23" fill="currentColor"/><circle cx="22" cy="30" r="2.8" style="fill:var(--cut)"/><circle cx="42" cy="30" r="2.8" style="fill:var(--cut)"/><path d="M32 47 v4 M26 53 q6 -3 12 0" fill="none" style="stroke:var(--cut)" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="32" cy="43" rx="5.4" ry="3.8" style="fill:var(--cut)"/>`,
+  eagle: `<path d="M7 58 Q6 30 22 17 Q35 7 47 17 L56 21 Q63 27 59 40 Q56 33 47 33 Q41 34 41 41 L49 58 L41 53 L36 60 L30 53 L24 60 L18 53 Z" fill="currentColor"/><path d="M34 21 L46 23 L41 27 Q36 27 34 21 Z" style="fill:var(--cut)"/><path d="M48 19 Q46 26 48 33" fill="none" style="stroke:var(--cut)" stroke-width="2"/>`
 };
 const GROUPS = [
-  {id:"hedgehog", name:"Hedgehog", min:0, color:"#8C8279"}, {id:"hare", name:"Hare", min:15, color:"#B49870"},
-  {id:"fox", name:"Fox", min:30, color:"#C8642F"}, {id:"lynx", name:"Lynx", min:45, color:"#A7782F"},
-  {id:"wolf", name:"Wolf", min:60, color:"#5F6B78"}, {id:"bison", name:"Bison", min:75, color:"#6A4A33"},
-  {id:"bear", name:"Bear", min:90, color:"#3D302B"}, {id:"eagle", name:"Eagle", min:100, color:"#1F3A5F"}
+  {id:"hedgehog", name:"Hedgehog", min:0}, {id:"hare", name:"Hare", min:15}, {id:"fox", name:"Fox", min:30}, {id:"lynx", name:"Lynx", min:45},
+  {id:"wolf", name:"Wolf", min:60}, {id:"bison", name:"Bison", min:75}, {id:"bear", name:"Bear", min:90}, {id:"eagle", name:"Eagle", min:100}
 ];
-// The animal's colour runs the app: fill and text on dark, fill and text on light, ink on the fill.
-const ACC = {hedgehog:["#8C8279","#ACA298","#8C8279","#6B625A","#111111"], hare:["#B49870","#CBB088","#B49870","#7A613D","#111111"], fox:["#C8642F","#EC8650","#C8642F","#AB4C1C","#FFFFFF"], lynx:["#A7782F","#D6A04B","#9A6D27","#835C1D","#FFFFFF"],
-  wolf:["#66758A","#9FB0C4","#5F6B78","#4E5965","#FFFFFF"], bison:["#8A6143","#C79A77","#6A4A33","#6A4A33","#FFFFFF"], bear:["#7D6257","#BCA296","#3D302B","#3D302B","#FFFFFF"], eagle:["#3B6AA8","#86AEE0","#1F3A5F","#1F3A5F","#FFFFFF"]};
-function applyAccent(){
-  let g = null; try { const O = overallSeries(levelHistory()); g = O.length ? groupOf(O[O.length - 1].level) : GROUPS[0]; } catch(e){ g = GROUPS[0]; }
-  const a = ACC[g.id], dark = document.documentElement.classList.contains("dark"), st = document.documentElement.style;
-  st.setProperty("--acc", a[dark ? 0 : 2]); st.setProperty("--acc-t", a[dark ? 1 : 3]); st.setProperty("--on-acc", a[4]);
-  return g;
-}
 const TAB_VIEWS = ["home", "coverage", "progress"];
-const tabsHtml = g => { const t = (v, l, ic) => `<button class="${S.view === v ? "on" : ""}" data-act="go" data-v="${v}" ${S.view === v ? 'aria-current="page"' : ""}>${ic}${l}</button>`;
+const tabsHtml = () => { const t = (v, l, ic) => `<button class="${S.view === v ? "on" : ""}" data-act="go" data-v="${v}" ${S.view === v ? 'aria-current="page"' : ""}>${ic}${l}</button>`;
   const ic = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   return `<nav class="tabs" aria-label="Główne">${t("home", "Trening", ic('<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>'))}${t("coverage", "Historia", ic('<path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/>'))}${t("progress", "Progres", ic('<path d="M4 17l6-6 4 4 6-8M15 7h5v5"/>'))}</nav>`; };
 const groupOf = lv => GROUPS.filter(g => (lv || 0) >= g.min).pop();
 const nextGroup = g => GROUPS[GROUPS.indexOf(g) + 1] || null;
-// Light skin: round badges; skin 2: square ones, same animals.
-const badge = (g, size, dim) => { const sq = skinOf() === "2";
-  return `<svg class="badge" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true" style="width:${size}px;height:${size}px;${sq ? "" : "clip-path:circle(50%);"}flex:none${dim ? ";opacity:.35" : ""}">${sq ? `<rect width="64" height="64" fill="${g.color}"/>` : `<circle cx="32" cy="32" r="32" fill="${g.color}"/>`}${ANIMAL[g.id](g.color)}</svg>`; };
+const badge = (g, size) => `<svg class="badge" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true" style="width:${size}px;height:${size}px;flex:none">${ANIMAL[g.id]}</svg>`;
 /* ---------- progress: points per exercise ----------
    100 points = stronger than 90% of the men of 40–49 in his weight class who log their training; the median man has about 75. Points grow in step with the weight, so every added kilo shows.
    Top-10% results (1RM, kg) for the 83–93 kg class: FitnessVolt Strength Standards API, self-reported gym population, June 2026; another weight class is asked for live (world.js).
@@ -116,21 +90,21 @@ function renderProgress(){
   const lifts = [...new Set(all.map(r => r.ex))].map(ex => ({ex, b:bestAt(all.filter(r => r.ex === ex), today())})).filter(x => x.b.v > 0).sort((a, b) => b.b.v - a.b.v);
   const name = ex => ex === "row-2k" ? "Row 2000 m" : exLabel(ex), view = ex => ex === "row-2k" ? "t:Row 2000 m" : ex;
   const row = ({ex, b}) => { const lv = toLv(b.v), q = groupOf(lv);
-    return `<button class="pr" data-act="ex-hist" data-ex="${view(ex)}" aria-label="${esc(name(ex))}, ${lv} ${plural(lv, "punkt", "punkty", "punktów")}, ${esc(b.res)}"><span class="pr-t"><b>${esc(name(ex))}</b><small>${esc(b.res)}</small></span><b class="pr-n">${lv}</b><span class="a-bar"><i style="width:${wayTo(lv).toFixed(0)}%;background:${q.color}"></i></span></button>`; };
+    return `<button class="pr" data-act="ex-hist" data-ex="${view(ex)}" aria-label="${esc(name(ex))}, ${lv} ${plural(lv, "punkt", "punkty", "punktów")}, ${esc(b.res)}"><span class="pr-t"><b>${esc(name(ex))}</b><small>${esc(b.res)}</small></span><b class="pr-n">${lv}</b><span class="a-bar"><i style="width:${wayTo(lv).toFixed(0)}%"></i></span></button>`; };
   const packs = GROUPS.slice().reverse().map(q => ({q, xs:lifts.filter(x => groupOf(toLv(x.b.v)) === q)})).filter(p => p.xs.length);
   // No points: nothing honest to compare with, or no first result yet.
   const days = comingDays(), next = ex => days.find(d => blockItems(d).some(it => exKey(it.ex) === ex)), last = ex => trainedSessions().sort((a, b) => a.date.localeCompare(b.date)).flatMap(x => { const t = maxItems(x); return (x.items || []).filter(i => exKey(i.ex) === ex && (i.reps || t.includes(i))); }).sort((a, b) => b.reps - a.reps)[0];
   const rest = ["pullup", "pushup"].filter(ex => !lifts.some(x => x.ex === ex)).map(ex => { const l = last(ex), n = next(ex); return l || n ? `<button class="pr" data-act="ex-hist" data-ex="${ex}"><span class="pr-t"><b>${exLabel(ex)}</b><small>${n && !l ? whenText(n) : ""}</small></span><b class="pr-n off">${l ? perfText({...l, ex}) : ""}</b></button>` : ""; }).join("");
   return `<section class="screen tabbed"><header class="head home-head">${g ? `<button class="title-btn" data-act="scale" aria-label="${g.name}, ${ov} ${plural(ov, "punkt", "punkty", "punktów")}. Pokaż, z czego się składa">${badge(g, 56)}<h1 class="title">${g.name}</h1><b class="pr-ov">${ov}</b></button>` : `<h1 class="title">Progres</h1>`}<button class="icon-btn" data-act="go" data-v="settings" aria-label="Ustawienia">${GEAR}</button></header>
-    ${lifts.length ? `<div class="packs">${packs.map(p => `<section class="pk-g">${packs.length > 1 ? `<h2>${badge(p.q, 28)}${p.q.name}</h2>` : ""}${p.xs.map(row).join("")}</section>`).join("")}${rest ? `<section class="pk-g off">${rest}</section>` : ""}</div>${srcLink()}` : `<p class="note">Punkty pojawią się po pierwszym treningu ze sztangą albo teście Row 2000 m.</p>`}</section>`;
+    ${lifts.length ? `<div class="packs">${packs.map(p => `<section class="pk-g">${packs.length > 1 ? `<h2>${badge(p.q, 34)}${p.q.name}</h2>` : ""}${p.xs.map(row).join("")}</section>`).join("")}${rest ? `<section class="pk-g off">${rest}</section>` : ""}</div>${srcLink()}` : `<p class="note">Punkty pojawią się po pierwszym treningu ze sztangą albo teście Row 2000 m.</p>`}</section>`;
 }
 // The total in one picture: animals are heights, the five areas are bars growing up to them.
 function scaleSheetHtml(){
   const H = levelHistory(), O = overallSeries(H), ov = O.length ? O[O.length - 1].level : 0, cur = groupOf(ov), top = 112, Y = v => 380 - Math.min(top, v) / top * 372, f = n => n.toFixed(1);
   const end = g => (nextGroup(g) || {min:top}).min, w = 40, X = i => 64 + i * 57;
-  const zoo = GROUPS.map(g => { const on = g === cur, y = (Y(g.min) + Y(end(g))) / 2; return `${on ? `<rect x="0" y="${f(Y(end(g)))}" width="342" height="${f(Y(g.min) - Y(end(g)))}" style="fill:${g.color}" opacity=".22"/>` : ""}<line x1="0" y1="${f(Y(g.min))}" x2="342" y2="${f(Y(g.min))}" style="stroke:var(--line)"/><g transform="translate(8 ${f(y - 15)}) scale(.47)" opacity="${ov < g.min ? .4 : 1}"><rect width="64" height="64" fill="${g.color}"/>${ANIMAL[g.id](g.color)}</g>`; }).join("");
+  const zoo = GROUPS.map(g => { const on = g === cur, y = (Y(g.min) + Y(end(g))) / 2; return `${on ? `<rect x="0" y="${f(Y(end(g)))}" width="342" height="${f(Y(g.min) - Y(end(g)))}" style="fill:var(--ink)" opacity=".07"/>` : ""}<line x1="0" y1="${f(Y(g.min))}" x2="342" y2="${f(Y(g.min))}" style="stroke:var(--line)"/><g transform="translate(8 ${f(y - 16)}) scale(.5)" opacity="${ov < g.min ? .35 : 1}">${ANIMAL[g.id]}</g>`; }).join("");
   const bars = AREAS.map((c, i) => { const r = H[c.id][H[c.id].length - 1], v = r ? r.level : 0, y = Y(v), x = X(i);
-    return `${r ? `<rect class="lad-b" x="${x}" y="${f(y)}" width="${w}" height="${f(380 - y)}" style="fill:${groupOf(v).color}"/>` : ""}<text x="${x + w / 2}" y="${f((r ? y : 380) - 8)}" text-anchor="middle" class="lad-n">${r ? v : "–"}</text><text x="${x + w / 2}" y="400" text-anchor="middle">${c.name}</text>`; }).join("");
+    return `${r ? `<rect class="lad-b" x="${x}" y="${f(y)}" width="${w}" height="${f(380 - y)}" style="fill:var(--acc)"/>` : ""}<text x="${x + w / 2}" y="${f((r ? y : 380) - 8)}" text-anchor="middle" class="lad-n">${r ? v : "–"}</text><text x="${x + w / 2}" y="400" text-anchor="middle">${c.name}</text>`; }).join("");
   const mark = (v, t) => `<line x1="52" y1="${f(Y(v))}" x2="342" y2="${f(Y(v))}" style="stroke:var(--muted)" stroke-dasharray="4 4"/><text x="342" y="${f(Y(v) - 6)}" text-anchor="end">${t}</text>`;
   return `<div class="sheet scale-sheet" role="dialog" aria-modal="true" aria-label="${cur.name}, ${ov}">${SHEET_X}
     <header class="as-head"><h2>${cur.name} ${ov}</h2></header>
@@ -275,7 +249,7 @@ const peakOf = id => { const a = seriesOf(id); return {now:topOf(a.filter(r => d
 function nextText(ex, lv){
   const n = nextGroup(groupOf(lv)); if (!n) return ""; const q = n.min / 100;
   const t = ex === "row-2k" ? fmtTime(Math.floor(TOP["row-2k"] / Math.cbrt(q))) : ex === "pullup" ? perfText({ex, reps:Math.max(1, Math.ceil((n.min - 36.4) / 3.6))}) : ex === "pushup" ? Math.ceil((n.min - 22) / 1.24) + " reps" : plKg(BB_LOADS.map(l => LOADS[l].bb).find(k => ptsKg(ex, k, 5) >= n.min) || Math.ceil(q * topKg(ex) / (1 + 5 / 30))) + " kg × 5";
-  return `<p class="ex-nx">${badge(n, 28)}<span>${n.name}</span><b>${t}</b></p>`;
+  return `<p class="ex-nx">${badge(n, 34)}<span>${n.name}</span><b>${t}</b></p>`;
 }
 const exHead = (ex, v) => { if (v == null) return ""; const lv = toLv(v), g = groupOf(lv); return `<div class="ex-pt">${badge(g, 48)}<b>${lv}</b>${nextText(ex, lv)}</div>`; };
 // Best of each quarter since the first result, in points; peak and today are written on it.
@@ -356,10 +330,10 @@ function levelUpHtml(news, modal){
   const span = Math.max(1, L.g1.min - L.g0.min), start = Math.min(1, Math.max(0, (L.from - L.g0.min) / span));
   const card = g => `<div class="lu-face">${badge(g, 200)}</div>`;
   return `${modal ? `<div class="ev-scrim" data-act="event-close"></div>` : ""}<div class="cheer lu${modal ? " ev" : ""}" role="dialog" aria-modal="true" aria-label="Nowa grupa: ${esc(L.g1.name)}" data-start="${start.toFixed(3)}">
-    <div class="lu-glow" data-k="glow" style="--c:${L.g1.color}"></div>
+    <div class="lu-glow" data-k="glow" style="--c:var(--acc)"></div>
     <div data-k="badge" class="lu-badge"><div class="lu-card" data-k="card">${card(L.g0)}<div class="lu-face lu-back">${badge(L.g1, 200)}</div></div></div>
     <b class="lu-name">${[...L.g1.name.toUpperCase()].map((ch, i) => `<span data-k="l${i}">${esc(ch)}</span>`).join("")}</b>
-    <div class="lu-track"><div class="lu-bar"><span data-k="fill" style="background:${L.g1.color}"></span><span data-k="flash" class="lu-flash"></span></div><div class="lu-ends"><span>${esc(L.g0.name)}</span><span>${esc(L.g1.name)}</span></div></div>
+    <div class="lu-track"><div class="lu-bar"><span data-k="fill" style="background:var(--acc)"></span><span data-k="flash" class="lu-flash"></span></div><div class="lu-ends"><span>${esc(L.g0.name)}</span><span>${esc(L.g1.name)}</span></div></div>
     <canvas data-k="fx" class="lu-fx" aria-hidden="true"></canvas>
     <div class="ch-push" data-k="cta"><button class="btn" data-act="${modal ? "event-close" : "lab-close"}">${modal ? "Super" : "Dalej"}</button></div></div>`;
 }

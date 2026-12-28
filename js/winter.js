@@ -1,11 +1,11 @@
 "use strict";
 /* Winter, until 10 January 2027: sparse snow behind the three main screens. A finger drags the air with it;
-   snow gathers on the main button, on the animal and on the tab bar, and falls off when touched.
+   snow gathers on the main button and on the tab bar, and falls off when touched.
    After WINTER_END nothing here runs. Off with "Ogranicz ruch" on the phone. */
 const WINTER_END = "2027-01-10";
 const Winter = (() => {
   const on = () => today() < WINTER_END && today() >= "2026-12-01" && !calm() && S.loaded && TAB_VIEWS.includes(S.view) && document.visibilityState === "visible";
-  const LEDGES = [".home-go .btn", ".title-btn > :first-child", ".tabs"], CELL = 4, MAX = 7;
+  const LEDGES = [".home-go .btn", ".tabs"], CELL = 4, MAX = 7;
   let back, front, W = 0, H = 0, raf = 0, t0 = 0, wind = 0, flakes = [], bits = [], finger = null;
   const heaps = {};   // selector → heights along its top edge; kept while he moves between screens
   const rnd = (a, b) => a + Math.random() * (b - a);

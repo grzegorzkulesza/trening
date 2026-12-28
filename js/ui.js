@@ -118,8 +118,8 @@ function render(){
   const v = S.view;
   const html = !S.loaded || v === "home" ? renderHome() : v === "note" ? renderNote() : v === "detail" ? (S.sessions[S.detail?.id] ? doneScreen(S.sessions[S.detail.id]) : renderHome()) : v === "plan" ? planScreen(S.detail.date, S.detail.kind) : v === "progress" ? renderProgress() : v === "ex" ? renderExHistory() : v === "coverage" ? renderCoverage()
     : v === "settings" ? renderSettings() : v === "week" ? renderWeek() : v === "anim" ? renderAnimLab() : v === "donedet" && String(S.detId).startsWith("h:") ? renderHistDay(S.detId) : v === "donedet" ? (S.sessions[S.detId] ? doneScreen(S.sessions[S.detId], S.detBack || "home") : renderHome()) : renderPrep();
-  const g = applyAccent();
-  $("#app").innerHTML = html + (S.loaded && TAB_VIEWS.includes(v) ? tabsHtml(g) : "");
+
+  $("#app").innerHTML = html + (S.loaded && TAB_VIEWS.includes(v) ? tabsHtml() : "");
   S.shownDay = today();
   fitDayTitle();
   renderSheet();
