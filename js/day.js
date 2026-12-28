@@ -71,8 +71,8 @@ function closest(b, items, date){
   return hit ? {id:hit.x.id, date:hit.x.date, text:hit.q.p.r.split(" | ")[0], name:hit.q.p.w.split(":")[0]} : null;
 }
 function goalHtml(b, items, date){
-  const c = closest(b, items, date);
-  return `${factsHtml(b, items, date)}${c ? `<button class="goal-was" data-act="done-det" data-id="${esc(c.id)}">${c.name ? "Podobny " + esc(c.name) : "Ostatnio"}: <b>${esc(c.text)}</b>, ${c.date.slice(0, 4) === today().slice(0, 4) ? ddmm(c.date) : histDate(c.date)}</button>` : ""}${b.why ? `<p class="why">${esc(b.why)}</p>` : ""}`;
+  const erg = rowGoal(b, items, date), c = erg ? erg.was : closest(b, items, date);
+  return `${factsHtml(b, items, date)}${c ? `<button class="goal-was" data-act="done-det" data-id="${esc(c.id)}">${c.name ? "Podobny " + esc(c.name) : "Ostatnio"}: <b>${esc(c.text)}</b>, ${c.date.slice(0, 4) === today().slice(0, 4) ? ddmm(c.date) : histDate(c.date)}</button>` : ""}${b.why && !(erg && c) ? `<p class="why">${esc(b.why)}</p>` : ""}`;
 }
 
 /* Quick changes of one day: he picks a ready option, the coach reworks that workout and leaves the rest of the week. */

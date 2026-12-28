@@ -45,10 +45,25 @@ function timesOf(b, items, date){
 }
 const minTxt = n => n + "\u00a0min";
 const secTime = n => n ? `<em class="sec-t">${minTxt(n)}</em>` : "";
+// A workout of rowing alone: the last same one and the goal, both with the pace the PM5 shows.
+// Goal = a small step from last time: 1,5 % faster on a steady piece, 1 % on 2000 m and intervals. Without a last time it comes from his 2000 m.
+const pace500 = (sec, m) => mmss(Math.round(sec / m * 500)) + "/500\u00a0m";
+function rowGoal(b, items, date){
+  const p = b.parts[0], its = (items || []).filter(it => (it.part || 0) === 0), k = fmtKind(p.fmt).k, it = its[0]; if (its.length !== 1 || !isErg(it)) return null;
+  const same = f => lastOf(date, x => { const a = (x.items || []).filter(i => (i.part || 0) === 0); return a.length === 1 && a[0].ex === it.ex && a[0].reps === it.reps ? f(x) || null : null; });
+  if (k === "steady"){ const T = it.reps * 60, was = same(x => (x.score || {}).dist && {id:x.id, date:x.date, m:x.score.dist}), m = Math.round((was ? was.m / .985 : T / (rowSec(2000, date) / 2000 * 1.16)) / 10) * 10;
+    return {now:m + "\u00a0m · " + pace500(T, m), was:was && {...was, text:was.m + "\u00a0m · " + pace500(T, was.m)}}; }
+  if (it.ex === "row-2k"){ const was = same(x => (x.score || {}).time && {id:x.id, date:x.date, s:x.score.time}), s = Math.round((was ? was.s : rowSec(2000, date)) * .99);
+    return {now:mmss(s) + " · " + pace500(s, 2000), was:was && {...was, text:mmss(was.s) + " · " + pace500(was.s, 2000)}}; }
+  if (k === "intervals" && exOf(it.ex).m){ const m = it.reps, was = same(x => { const t = scoreType(x), a = t && t.k === "intervals" ? [...Array(t.n)].map((_, i) => (x.score || {})["t" + i]).filter(Boolean) : []; return a.length && {id:x.id, date:x.date, s:a.reduce((u, v) => u + v, 0) / a.length}; }), s = was ? was.s * .99 : rowSec(m, date);
+    return {now:(m === 500 ? "" : mmss(Math.round(s)) + " · ") + pace500(s, m), was:was && {...was, text:"średnio " + (m === 500 ? "" : mmss(Math.round(was.s)) + " · ") + pace500(was.s, m)}}; }
+  return null;
+}
 // The most likely result. Every kind of workout has one, so the place next to the total is never empty.
 function goalText(b, items, date){
   const p = b.parts[0], its = (items || []).filter(it => (it.part || 0) === 0), k = fmtKind(p.fmt), r5 = (s, q) => mmss(Math.round(s / q) * q), span = (s, lo, hi) => { const q = s < 150 ? 1 : s < 360 ? 5 : 15; return r5(s * lo, q) + "–" + r5(s * hi, q); };
   if (!its.length) return "";
+  const erg = rowGoal(b, items, date); if (erg) return erg.now;
   if (/^max reps/i.test(p.fmt)){ const was = lastOf(date, x => { const i = maxItems(x).find(it => it.ex === its[0].ex); return i ? (x.score || {})["x-" + i.key] ?? null : null; }); return was != null ? "więcej niż " + was : "czysty max"; }
   if (k.k === "amrap"){ const n = k.min * 60 / roundSec(its, myPace()), lo = Math.max(1, Math.floor(n * .95)), hi = Math.max(lo + 1, Math.ceil(n * 1.02)); return lo + "–" + hi + " " + plural(hi, "runda", "rundy", "rund"); }
   if (k.k === "intervals") return span(workPart(p, its, date), its.length > 1 ? .93 : .98, its.length > 1 ? 1.08 : 1.03) + " na " + (its.length > 1 ? "rundę" : shownReps(exOf(its[0].ex), its[0].reps) + "\u00a0m");
