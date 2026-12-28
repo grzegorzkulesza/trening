@@ -67,6 +67,7 @@ function testsBrief(mon){
 const TEST_RULES = `TESTY (to samo, tak samo zrobione, żeby postęp był zmierzony, a nie zgadnięty):
 - Z testów oznaczonych NALEŻNY wstaw w tym tygodniu 1–2, nie więcej, w podanym formacie, na świeżo i nie dzień po dniu. Resztę zostaw na następny tydzień.
 - Nie wnioskuj o postępie ani jego braku z dwóch pomiarów ani z nieporównywalnych treningów. Gdy danych brakuje, zaplanuj pomiar.
+- Czerwona guma odciąża o 12–17 kg (najwięcej na dole), więc w Band-assisted Pull-up podciąga wagę ciała minus tyle; max na niej porównuj tylko z maxem na tej samej gumie, nigdy z seriami w EMOM.
 - Ćwiczenie pomocnicze (np. pullup-negative) ma prowadzić do testu. Bez wyniku testu z ostatnich 4 tygodni nie dawaj go dalej.
 `;
 
