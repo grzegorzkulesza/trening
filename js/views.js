@@ -26,7 +26,7 @@ function fmtPartsRaw(f){
   if ((m = f.match(/^(\d+) rounds?,? ?(?:· )?(.*)$/))) return {main:m[1] + " rounds", rest:m[2]};
   if ((m = f.match(/^AMRAP (\d+) min,? ?(.*)$/))) return {main:"AMRAP " + m[1] + " min", rest:m[2]};
   if ((m = f.match(/^(Potem )?EMOM (\d+) min(.*)$/))) return {main:"EMOM " + roundsText(+m[2]), rest:"", before:m[1] ? "potem" : ""};
-  if ((m = f.match(/^(\d+) intervals? (for time)?(?: · )?(.*)$/))) return {main:m[1] + " rounds", rest:[m[2], m[3]].filter(Boolean).join(" · ")};
+  if ((m = f.match(/^(\d+) intervals? (for time)?(?: · )?(.*)$/))) return {main:m[1] + " intervals", rest:[m[2], m[3]].filter(Boolean).join(" · ")};
   if ((m = f.match(/^(\d+(?:-\d+)+)(?: · (.*))?$/))){ const a = m[1].split("-"); return {main:a.every(x => x === a[0]) ? a.length + " sets" : m[1], rest:m[2] || ""}; }
   if ((m = f.match(/^(\d+(?:-\d+)+) (for time.*)$/))) return {main:m[1], rest:m[2]};
   if ((m = f.match(/^(\d+ × [^·]+?)(?: · (.*))?$/))) return {main:m[1], rest:m[2] || ""};
@@ -41,7 +41,8 @@ function blockSections(b, items, rowFn, head = "Workout", partFn = null, headFn 
   return b.parts.map((p, pi) => { const its = items.filter(it => (it.part || 0) === pi), f = fmtParts(p.fmt, pi), mod = headFn && headFn(pi, p, f, true), before = f.before && pi ? f.before : "";
     const rest = /^max reps/i.test(p.fmt) ? maxNote(p.fmt) : f.rest && !/^zapas/i.test(f.rest) && !headFn ? f.rest : "";
     const k = fmtKind(p.fmt).k, all = !mod && its.length === 1 && !its[0].sets && (k === "load" || k === "intervals") && /×/.test(shortFmt(p.fmt, its)) ? shortFmt(p.fmt, its) : k === "max" && !headFn ? "max" : "";
-    const h = mod ? headFn(pi, p, f) : many ? esc(/^Część/.test(p.fmt) ? f.main : k === "max" ? "Test" : all && pi === 0 ? head || "" : all ? "Potem" : shortFmt(p.fmt, its)) : head ? esc(head) : "", sub = [before, rest].filter(Boolean).join(" · ");
+    const h = mod ? headFn(pi, p, f) : many ? esc(/^Część/.test(p.fmt) ? f.main : k === "max" ? "Test" : all && pi === 0 ? head || "" : all ? "Potem" : shortFmt(p.fmt, its)) : head ? esc(head) : "", lead = !many && head && !headFn && !all && !["load", "max", "steady", "deathby", "part"].includes(k) ? f.main : "",   // how many times the list below is done
+      sub = [before, [lead, rest].filter(Boolean).join(/^for time/.test(rest) ? " " : " · ")].filter(Boolean).join(" · ");
     return `<section class="sec">${h ? `<h2 class="sec-h">${h}${sub ? `<small>${esc(sub)}</small>` : ""}</h2>` : ""}<div class="${partFn ? "card" : "lines"}">${partFn ? partFn(pi, p) : ""}${its.map((it, i) => rowFn(it, its.length > 1 ? i : null)).join("").replace(/(<span class="rp">)[^<]*/, all ? (_, a) => a + esc(all) : "$&")}</div></section>`; }).join("");
 }
 // Every training screen: title = the name on the day list (Strength / Conditioning / Mobility); date, type and status in the line above.
