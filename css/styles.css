@@ -1039,3 +1039,12 @@ html.skin2 .btn.outline.pf-swap,html.skin2.dark .btn.outline.pf-swap{width:100%;
 .sec-h:has(.sec-t) small{flex:1;min-width:0}
 .head>div:has(.facts){width:100%}
 .sec-t{margin-left:auto;padding-left:12px;white-space:nowrap;font-style:normal;font-weight:500;font-size:16px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* Both calendars mark a day the same way: today is orange, the training mark sits clear of any frame. */
+.hc-d.now i,html.skin2 .hc-d.now i,html.skin2.dark .hc-d.now i{box-shadow:none;outline:0;border-color:transparent;color:var(--hot)}
+.wk-strip{padding-bottom:10px}
+.wk-c .n{padding-bottom:0}
+.wk-c .dot,html.skin2 .wk-c .dot{bottom:-10px;width:6px;height:6px;margin-left:-3px}
+html.skin2 .wk-c .dot.plan,html.skin2 .wk-c.on .dot.plan{background:var(--muted)}
+html.skin2 .wk-c .dot.done,html.skin2 .wk-c.on .dot.done{background:var(--ink)}
+html.skin2 .wk-c.today:not(.on) .n,html.skin2.dark .wk-c.today:not(.on) .n{box-shadow:none}
