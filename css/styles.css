@@ -1057,3 +1057,9 @@ html.skin2.dark .sheet,.fin-news{--cut:var(--surface)}
 .lu-face{box-shadow:none}
 .badge,.lad g{color:var(--ink)}
 .pr .a-bar i{background:var(--acc)}
+
+/* Day card: tick and arrow share the title's line, everything below runs the full width. */
+.day-card .day-top{gap:14px}
+.day-card .day-title{flex:1;min-width:0}
+.day-card .day-top .chev{margin:0;flex:none}
+.day-card .db-row:not(.db-one){grid-template-columns:60px minmax(0,auto) 1fr}

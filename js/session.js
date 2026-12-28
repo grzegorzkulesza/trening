@@ -102,6 +102,8 @@ function dayBoard(date, b, done){
     if (it === solo){ const e = exOf(it.ex), l = it.sets && it.scheme ? setLoadsText(it) : LOADS[it.load] && it.load !== "bw" ? loadLabel(e, it.load) : ""; return l ? `<span class="db-row db-one">${esc(l)}</span>` : ""; }
     const ex = exOf(it.ex), d = it.sets && it.scheme ? {r:it.setReps ? it.setReps.join("-") : "", rest:setLoadsText(it)} : boardText(doseText(it.ex, it.load, it.reps));
     if (!d.r && /^\d+ (m|cal)$/.test(d.rest)){ d.r = d.rest; d.rest = ""; }
+    // A lift next to other parts keeps its sets: 2 × 7.
+    const c = !it.scheme && mp && fmtKind(mp.fmt).k === "load" && partCount(mp.fmt); if (c && d.r && !d.r.includes("× ") ) d.r = (done ? partDone(done, it.part || 0) : c.n) + " × " + d.r.replace(/ ×$/, "");
     return `<span class="db-row">${it.sets && it.scheme && !d.r ? "" : `<b>${esc(d.r.replace(/ ×$/, ""))}</b>`}<span>${esc(ex.name)}</span>${d.rest ? `<i>${esc(d.rest)}</i>` : ""}</span>`; }).join("");
   const title = title0 + (b.parts.length > 1 && !part ? " +" + (b.parts.length - 1) : "");
   // Below the movements, always the same two facts: planned = time in the garage and the goal, done = the result.
@@ -114,16 +116,16 @@ function dayCardsHtml(date){
   const anyDone = isDone(st) || isDone(cs), off = blockOff(date), bd = off || anyDone ? null : blockDayRaw(date), strengthDay = anyDone ? isDone(st) : bd ? blockKind(bd) === "strength" : !off && S.profile.schedule.includes(w), condDay = anyDone ? isDone(cs) : bd ? blockKind(bd) === "cond" : !off && (S.profile.condSchedule || []).includes(w);
   const card = (kind, title, sub, x, missed, optional, board) => {
     const done = isDone(x), off = past && !done;
+    const act = done ? `data-act="detail" data-id="${esc(x.id)}"` : isToday ? `data-act="open" data-kind="${kind}"` : !past ? `data-act="plan-detail" data-date="${date}" data-kind="${kind}"` : "";
     // Every card shows its state the same way, as a chip next to the title; a missed one only has nothing to open.
     // Planned cards need no label; a done one gets a check in the corner, a missed or optional one keeps its chip.
     const chip = done ? `<span class="done-ic" aria-label="Zrobione"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>` : optional ? `<span class="status">Opcjonalnie</span>` : "";
     // T4: a planned block day shows type · time above, the format as the title and the movements like a small whiteboard.
     const inner = board && (done || !past)
-      ? `<span class="day-main"><span class="day-kick">${esc(board.kick)}</span><span class="day-top"><span class="day-title">${esc(board.title)}</span>${chip}</span><span class="day-board">${board.rows}</span>${board.facts}</span>`
-      : `<span class="day-main"><span class="day-top"><span class="day-title">${title}</span>${chip}</span>${sub ? `<span class="day-sub">${esc(sub)}</span>` : ""}</span>`;
-    const act = done ? `data-act="detail" data-id="${esc(x.id)}"` : isToday ? `data-act="open" data-kind="${kind}"` : !past ? `data-act="plan-detail" data-date="${date}" data-kind="${kind}"` : "";
+      ? `<span class="day-main"><span class="day-kick">${esc(board.kick)}</span><span class="day-top"><span class="day-title">${esc(board.title)}</span>${chip}${act ? CHEV : ""}</span><span class="day-board">${board.rows}</span>${board.facts}</span>`
+      : `<span class="day-main"><span class="day-top"><span class="day-title">${title}</span>${chip}${act ? CHEV : ""}</span>${sub ? `<span class="day-sub">${esc(sub)}</span>` : ""}</span>`;
     const just = done && S.cheerCard && x && x.id === S.cheerCard ? " just" : "";
-    return act ? `<button class="day-card${just}" ${act}>${inner}${CHEV}</button>` : `<div class="day-card off">${inner}<span style="width:16px;flex:none" aria-hidden="true"></span></div>`;
+    return act ? `<button class="day-card${just}" ${act}>${inner}</button>` : `<div class="day-card off">${inner}</div>`;
   };
   const out = [];
   if (isDone(st) || (strengthDay && !past)){
