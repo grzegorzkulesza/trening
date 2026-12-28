@@ -83,21 +83,18 @@ const srcLink = () => `<p class="note src"><a href="${World.link}" target="_blan
 const comingDays = () => [...Array(14)].map((_, i) => addDays(today(), i)).filter(d => ((S.profile.plan || {}).days || {})[d] && !isDone(S.sessions[d]) && !isDone(S.sessions[d + "-cond"]) && blockDay(d));
 const whenText = d => d === today() ? "dziś" : d === addDays(today(), 1) ? "jutro" : ["w niedzielę", "w poniedziałek", "we wtorek", "w środę", "w czwartek", "w piątek", "w sobotę"][parseYmd(d).getDay()] + (daysApart(today(), d) > 6 ? " " + ddmm(d) : "");
 const warmWorld = () => { if (!World.warmed && lastWeight()){ World.warmed = true; Object.keys(World.lifts).forEach(ex => { const q = peakOf(ex); if (q.now) World.get(ex, q.now, q.top); }); } };
-// One scale for every bar, 0 to 100, cut where the next animal starts: a higher number always has a longer bar.
-const GATES = GROUPS.filter(g => g.min > 0 && g.min < 100).map(g => `<u style="left:${g.min}%"></u>`).join("");
-// The whole screen: every measured exercise, one tap from its details. Animals head their groups only when there is more than one; otherwise the title already says it.
+// The whole screen: every measured exercise, one tap from its details. The animal stands for the overall level only; exercises have points on one 0 to 100 scale.
 function renderProgress(){
   const all = pointResults(), O = overallSeries(levelHistory()), ov = O.length ? O[O.length - 1].level : null, g = ov == null ? null : groupOf(ov);
   const lifts = [...new Set(all.map(r => r.ex))].map(ex => ({ex, b:bestAt(all.filter(r => r.ex === ex), today())})).filter(x => x.b.v > 0).sort((a, b) => b.b.v - a.b.v);
   const name = ex => ex === "row-2k" ? "Row 2000 m" : exLabel(ex), view = ex => ex === "row-2k" ? "t:Row 2000 m" : ex;
-  const row = ({ex, b}) => { const lv = toLv(b.v), q = groupOf(lv);
-    return `<button class="pr" data-act="ex-hist" data-ex="${view(ex)}" aria-label="${esc(name(ex))}, ${lv} ${plural(lv, "punkt", "punkty", "punktów")}, ${esc(b.res)}"><span class="pr-t"><b>${esc(name(ex))}</b><small>${esc(b.res)}</small></span><b class="pr-n">${lv}</b><span class="a-bar"><i style="width:${Math.min(lv, 100)}%"></i>${GATES}</span></button>`; };
-  const packs = GROUPS.slice().reverse().map(q => ({q, xs:lifts.filter(x => groupOf(toLv(x.b.v)) === q)})).filter(p => p.xs.length);
+  const row = ({ex, b}) => { const lv = toLv(b.v);
+    return `<button class="pr" data-act="ex-hist" data-ex="${view(ex)}" aria-label="${esc(name(ex))}, ${lv} ${plural(lv, "punkt", "punkty", "punktów")}, ${esc(b.res)}"><span class="pr-t"><b>${esc(name(ex))}</b><small>${esc(b.res)}</small></span><b class="pr-n">${lv}</b><span class="a-bar"><i style="width:${Math.min(lv, 100)}%"></i></span></button>`; };
   // No points: nothing honest to compare with, or no first result yet.
   const days = comingDays(), next = ex => days.find(d => blockItems(d).some(it => exKey(it.ex) === ex)), last = ex => trainedSessions().sort((a, b) => a.date.localeCompare(b.date)).flatMap(x => { const t = maxItems(x); return (x.items || []).filter(i => exKey(i.ex) === ex && (i.reps || t.includes(i))); }).sort((a, b) => b.reps - a.reps)[0];
   const rest = ["pullup", "pushup"].filter(ex => !lifts.some(x => x.ex === ex)).map(ex => { const l = last(ex), n = next(ex); return l || n ? `<button class="pr" data-act="ex-hist" data-ex="${ex}"><span class="pr-t"><b>${exLabel(ex)}</b><small>${n && !l ? whenText(n) : ""}</small></span><b class="pr-n off">${l ? perfText({...l, ex}) : ""}</b></button>` : ""; }).join("");
   return `<section class="screen tabbed"><header class="head home-head">${g ? `<button class="title-btn" data-act="scale" aria-label="${g.name}, ${ov} ${plural(ov, "punkt", "punkty", "punktów")}. Pokaż, z czego się składa">${badge(g, 56)}<h1 class="title">${g.name}</h1><b class="pr-ov">${ov}</b></button>` : `<h1 class="title">Progres</h1>`}<button class="icon-btn" data-act="go" data-v="settings" aria-label="Ustawienia">${GEAR}</button></header>
-    ${lifts.length ? `<div class="packs">${packs.map(p => `<section class="pk-g">${packs.length > 1 ? `<h2>${badge(p.q, 34)}${p.q.name}</h2>` : ""}${p.xs.map(row).join("")}</section>`).join("")}${rest ? `<section class="pk-g off">${rest}</section>` : ""}</div>${srcLink()}` : `<p class="note">Punkty pojawią się po pierwszym treningu ze sztangą albo teście Row 2000 m.</p>`}</section>`;
+    ${lifts.length ? `<div class="packs"><section class="pk-g">${lifts.map(row).join("")}</section>${rest ? `<section class="pk-g off">${rest}</section>` : ""}</div>${srcLink()}` : `<p class="note">Punkty pojawią się po pierwszym treningu ze sztangą albo teście Row 2000 m.</p>`}</section>`;
 }
 // The total in one picture: animals are heights, the five areas are bars growing up to them.
 function scaleSheetHtml(){
@@ -246,13 +243,13 @@ function seriesRow(){
 }
 const topOf = a => a.slice().sort((x, y) => y.v - x.v || y.d.localeCompare(x.d))[0];
 const peakOf = id => { const a = seriesOf(id); return {now:topOf(a.filter(r => daysApart(r.d, today()) <= FRESH_DAYS)), top:topOf(a)}; };
-// What the next animal takes, as a set of 5 (the way he trains), a time or reps.
+// What the next round ten of points takes, as a set of 5 (the way he trains), a time or reps.
 function nextText(ex, lv){
-  const n = nextGroup(groupOf(lv)); if (!n) return ""; const q = n.min / 100;
-  const t = ex === "row-2k" ? fmtTime(Math.floor(TOP["row-2k"] / Math.cbrt(q))) : ex === "pullup" ? perfText({ex, reps:Math.max(1, Math.ceil((n.min - 36.4) / 3.6))}) : ex === "pushup" ? Math.ceil((n.min - 22) / 1.24) + " reps" : plKg(BB_LOADS.map(l => LOADS[l].bb).find(k => ptsKg(ex, k, 5) >= n.min) || Math.ceil(q * topKg(ex) / (1 + 5 / 30))) + " kg × 5";
-  return `<p class="ex-nx">${badge(n, 34)}<span>${n.name}</span><b>${t}</b></p>`;
+  if (lv >= 100) return ""; const min = Math.floor(lv / 10) * 10 + 10, q = min / 100;
+  const t = ex === "row-2k" ? fmtTime(Math.floor(TOP["row-2k"] / Math.cbrt(q))) : ex === "pullup" ? perfText({ex, reps:Math.max(1, Math.ceil((min - 36.4) / 3.6))}) : ex === "pushup" ? Math.ceil((min - 22) / 1.24) + " reps" : plKg(BB_LOADS.map(l => LOADS[l].bb).find(k => ptsKg(ex, k, 5) >= min) || Math.ceil(q * topKg(ex) / (1 + 5 / 30))) + " kg × 5";
+  return `<p class="ex-nx"><span>${min} pkt</span><b>${t}</b></p>`;
 }
-const exHead = (ex, v) => { if (v == null) return ""; const lv = toLv(v), g = groupOf(lv); return `<div class="ex-pt">${badge(g, 48)}<b>${lv}</b>${nextText(ex, lv)}</div>`; };
+const exHead = (ex, v) => { if (v == null) return ""; const lv = toLv(v); return `<div class="ex-pt"><b>${lv}</b>${nextText(ex, lv)}</div>`; };
 // Best of each quarter since the first result, in points; peak and today are written on it.
 function lineHtml(a){
   const q = {}; a.forEach(r => { const k = r.d.slice(0, 4) + Math.floor((+r.d.slice(5, 7) - 1) / 3); if (!q[k] || r.v > q[k].v) q[k] = r; });
@@ -314,7 +311,6 @@ function newsOf(s){
   const a = benchVal(s), b = last && benchVal(last);
   if (a && b && (a.hi ? a.v > b.v : a.v < b.v)) out.push({k:"Benchmark", t:scoreText(s) + " (poprzednio " + scoreText(last) + ")", big:scoreText(s), lab:"Benchmark · było " + scoreText(last), icon:"up"});
   const H = levelHistory();
-  for (const c of AREAS){ const h = H[c.id], i = h.findIndex(r => r.date === s.date); if (i > 0 && h[i].level > h[i - 1].level) { const g = groupOf(h[i].level); if (g !== groupOf(h[i - 1].level)) out.push({k:"Poziom", t:c.name + ": " + g.name, big:g.name, lab:c.name, group:g}); } }
   const O = overallSeries(H), j = O.findIndex(p => p.date === s.date);
   if (j > 0 && O[j].level > O[j - 1].level){ out.push({k:"Ogólnie", t:O[j - 1].level + " → " + O[j].level, big:O[j - 1].level + " → " + O[j].level, lab:"Ogólnie", hide:true, from:O[j - 1].level, to:O[j].level});
     const g0 = groupOf(O[j - 1].level), g1 = groupOf(O[j].level); if (g1 && g0 && g1.id !== g0.id) out.unshift({k:"Nowa grupa", t:g1.name, big:g1.name, lab:"Nowa grupa", group:g1}); }

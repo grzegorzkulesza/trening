@@ -986,7 +986,6 @@ button.rs{cursor:pointer}
 .rs b{font-weight:500;font-size:17px}
 .rs span{font-size:15px;color:var(--muted)}
 .pk-g{display:flex;flex-direction:column;gap:20px}
-.pk-g h2{display:flex;align-items:center;gap:10px;margin:0;font-size:17px;font-weight:600}
 .lad{display:block;width:100%;height:auto}
 .lad text{font:400 13px Barlow,sans-serif;fill:var(--muted)}
 .lad .lad-n{font:700 24px "Barlow Condensed",Barlow,sans-serif;fill:var(--ink)}
@@ -1068,4 +1067,3 @@ html.skin2.dark .sheet,.fin-news{--cut:var(--surface)}
 .sheet.move-sheet .card{padding:0;margin:0;background:none;border-top:1px solid var(--line)}
 .sheet.move-sheet .move-row{padding-left:0!important;padding-right:0!important}
 
-.pr .a-bar u{position:absolute;top:0;bottom:0;width:2px;background:var(--bg)}

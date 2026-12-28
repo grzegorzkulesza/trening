@@ -589,7 +589,7 @@ function pressBounce(el, from){ spring(el, p => ({transform:`scale(${from + (1 -
 
 /* ---------- Settings › Test animacji: every animation on demand, on made-up data, nothing is saved ---------- */
 const LAB_NEWS = () => { const g = groupOf(30) || GROUPS[2], g0 = groupOf(29) || GROUPS[1];
-  return [{k:"Nowa grupa", t:g.name, big:g.name, lab:"Nowa grupa", group:g}, {k:"Rekord", big:"5 × 5 · 60 kg", lab:"Deadlift · PR", icon:"bar"}, {k:"Poziom", big:g.name, lab:"Press", group:g}, {k:"Ogólnie", big:"29 → 30", lab:"Ogólnie", icon:"up", from:29, to:30}]; };
+  return [{k:"Nowa grupa", t:g.name, big:g.name, lab:"Nowa grupa", group:g}, {k:"Rekord", big:"5 × 5 · 60 kg", lab:"Deadlift · PR", icon:"bar"}, {k:"Ogólnie", big:"29 → 30", lab:"Ogólnie", icon:"up", from:29, to:30}]; };
 function renderAnimLab(){
   const row = (v, name, sub) => `<button class="row" data-act="lab" data-v="${v}" style="min-height:64px"><span class="main"><span class="name">${name}</span><span class="sub">${sub}</span></span>${CHEV}</button>`;
   const ov = S.lab === "lu" ? levelUpHtml(LAB_NEWS(), true).replace(/data-act="event-close"/g, 'data-act="lab-close"') : "";
