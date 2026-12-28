@@ -72,7 +72,7 @@ function closest(b, items, date){
 }
 function goalHtml(b, items, date){
   const erg = rowGoal(b, items, date), c = erg ? erg.was : closest(b, items, date);
-  return `${factsHtml(b, items, date)}${c ? `<button class="goal-was" data-act="done-det" data-id="${esc(c.id)}">${c.name ? "Podobny " + esc(c.name) : "Ostatnio"}: <b>${esc(c.text)}</b>, ${c.date.slice(0, 4) === today().slice(0, 4) ? ddmm(c.date) : histDate(c.date)}</button>` : ""}${b.why && !(erg && c) ? `<p class="why">${esc(b.why)}</p>` : ""}`;
+  return `${factsHtml(b, items, date)}${c ? `<button class="goal-was" data-act="done-det" data-id="${esc(c.id)}">${c.name ? "Podobny " + esc(c.name) : "Ostatnio"}: <b>${esc(c.text)}</b>, ${c.date.slice(0, 4) === today().slice(0, 4) ? ddmm(c.date) : histDate(c.date)}</button>` : ""}`;
 }
 
 /* Quick changes of one day: he picks a ready option, the coach reworks that workout and leaves the rest of the week. */

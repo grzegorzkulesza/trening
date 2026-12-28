@@ -193,10 +193,9 @@ function planCard(){
 function renderWeek(){
   const mon = weekTarget(), plan = S.profile.plan || {};
   const day = ([d, b]) => `<section class="sec"><h2 class="sec-h">${esc(DAYS[parseYmd(d).getDay()])} ${ddmm(d)}</h2><div class="card wp">
-    ${b.parts.map(p => `<p class="wp-f">${esc(p.fmt)}</p>${p.items.map(([id, load, reps]) => `<p class="wp-i">${esc(EX[id].name)} <span>${esc(doseText(id, load, reps))}</span></p>`).join("")}`).join("")}
-    <p class="wp-why">${esc(b.why)}</p></div></section>`;
+    ${b.parts.map(p => `<p class="wp-f">${esc(p.fmt)}</p>${p.items.map(([id, load, reps]) => `<p class="wp-i">${esc(EX[id].name)} <span>${esc(doseText(id, load, reps))}</span></p>`).join("")}`).join("")}</div></section>`;
   const body = S.planning ? `<p class="note">Układam tydzień. To może potrwać kilka minut, nie zamykaj aplikacji.</p>`
-    : planAccepted(mon) ? `<p class="note">${esc((plan.summaries || {})[mon] || "")}</p>${Object.entries(plan.days).filter(([d]) => ymd(mondayOf(d)) === mon).sort().map(day).join("")}
+    : planAccepted(mon) ? `${Object.entries(plan.days).filter(([d]) => ymd(mondayOf(d)) === mon).sort().map(day).join("")}
       <section class="sec"><textarea class="input" id="planNote" rows="3" placeholder="Uwaga dla trenera" aria-label="Uwaga dla trenera">${esc(S.planNote || "")}</textarea>
         <button class="btn outline" data-act="plan-redo">Ułóż ponownie</button></section>`
     : `<p class="note">Trener ułoży go sam przed poniedziałkiem.</p><section class="sec"><button class="btn outline" data-act="plan-make">Ułóż teraz</button></section>`;
