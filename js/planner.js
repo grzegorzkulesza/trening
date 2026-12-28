@@ -52,7 +52,6 @@ const rowSecs = s => (s.bench && s.bench.row2000) || (s.score || {}).time || 0;
 const avgSecs = s => { const a = [...Array(10)].map((_, i) => (s.score || {})["t" + i]).filter(Boolean); return a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0; };
 const TESTS = [
   {n:"Pull-up strict", cat:"pull", how:'"Max reps · strict", pullup', every:28, hit:s => maxItems(s).find(it => it.ex === "pullup"), res:(s, it) => it.reps + " reps"},
-  {n:"Band-assisted Pull-up, czerwona guma", cat:"pull", how:'"Max reps · czerwona guma", band-pullup', every:28, hit:s => maxItems(s).find(it => it.ex === "band-pullup"), res:(s, it) => it.reps + " reps"},
   {n:"Push-up max", cat:"push", how:'"Max reps", pushup', every:28, hit:s => maxItems(s).find(it => it.ex === "pushup"), res:(s, it) => it.reps + " reps"},
   {n:"Row 2000 m", cat:"cond", how:'"For time", row-2k, reps 2000', every:28, hit:s => (s.items || []).find(it => it.ex === "row-2k") || (s.bench && s.bench.row2000 ? {} : null), res:s => scoreText(s) || (s.bench && s.bench.row2000 ? mmss(s.bench.row2000) : "bez czasu"), show:s => (n => n ? mmss(n) : "")(rowSecs(s)), num:s => rowSecs(s)},
   {n:"Row 30 min", cat:"cond", how:'"Steady · na dystans", row-steady, reps 30', every:42, hit:s => (s.items || []).find(it => it.ex === "row-steady" && it.reps === 30), res:s => scoreText(s), num:s => -((s.score || {}).dist || 0)},
@@ -67,7 +66,7 @@ function testsBrief(mon){
 const TEST_RULES = `TESTY (to samo, tak samo zrobione, żeby postęp był zmierzony, a nie zgadnięty):
 - Z testów oznaczonych NALEŻNY wstaw w tym tygodniu 1–2, nie więcej, w podanym formacie, na świeżo i nie dzień po dniu. Resztę zostaw na następny tydzień.
 - Nie wnioskuj o postępie ani jego braku z dwóch pomiarów ani z nieporównywalnych treningów. Gdy danych brakuje, zaplanuj pomiar.
-- Czerwona guma odciąża o 12–17 kg (najwięcej na dole), więc w Band-assisted Pull-up podciąga wagę ciała minus tyle; max na niej porównuj tylko z maxem na tej samej gumie, nigdy z seriami w EMOM.
+- Pull-up mierz tylko strict, bez gumy. Czerwona guma (12–17 kg przy pełnym rozciągnięciu) pomaga na dole, a prawie wcale na górze, więc daje mu niewiele: nie planuj na niej testów ani głównej pracy. Skoro robi strict, buduj go krótkimi seriami strict daleko od upadku (np. EMOM 8 min × 1, potem × 2).
 - Ćwiczenie pomocnicze (np. pullup-negative) ma prowadzić do testu. Bez wyniku testu z ostatnich 4 tygodni nie dawaj go dalej.
 `;
 
