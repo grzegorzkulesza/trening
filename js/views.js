@@ -254,11 +254,11 @@ const condLabel = k => k === "c-int" ? "Intervals" : k === "c-test" ? "Test" : "
 const kindLabel = k => k === "strength" ? "Strength" : k === "cond" ? "Conditioning" : "Mobility";
 function renderNote(){
   const s = current(), strength = s.kind === "strength", cond = s.kind === "cond";
-  if (s.rx == null && s.kind !== "mobility"){ s.rx = sessionMod(s) ? false : (s.status === "done" ? true : null); if (s.rx != null) commitSession(s, true); }
+  if (s.kind !== "mobility"){ (s.items || []).forEach(it => ensureSets(s, it)); syncMax(s); if (!(s.status === "done" && s.rx === false)) syncRx(s); commitSession(s, true); }
   return `<section class="screen">${topBar(sessTitle(s), 'data-act="back-prep"')}
     <header class="head"><div><h1 class="title">Wynik</h1></div></header>
     ${s.block ? scoreCard(s) : strength ? timeCard(s) : ""}
-    ${rxHtml(s)}
+    ${perfList(s)}
     ${s.kind !== "mobility" ? effHtml(effOf(s), "note", s.block ? EFF_TXT[s.block.effort] : null, effModeOf(s)) : ""}
     <div class="field note-field"><textarea id="sessionNote" data-note="1" rows="3" placeholder="Notatka" aria-label="Notatka dla trenera">${esc(s.note)}</textarea></div>
     ${s.kind !== "mobility" ? (photoOf(s.id) ? `<div class="photo"><img src="${photoOf(s.id)}" alt="Zdjęcie po treningu"><span>Zdjęcie</span><button data-act="photo-del">Usuń</button></div>`
@@ -271,17 +271,16 @@ function tmOf(s){ if (!TM[s.id]) TM[s.id] = s.dur ? {m:String(Math.floor(s.dur /
 function tmSecs(t){ if (t.m === "") return null; const mm = +t.m, ss = t.s === "" ? 0 : +t.s; return ss < 60 && mm <= 90 && mm * 60 + ss > 0 ? mm * 60 + ss : null; }
 const tmBad = s => { const t = tmOf(s); return (t.m !== "" || t.s !== "") && tmSecs(t) == null; };
 const timeOk = s => s.kind !== "strength" || !s.timed || tmSecs(tmOf(s)) != null;
-const noteOk = s => (s.block ? scoreOk(s) : timeOk(s)) && (s.kind === "mobility" || (effOf(s) != null && s.rx != null));
+const noteOk = s => (s.block ? scoreOk(s) : timeOk(s)) && (s.kind === "mobility" || (effOf(s) != null));
 // What still has to be filled in, said under the button instead of leaving it grey without a reason.
 function needText(s){
-  const m = []; if (s.block ? !scoreOk(s) : !timeOk(s)) m.push("wynik"); if (s.kind !== "mobility"){ if (s.rx == null) m.push("Rx albo Modified"); if (effOf(s) == null) m.push("wysiłek"); }
+  const m = []; if (s.block ? !scoreOk(s) : !timeOk(s)) m.push("wynik"); if (s.kind !== "mobility"){ if (effOf(s) == null) m.push("wysiłek"); }
   return m.length ? "Brakuje: " + m.join(", ") : "";
 }
 const syncFinish = s => { const b = $("[data-act=finish]"), n = $("#need"); if (b) b.disabled = !noteOk(s); if (n) n.textContent = needText(s); };
 // Score fields by format: rounds + reps, last full minute, time, interval times or distance. Times are typed as digits ("358" = 3:58).
 function scoreCard(s){
-  const mx = maxItems(s).map(it => `<section class="sec"><h2 class="sec-h">${esc(exOf(it.ex).name)}<small>${esc(["max reps", maxNote(s.block.parts[it.part || 0].fmt)].filter(Boolean).join(" · "))}</small></h2><div class="card"><div class="lab-ms"><label><input data-sc="x-${esc(it.key)}" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="0" value="${(s.score || {})["x-" + it.key] ?? ""}" aria-label="${esc(exOf(it.ex).name)}, ile powtórzeń">reps</label></div></div></section>`).join("");
-  const t = scoreType(s); if (!t) return mx;
+  const t = scoreType(s); if (!t) return "";
   const sc = s.score || {};
   const num = (k, lab, w) => `<label><input data-sc="${k}" inputmode="numeric" pattern="[0-9]*" maxlength="${w}" autocomplete="off" placeholder="0" value="${sc[k] ?? ""}" aria-label="${lab}">${lab}</label>`;
   // Time as two fields, minutes and seconds, like the workout time; n = interval number shown before the fields.
@@ -301,7 +300,7 @@ function scoreCard(s){
       ? head("Czas od startu do końca") + tim("total")
       : head("Czasy części") + [...Array(t.n)].map((_, i) => tim("t" + i, String(i + 1))).join("")); }
   else if (t.k === "steady") body = head("Dystans") + `<div class="lab-ms">${num("dist", "m", 5)}</div>`;
-  return mx + (body ? `<div class="card">${body}</div>` : "");
+  return (body ? `<div class="card">${body}</div>` : "");
 }
 function timeCard(s){
   const t = tmOf(s);

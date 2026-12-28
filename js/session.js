@@ -12,10 +12,8 @@ function partCount(fmt){
 const partDone = (s, pi) => { const c = partCount(s.block.parts[pi].fmt); return c ? (s.pfmt && s.pfmt[pi] != null ? s.pfmt[pi] : c.n) : null; };
 const partMod = (s, pi) => { const c = s.block && s.block.parts[pi] ? partCount(s.block.parts[pi].fmt) : null; return !!c && partDone(s, pi) !== c.n; };
 const partsMod = s => s.block ? s.block.parts.some((p, pi) => partMod(s, pi)) : false;
-function partRow(s, pi, p){
-  const c = partCount(p.fmt); if (!c) return "";
-  return `<div class="row pf-row ${partMod(s, pi) ? "chg" : ""}" data-pfrowp="${pi}"><span class="main"><span class="name">${c.label}</span><span class="plan">${c.n}${c.unit ? " " + c.unit : ""}</span></span><span class="pf-in"><label class="pf"><input data-pfp="${pi}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${c.label}" value="${partDone(s, pi)}">${c.unit ? `<span>${c.unit}</span>` : ""}</label></span></div>`;
-}
+const cntField = (s, pi, c) => `<label class="pf pf-c"><input data-pfp="${pi}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${c.label}" value="${partDone(s, pi)}"></label>`;
+const pfRow = (key, chg, name, plan, fields, cls = "", swap = "") => `<div class="row pf-row${chg ? " chg" : ""}${cls}" data-pfrow="${key}"><span class="main">${swap ? `<button class="name pf-name" data-act="pf-swap" data-key="${swap}" aria-label="${esc(name)}, zamień ćwiczenie">${esc(name)}<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11l-3-3M16 13H5l3 3"/></svg></button>` : `<span class="name">${esc(name)}</span>`}<span class="plan">${esc(plan)}</span></span>${fields}</div>`;
 // Everything the review is based on; when any of it changes on save, the session is reviewed again.
 const reviewKey = s => JSON.stringify([s.note || "", s.dur || 0, s.score || {}, s.eff ?? null, modsKey(s)]);
 const modsKey = s => JSON.stringify([s.rx, s.pfmt || {}, (s.items || []).map(i => [i.ex, i.load, i.reps, i.sets, i.setReps])]);
@@ -24,28 +22,38 @@ const sessionMod = s => s.rx === false || (s.items || []).some(itemMod) || parts
 const partLines = s => !s.block ? [] : s.block.parts.map((p, pi) => { const c = partCount(p.fmt); return c && partMod(s, pi) ? c.label + ": " + partDone(s, pi) + (c.unit ? " " + c.unit : "") + " (plan: " + c.n + (c.unit ? " " + c.unit : "") + "; " + fmtParts(p.fmt).main + ")" : null; }).filter(Boolean);
 const itemLine = it => exOf(it.ex).name + " " + itemDose(it) + " (plan: " + exOf(it.planEx).name + " " + planDose(it) + ")";
 const modLines = s => partLines(s).concat((s.items || []).filter(itemMod).map(itemLine));
-function perfRow(it, i){
-  const cur = typeof current === "function" ? current() : null; if (cur && cur.items && cur.items.includes(it)) ensureSets(cur, it);
-  if (it.sets && it.scheme) return `<div class="row pf-row pf-col ${itemMod(it) ? "chg" : ""}" data-pfrow="${it.key}"><span class="main"><span class="name">${esc(exOf(it.ex).name)}</span><span class="plan">${esc(it.scheme.join("-") + ", każda seria ciężej")}</span></span>${setsHtml(it)}</div>`;
-  const ex = exOf(it.ex), ls = loadsOf(ex), unit = ex.timed ? "s" : ex.dist || ex.m ? "m" : ex.minutes ? "min" : ex.cal ? "cal" : "";
-  const ld = ex.bb ? `<label class="pf"><input data-pf="load" data-key="${it.key}" inputmode="decimal" autocomplete="off" aria-label="Ciężar w kg" value="${LOADS[it.load] && LOADS[it.load].bb != null ? plKg(LOADS[it.load].bb) : ""}" style="width:4ch"><span>kg</span></label>`
+// A single lift with equal sets keeps its number of sets in its own row: 2 × 7 × 70 kg.
+const ownCount = (s, it) => { const pi = it.part || 0, p = s.block && s.block.parts[pi], c = p && partCount(p.fmt); return c && !c.emom && fmtKind(p.fmt).k === "load" && s.items.filter(x => (x.part || 0) === pi).length === 1 ? c : null; };
+const isMaxItem = (s, it) => maxItems(s).includes(it);
+const pfChanged = (s, it) => itemMod(it) || !!(ownCount(s, it) && partMod(s, it.part || 0));
+function perfRow(it){
+  const s = current(); if (s && s.items && s.items.includes(it)) ensureSets(s, it);
+  const ex = exOf(it.ex);
+  if (isMaxItem(s, it)) return pfRow(it.key, false, ex.name, "", `<span class="pf-in"><label class="pf"><input data-sc="x-${esc(it.key)}" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="0" value="${(s.score || {})["x-" + it.key] ?? ""}" aria-label="${esc(ex.name)}, ile powtórzeń"></label><i class="pf-u">reps</i></span>`);
+  if (it.sets && it.scheme) return pfRow(it.key, itemMod(it), ex.name, planDose(it), setsHtml(it), " pf-col", it.key);
+  const ls = loadsOf(ex), unit = ex.timed ? "s" : ex.dist || ex.m ? "m" : ex.minutes ? "min" : ex.cal ? "cal" : "", c = ownCount(s, it), X = `<i class="pf-u">×</i>`;
+  const ld = ex.bb ? `<label class="pf"><input data-pf="load" data-key="${it.key}" inputmode="decimal" autocomplete="off" aria-label="Ciężar w kg" value="${LOADS[it.load] && LOADS[it.load].bb != null ? plKg(LOADS[it.load].bb) : ""}"></label><i class="pf-u">kg</i>`
     : ls.length > 1 ? `<select class="pf" data-pf="load" data-key="${it.key}" aria-label="Ciężar">${ls.map(l => `<option value="${l}" ${l === it.load ? "selected" : ""}>${esc(LOADS[l].label)}</option>`).join("")}</select>` : "";
-  const rp = ex.test || ex.deathby ? "" : `<label class="pf">${ex.side ? "<span>2 ×</span>" : unit ? "" : "<span>×</span>"}<input data-pf="reps" data-key="${it.key}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${ex.side ? "Powtórzenia na stronę" : "Powtórzenia"}" value="${ex.side ? it.reps : shownReps(ex, it.reps)}">${unit ? `<span>${unit}</span>` : ""}</label>`;
-  return `<div class="row pf-row ${itemMod(it) ? "chg" : ""}" data-pfrow="${it.key}"><span class="main"><span class="name">${esc(ex.name)}</span><span class="plan">${esc((it.planEx === it.ex ? "" : exOf(it.planEx).name + " ") + doseText(it.planEx, it.planLoad, it.planReps))}</span></span>${it.part != null || it.key ? `<button class="swp" data-act="pf-swap" data-key="${it.key}" aria-label="Zamień ćwiczenie"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11l-3-3M16 13H5l3 3"/></svg></button>` : ""}<span class="pf-in">${rp}${ld}</span></div>`;
+  const v = ex.side ? it.reps : shownReps(ex, it.reps), rp = ex.test || ex.deathby ? "" : `${ex.side ? `<i class="pf-u">2 ×</i>` : ""}<label class="pf${String(v).length > 3 ? " pf-w" : ""}"><input data-pf="reps" data-key="${it.key}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${ex.side ? "Powtórzenia na stronę" : "Powtórzenia"}" value="${v}"></label>${unit ? `<i class="pf-u">${unit}</i>` : ld ? "" : `<i class="pf-u">reps</i>`}`;
+  const plan = (it.planEx === it.ex ? "" : exOf(it.planEx).name + " ") + (c ? c.n + " × " : "") + [boardDose(it.planEx, it.planLoad, it.planReps)].map(b => [b.r.replace(/ ×$/, ""), b.rest].filter(Boolean).join(" × "))[0];
+  return pfRow(it.key, pfChanged(s, it), ex.name, plan, `<span class="pf-in">${c ? cntField(s, it.part || 0, c) + X : ""}${rp}${rp && ld ? X : ""}${ld}</span>`, "", it.key);
 }
-function rxHtml(s){
+// The result screen shows the workout once: every number is the planned one until he types over it. Rx or Modified follows from that.
+function perfList(s){
   if (s.kind === "mobility") return "";
-  const mod = s.rx === false;
-  return `<section class="sec"><div class="choices" role="group" aria-label="Wersja" style="grid-template-columns:1fr 1fr"><button class="choice ${s.rx === true ? "on" : ""}" data-act="rx" data-v="1" aria-pressed="${s.rx === true}"><b>Rx</b></button><button class="choice ${mod ? "on" : ""}" data-act="rx" data-v="0" aria-pressed="${mod}"><b>Modified</b></button></div></section>`
-    + (mod ? (s.block ? blockSections(s.block, s.items || [], perfRow, null, (pi, p) => partRow(s, pi, p)) : `<section class="sec"><div class="card">${(s.items || []).map((it, i) => perfRow(it, s.kind === "strength" ? i : null)).join("")}</div></section>`) : rxPlan(s));
+  const its = s.items || [], list = h => `<div class="lines pf-list">${h}</div>`;
+  if (!s.block) return `<section class="sec">${list(its.map(perfRow).join(""))}</section>`;
+  const many = s.block.parts.length > 1;
+  return `<section class="sec">${s.block.parts.map((p, pi) => { const mine = its.filter(it => (it.part || 0) === pi), c = partCount(p.fmt), k = fmtKind(p.fmt).k, own = mine.length === 1 && ownCount(s, mine[0]);
+    const head = many && k !== "max" && k !== "load" && !(c && !own) ? `<h3 class="pf-h">${esc(shortFmt(p.fmt, mine))}</h3>` : "";
+    return head + list((c && !own ? pfRow("p" + pi, partMod(s, pi), c.emom ? "EMOM" : c.label, String(c.n), `<span class="pf-in">${cntField(s, pi, c)}${c.emom ? `<i class="pf-u">min</i>` : ""}</span>`) : "") + mine.map(perfRow).join("")); }).join("")}</section>`;
 }
-// Rx (or nothing picked yet): the planned workout, read-only, to check against what he did.
-function rxPlan(s){
-  const plan = (s.items || []).map(it => Object.assign({}, it, {ex:it.planEx, load:it.planLoad, reps:it.planReps, sets:it.planSets || it.sets, setReps:null, swap:null, claudeAt:null}));
-  plan.forEach(it => { const cur = (s.items || []).find(i => i.key === it.key); if (cur && !cur.planSets && cur.part != null && ensureSets(Object.assign({}, s), it)) it.load = it.planLoad; });
-  const row = (it, i) => itemRow(it, i, false, s.date);
-  return s.block ? blockSections(s.block, plan, row, null) : `<section class="sec"><div class="card">${plan.map((it, i) => row(it, s.kind === "strength" ? i : null)).join("")}</div></section>`;
-}
+// Rx = everything as planned. An older session marked Modified only in words stays so until something in it is edited.
+const syncRx = s => { s.rx = !((s.items || []).some(itemMod) || partsMod(s)); };
+// The number typed for a max test is that movement's result, never a change to the plan.
+const syncMax = s => maxItems(s).forEach(it => { const v = (s.score || {})["x-" + it.key]; if (v != null) it.reps = it.planReps = v; });
+function markRows(s){ (s.items || []).forEach(it => { const r = document.querySelector(`[data-pfrow="${it.key}"]`); if (r) r.classList.toggle("chg", !isMaxItem(s, it) && pfChanged(s, it)); });
+  if (s.block) s.block.parts.forEach((p, pi) => { const r = document.querySelector(`[data-pfrow="p${pi}"]`); if (r) r.classList.toggle("chg", partMod(s, pi)); }); }
 const doneRow = it => { const b = it.sets && it.scheme ? {r:setReps(it).join("-"), rest:setLoadsText(it)} : boardDose(it.ex, it.load, it.reps);
   return `<div class="row">${boardRow(b.r, exOf(it.ex).name, b.rest, dotHtml(it.load), itemMod(it) ? `<span class="prev"><s>${esc((it.planEx === it.ex ? "" : exOf(it.planEx).name + " ") + planDose(it))}</s></span>` : "")}</div>`; };
 // Estimated duration in minutes. Rough seconds per rep, carries ~1.2 s per metre, a short change between exercises,

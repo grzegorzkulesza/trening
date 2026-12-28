@@ -257,7 +257,7 @@ function lastPerf(exId, before){
   return best;
 }
 // One number to compare a set with earlier sets of the same exercise: points, or weight and reps where there are none.
-const PR_EX = ["ring-row", "band-pullup", "pullup-negative", "pushup", "ring-dip", "kb-clean-press", "kb-strict-press", "bss", "farmer-carry", "suitcase-carry"];
+const PR_EX = ["ring-row", "pullup-negative", "pushup", "ring-dip", "kb-clean-press", "kb-strict-press", "bss", "farmer-carry", "suitcase-carry"];
 const itemScore = it0 => { const it = {...it0, ex:exKey(it0.ex)}, v = ptsOf(it); if (v != null) return {v}; if (!PR_EX.includes(it.ex) || !it.reps) return null; const kg = KGS[it.load] || 0; return {v:exOf(it.ex).dist ? kg * 1000 + it.reps : kg ? oneRm(kg, it.reps) : it.reps}; };
 /* One exercise: points, where he stands (curve) and how he got here (line since 2015), then every result. */
 function seriesOf(id){

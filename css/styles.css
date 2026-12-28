@@ -1006,3 +1006,22 @@ svg[data-scr]{touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-se
 .scr-n{stroke:var(--acc);stroke-width:1.5;stroke-dasharray:4 4}
 .scr-a{fill:var(--ink);opacity:.16}
 #world .scr-on .wd-o{opacity:0}
+
+/* Result screen: the workout as one list, each number once and ready to type over. */
+.pf-list .pf-row{flex-wrap:nowrap;gap:12px;min-height:64px;padding:7px 0}
+.pf-list .pf-row.chg::before{display:none}
+.pf-list .pf-row.pf-col{flex-wrap:wrap;padding:12px 0}
+.pf-list + .pf-list{border-top:1px solid var(--line)}
+.pf-h{margin:20px 0 4px;font-size:15px;font-weight:500;color:var(--muted)}
+.pf-list .main{min-width:0}
+.pf-list .pf-name{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;color:inherit;font-family:inherit;text-align:left}
+.pf-name svg{flex:none;color:var(--faint)}
+.pf-list .plan{flex-basis:100%;font-size:15px;color:var(--muted)}
+.pf-list .pf-in{flex:none;flex-wrap:nowrap;gap:6px}
+.pf-list .pf{min-width:0;width:52px;padding:0;justify-content:center}
+.pf-list .pf input{width:100%;height:100%;text-align:center}
+.pf-list .pf-w{width:76px}
+.pf-list .pf-c{width:44px}
+.pf-list select.pf{width:auto;padding:0 10px;text-align-last:center}
+.pf-u{font-style:normal;font-size:15px;color:var(--muted)}
+@media (max-width:359px){.pf-list .pf{width:44px}.pf-list .pf-c{width:36px}.pf-list .pf-w{width:64px}.pf-list .pf-row{gap:8px}.pf-list .pf-in{gap:4px}}

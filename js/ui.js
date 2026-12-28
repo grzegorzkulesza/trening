@@ -269,7 +269,7 @@ function finishSession(){
   if (s.items.some(it => exOf(it.ex).test)){ const n = s.note || "", m = n.match(/(\d{1,2})\s*[:.]\s*(\d{2})\b/) || n.match(/(\d{1,2})\s*min\w*\s*(?:i\s*)?(\d{1,2})\s*s/i);
     const sec = m ? +m[1] * 60 + +m[2] : 0; if (sec >= 300 && sec <= 900) s.bench = {...(s.bench || {}), row2000:sec}; }
   if (s.items.some(it => it.ex === "row-2k") && (s.score || {}).time >= 300) s.bench = {...(s.bench || {}), row2000:s.score.time};
-  if (noteOk(s)) maxItems(s).forEach(it => { it.reps = it.planReps = s.score["x-" + it.key]; });
+  if (noteOk(s)) syncMax(s);
   S.micHint = false;
   const had = reviewFor(s.id);
   if (!noteOk(s)) return;
@@ -368,8 +368,8 @@ document.addEventListener("click", e => {
       const sets = it.sets.slice(), reps = setReps(it).slice();
       if (act === "setbb"){ const i = BB_LOADS.indexOf(sets[k]) + d; if (i < 0 || i >= BB_LOADS.length) return; sets[k] = BB_LOADS[i]; }
       else { if (reps[k] + d < 1) return; reps[k] += d; }
-      if (!s.future && s.status !== "prep") s.rx = false;
       setItem(s, it, {sets, setReps:reps, ...topSet(it, sets, reps)});
+      if (!s.future && S.view === "note"){ syncRx(s); commitSession(s, true); }
       if (S.sheet) renderSheet();
       const row = !S.sheet && document.querySelector(`[data-pfrow="${it.key}"]`);
       if (row) row.outerHTML = perfRow(it); else render();
@@ -383,7 +383,6 @@ document.addEventListener("click", e => {
     case "world-retry": delete World.fail[b.dataset.ex]; render(); break;
     case "ex-hist": World.fail = {}; S.exView = b.dataset.ex; S.exFrom = S.view; S.sheet = null; renderSheet(); go("ex"); break;
     case "sc-mode": { const sc = s.score || (s.score = {}); sc.mode = b.dataset.v; commitSession(s, true); render(); setTimeout(() => tapPop("sc-mode", b.dataset.v), 0); break; }
-    case "rx": { setTimeout(() => tapPop("rx", b.dataset.v), 0); s.rx = b.dataset.v === "1"; if (s.rx){ s.items.forEach(it => { Object.assign(it, {ex:it.planEx, load:it.planLoad, reps:it.planReps, swap:null}); if (it.planSets){ it.sets = it.planSets.slice(); it.setReps = null; } }); s.pfmt = {}; } commitSession(s, true); render(); break; }
     case "pf-swap": S.sheet = {type:"swap", key:b.dataset.key, perf:true}; renderSheet(); break;
     case "pick": {
       const it = editIt(); if (!it) return;
@@ -429,6 +428,7 @@ document.addEventListener("input", e => {
       sc[k] = (mv || sv) && (+sv || 0) < 60 && v > 0 ? v : null; g.classList.toggle("bad", (mv !== "" || sv !== "") && sc[k] == null);
       if (el === mi && d.length === 2) si.focus(); }
     else { d = d.slice(0, +el.maxLength || 3); el.value = d; sc[k] = d === "" ? null : +d; }
+    if (k.startsWith("x-")){ syncMax(s); syncRx(s); }
     commitSession(s, true); syncFinish(s); }
   if (e.target.dataset.note){ const s = current(); s.note = e.target.value; commitSession(s, true); }
   if (e.target.dataset.tm){ const s = current(), t = tmOf(s), k = e.target.dataset.tm; t[k] = e.target.value.replace(/\D/g, "").slice(0, 2); e.target.value = t[k];
@@ -446,8 +446,7 @@ document.addEventListener("change", e => {
     renderSheet(); render(); return; }
   if (t.dataset.pfp != null){ const s = current(), pi = +t.dataset.pfp, n = parseInt(t.value, 10), c = partCount(s.block.parts[pi].fmt);
     if (!(n > 0)){ t.value = partDone(s, pi); return; }
-    (s.pfmt || (s.pfmt = {}))[pi] = n; t.value = n; s.rx = false; commitSession(s, true);
-    const row = t.closest("[data-pfrowp]"); if (row) row.classList.toggle("chg", partMod(s, pi)); return; }
+    (s.pfmt || (s.pfmt = {}))[pi] = n; t.value = n; syncRx(s); commitSession(s, true); markRows(s); return; }
   if (t.dataset.pf){ const s = current(), it = s.items.find(i => i.key === t.dataset.key); if (!it) return; const ex = exOf(it.ex);
     if (t.dataset.pf === "set" && it.sets){ const k = +t.dataset.i, kg = parseFloat(String(t.value).replace(",", "."));
       if (!(kg > 0)){ t.value = plKg(LOADS[it.sets[k]].bb); return; }
@@ -458,8 +457,7 @@ document.addEventListener("change", e => {
         it.load = BB_LOADS.reduce((a, l) => Math.abs(LOADS[l].bb - kg) < Math.abs(LOADS[a].bb - kg) ? l : a); t.value = plKg(LOADS[it.load].bb); }
       else it.load = t.value; }
     else { const n = parseInt(t.value, 10), show = () => ex.side ? it.reps : shownReps(ex, it.reps); if (!(n > 0)){ t.value = show(); return; } it.reps = ex.side ? n : storedReps(ex, n); t.value = show(); }
-    s.rx = false; commitSession(s, true);
-    const row = t.closest("[data-pfrow]"); if (row) row.classList.toggle("chg", itemMod(it)); return; }
+    syncRx(s); commitSession(s, true); markRows(s); return; }
   if (t.classList.contains("sw")) S.swFlip = t.dataset.eq ? `.sw[data-eq="${t.dataset.eq}"]` : t.dataset.timed ? ".sw[data-timed]" : t.dataset.scft ? ".sw[data-scft]" : null;
   if (t.dataset.noeq){ setNoEq(t.dataset.noeq, t.checked); return; }
   if (t.dataset.labsw){ S.labSw = t.checked; S.swFlip = ".sw[data-labsw]"; render(); return; }
