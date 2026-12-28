@@ -1067,3 +1067,5 @@ html.skin2.dark .sheet,.fin-news{--cut:var(--surface)}
 .stick.two .btn:only-child{grid-column:1/-1}
 .sheet.move-sheet .card{padding:0;margin:0;background:none;border-top:1px solid var(--line)}
 .sheet.move-sheet .move-row{padding-left:0!important;padding-right:0!important}
+
+.pr .a-bar u{position:absolute;top:0;bottom:0;width:2px;background:var(--bg)}

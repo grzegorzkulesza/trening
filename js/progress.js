@@ -78,19 +78,20 @@ function overallSeries(H){
   const dates = [...new Set(Object.values(H).flat().map(r => r.date))].sort();
   return dates.map(d => { const lv = AREAS.map(c => H[c.id].filter(r => r.date <= d).pop()).filter(Boolean).map(r => r.level); return lv.length ? {date:d, level:Math.round(lv.reduce((a, b) => a + b, 0) / lv.length), n:lv.length} : null; }).filter(Boolean);
 }
-const wayTo = lv => { const g = groupOf(lv), n = nextGroup(g); return n ? Math.max(3, Math.min(97, (lv - g.min) / (n.min - g.min) * 100)) : 100; };
 const srcLink = () => `<p class="note src"><a href="${World.link}" target="_blank" rel="noopener">Strength standards by FitnessVolt</a></p>`;
 // Only days the coach has planned: the fallback skeleton of an unplanned week promises nothing.
 const comingDays = () => [...Array(14)].map((_, i) => addDays(today(), i)).filter(d => ((S.profile.plan || {}).days || {})[d] && !isDone(S.sessions[d]) && !isDone(S.sessions[d + "-cond"]) && blockDay(d));
 const whenText = d => d === today() ? "dziś" : d === addDays(today(), 1) ? "jutro" : ["w niedzielę", "w poniedziałek", "we wtorek", "w środę", "w czwartek", "w piątek", "w sobotę"][parseYmd(d).getDay()] + (daysApart(today(), d) > 6 ? " " + ddmm(d) : "");
 const warmWorld = () => { if (!World.warmed && lastWeight()){ World.warmed = true; Object.keys(World.lifts).forEach(ex => { const q = peakOf(ex); if (q.now) World.get(ex, q.now, q.top); }); } };
+// One scale for every bar, 0 to 100, cut where the next animal starts: a higher number always has a longer bar.
+const GATES = GROUPS.filter(g => g.min > 0 && g.min < 100).map(g => `<u style="left:${g.min}%"></u>`).join("");
 // The whole screen: every measured exercise, one tap from its details. Animals head their groups only when there is more than one; otherwise the title already says it.
 function renderProgress(){
   const all = pointResults(), O = overallSeries(levelHistory()), ov = O.length ? O[O.length - 1].level : null, g = ov == null ? null : groupOf(ov);
   const lifts = [...new Set(all.map(r => r.ex))].map(ex => ({ex, b:bestAt(all.filter(r => r.ex === ex), today())})).filter(x => x.b.v > 0).sort((a, b) => b.b.v - a.b.v);
   const name = ex => ex === "row-2k" ? "Row 2000 m" : exLabel(ex), view = ex => ex === "row-2k" ? "t:Row 2000 m" : ex;
   const row = ({ex, b}) => { const lv = toLv(b.v), q = groupOf(lv);
-    return `<button class="pr" data-act="ex-hist" data-ex="${view(ex)}" aria-label="${esc(name(ex))}, ${lv} ${plural(lv, "punkt", "punkty", "punktów")}, ${esc(b.res)}"><span class="pr-t"><b>${esc(name(ex))}</b><small>${esc(b.res)}</small></span><b class="pr-n">${lv}</b><span class="a-bar"><i style="width:${wayTo(lv).toFixed(0)}%"></i></span></button>`; };
+    return `<button class="pr" data-act="ex-hist" data-ex="${view(ex)}" aria-label="${esc(name(ex))}, ${lv} ${plural(lv, "punkt", "punkty", "punktów")}, ${esc(b.res)}"><span class="pr-t"><b>${esc(name(ex))}</b><small>${esc(b.res)}</small></span><b class="pr-n">${lv}</b><span class="a-bar"><i style="width:${Math.min(lv, 100)}%"></i>${GATES}</span></button>`; };
   const packs = GROUPS.slice().reverse().map(q => ({q, xs:lifts.filter(x => groupOf(toLv(x.b.v)) === q)})).filter(p => p.xs.length);
   // No points: nothing honest to compare with, or no first result yet.
   const days = comingDays(), next = ex => days.find(d => blockItems(d).some(it => exKey(it.ex) === ex)), last = ex => trainedSessions().sort((a, b) => a.date.localeCompare(b.date)).flatMap(x => { const t = maxItems(x); return (x.items || []).filter(i => exKey(i.ex) === ex && (i.reps || t.includes(i))); }).sort((a, b) => b.reps - a.reps)[0];
