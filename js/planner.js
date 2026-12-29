@@ -117,14 +117,10 @@ Odpowiedz wyłącznie JSON-em:
 Każda pozycja to [id, kod ciężaru, reps].`;
   },
   async ask(prompt, effort, ms){
-    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), ms);
-    try {
-      const res = await fetch(Sync.url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, signal:ctrl.signal, body:JSON.stringify({sessions:[], claude:{prompt, effort, model:COACH_MODEL}})});
-      const j = await res.json();
+      const j = await netJson(Sync.url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify({sessions:[], claude:{prompt, effort, model:COACH_MODEL}})}, ms);
       if (!j.ok || !j.claude || j.claude.error) throw new Error((j.claude && j.claude.error) || j.error || "brak odpowiedzi");
       const out = Coach.parse(j.claude.text); if (!out) throw new Error("nieczytelna odpowiedź (" + (j.claude.stop || "?") + ")");
       return out;
-    } finally { clearTimeout(timer); }
   },
   readDay(d, date){
     const parts = (Array.isArray(d.parts) ? d.parts : []).map(p => {

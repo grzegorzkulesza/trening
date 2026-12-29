@@ -8,8 +8,7 @@ const World = {
   all(){ try { return JSON.parse(localStorage.getItem(this.key) || "{}"); } catch(e){ return {}; } },
   save(k, v){ const a = this.all(); a[k] = {...v, d:today()}; Object.keys(a).forEach(x => { if (daysApart(a[x].d, today()) > this.days * 3) delete a[x]; }); try { localStorage.setItem(this.key, JSON.stringify(a)); } catch(e){} },
   async json(path, body){
-    const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
-    try { const r = await fetch(this.url + path, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body), signal:c.signal} : {signal:c.signal}); if (!r.ok) throw new Error(r.status); return await r.json(); } finally { clearTimeout(t); }
+    return netJson(this.url + path, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {}, 15000);
   },
   async pct(lift, kg, reps, bw){ const j = await this.json("/percentile", {lift, weight:kg, reps:Math.min(12, reps), bodyweight:bw, sex:"male", unit:"kg", age:45}); if (!j.gym || typeof j.gym.percentile !== "number") throw new Error("brak danych"); return {p:j.gym.percentile, n:j.gym.sample_size}; },
   // Percentages for a few weights in his age group; the thresholds shown are read between them.

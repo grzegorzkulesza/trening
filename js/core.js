@@ -13,6 +13,14 @@ if (DARK_MQ) (DARK_MQ.addEventListener ? DARK_MQ.addEventListener("change", appl
 /* ---------- helpers ---------- */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// A request with a hard deadline. On iPhone a request can neither answer nor react to abort(), so the clock ends the wait, not the network.
+function netJson(url, opts, ms, ctrl = new AbortController()){
+  let t; const dead = () => new DOMException("deadline", "AbortError");
+  return Promise.race([
+    (async () => { const r = await fetch(url, {...opts, signal:ctrl.signal}); if (r.ok === false) throw new Error("HTTP " + r.status); return r.json(); })(),
+    new Promise((_, no) => { ctrl.signal.addEventListener("abort", () => no(dead())); t = setTimeout(() => { no(dead()); ctrl.abort(); }, ms); })
+  ]).finally(() => clearTimeout(t));
+}
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const DAYS = ["niedziela","poniedziałek","wtorek","środa","czwartek","piątek","sobota"];
 const DAYS_SHORT = ["ndz","pon","wt","śr","czw","pt","sob"];

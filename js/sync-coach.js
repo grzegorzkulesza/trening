@@ -97,7 +97,7 @@ const Coach = {
   // Barbell load lists are long: one line instead of 44 codes.
   allowedText(group){ return JSON.stringify(this.allowed(group), (k, v) => Array.isArray(v) && v.length > 8 && v.every(x => LOADS[x] && LOADS[x].bb) ? v.slice(0, 6).join(", ") + " … " + v[v.length - 1] + " (co 5 kg i każdy +3 kg)" : v); },
   brief: x => ({data:x.date, rodzaj:kindLabel(x.kind), typ:x.block ? BLOCK_TITLE[x.block.type] : undefined, format:x.block ? x.block.parts.map(p => p.fmt).join(" | ") : undefined, planowanyWysilek:x.block ? x.block.effort + " (" + EFF_TXT[x.block.effort] + ")" : undefined,
-    plan:x.kind === "strength" && !x.block ? planOfSession(x) || undefined : undefined, rundy:x.block ? undefined : x.rounds, finisher:x.fin ? "EMOM " + x.fin.min + " rund: " + exOf(x.fin.ex).name + " " + finDose(x.fin) : undefined, wykonanie:x.kind !== "mobility" ? (sessionMod(x) ? "Modified" : "Rx") : undefined, zmianyWzgledemPlanu:x.kind !== "mobility" && modLines(x).length ? modLines(x) : undefined, notatka:x.note || "", wynik:x.block ? scoreBrief(x) : undefined, czas:!x.block && x.dur ? mmss(x.dur) : !x.block && x.timed === false && x.kind === "strength" ? "nie mierzony" : undefined, wysilek:effOf(x) ? effOf(x) + " (" + EFF_TXT[effOf(x)] + ")" : undefined, czasTrwania:x.block ? blockTime(x.block) || "do pierwszej niezrobionej minuty" : undefined, szacunek:!x.block && x.kind === "strength" ? estMin("strength", x.items || [], x.rounds, x.fin) + " min" : undefined,
+    plan:x.kind === "strength" && !x.block ? planOfSession(x) || undefined : undefined, rundy:x.block ? undefined : x.rounds, finisher:x.fin ? "EMOM " + x.fin.min + " rund: " + exOf(x.fin.ex).name + " " + finDose(x.fin) : undefined, wykonanie:x.kind !== "mobility" ? (sessionMod(x) ? "Modified" : "Rx") : undefined, zmianyWzgledemPlanu:x.kind !== "mobility" && modLines(x).length ? modLines(x) : undefined, notatka:x.note || "", wynik:x.block ? scoreBrief(x) : undefined, czas:!x.block && x.dur ? mmss(x.dur) : !x.block && x.timed === false && x.kind === "strength" ? "nie mierzony" : undefined, wysilek:effOf(x) ? effOf(x) + " (" + EFF_TXT[effOf(x)] + ")" : undefined, czasTrwania:x.block ? "około " + timesOf(x.block, x.items || [], x.date).parts.reduce((a, n) => a + n, 0) + " min" || "do pierwszej niezrobionej minuty" : undefined, szacunek:!x.block && x.kind === "strength" ? estMin("strength", x.items || [], x.rounds, x.fin) + " min" : undefined,
     pm5:x.pm5 ? pm5Text(x.pm5) + (x.pm5.parts && x.pm5.parts.length ? " | odcinki: " + x.pm5.parts.map(pm5Text).join("; ") : "") : undefined, cwiczenia:(x.items || []).map(it => ({key:it.key, ex:it.ex, nazwa:exOf(it.ex).name, dawka:itemDose(it), plan:it.planEx && (it.planEx !== it.ex || it.planLoad !== it.load || it.planReps !== it.reps) ? exOf(it.planEx).name + " " + planDose(it) : undefined, zamianaNaDzis:it.swap ? true : undefined}))}),
   upcoming(s){
     const out = [];
@@ -241,8 +241,17 @@ const Sync = {
   init(){
     try { this.url = localStorage.getItem(KEY_URL) || null; (JSON.parse(localStorage.getItem(KEY_Q) || "[]")).forEach(x => this.q.add(x)); } catch(e){}
     window.addEventListener("online", () => this.flush());
-    document.addEventListener("visibilitychange", () => { if (!document.hidden){ this.flush(); this.retryReview(); } });
+    document.addEventListener("visibilitychange", () => { if (document.hidden){ this.hid = Date.now(); return; }
+      // The phone froze the app for a while: a request from before is dead, start it again.
+      if (S.reviewing && this.ctrl && Date.now() - (this.hid || Date.now()) > 15000) this.ctrl.abort(); else { this.flush(); this.retryReview(); } });
   },
+  // One request with a deadline. On a weak network a request can hang for good without an error.
+  async post(body, ms){
+    const c = this.ctrl = new AbortController();
+    try { const j = await netJson(this.url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(body)}, ms, c); if (!j.ok) throw new Error(j.error || "błąd arkusza"); return j; }
+    finally { if (this.ctrl === c) this.ctrl = null; }
+  },
+  async tries(body, ms, n){ for (let i = 1; ; i++){ try { return await this.post(body, ms); } catch(e){ if (i >= n) throw e; await sleep(1000 * i); } } },
   saveQ(){ try { localStorage.setItem(KEY_Q, JSON.stringify([...this.q])); } catch(e){} },
   queue(id){ if (!this.url) return; this.q.add(id); this.saveQ(); clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 1500); },
   row(x){
@@ -256,9 +265,7 @@ const Sync = {
       reviews: ids.filter(id => id.startsWith("rv:")).map(id => S.reviews[id.slice(3)]).filter(Boolean)};
     if (ids.includes("profile")){ body.profile = S.profile; body.planText = this.planText(); }
     try {
-      const res = await fetch(this.url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(body)});
-      const j = await res.json();
-      if (!j.ok) throw new Error(j.error || "błąd arkusza");
+      await this.post(body, 30000);
       ids.forEach(id => this.q.delete(id)); this.saveQ(); this.last = Date.now(); this.err = null;
     } catch(e){ this.err = "Nie udało się wysłać do arkusza. Spróbuję ponownie."; }
     this.busy = false;
@@ -268,8 +275,7 @@ const Sync = {
   async pull(){
     if (!this.url || !navigator.onLine) return false;
     try {
-      const res = await fetch(this.url, {method:"GET"});
-      const j = await res.json();
+      const j = await netJson(this.url, {method:"GET"}, 30000);
       if (!j.ok) throw new Error("bad");
       let changed = false;
       for (const [id, r] of Object.entries(j.sessions || {})){
@@ -318,17 +324,17 @@ const Sync = {
     S.reviewing = id; S.reviewErr = null; redraw();
     for (let i = 0; i < 60 && this.busy; i++) await sleep(250);
     this.busy = true; clearTimeout(this.timer);
-    if (force && s.block) Coach.undo(s);
-    const photo = photoOf(id);
-    const body = {sessions:[this.row(s)], review:id, force:!!force, claude:{prompt:Coach.prompt(s, force ? reviewFor(id) : null, !!photo), effort:"medium", model:COACH_MODEL}};
-    if (photo) body.claude.images = [{media_type:"image/jpeg", data:photo.split(",")[1]}];
-    let got = false, relay = false;
-    if (this.q.has("profile")){ body.profile = S.profile; body.planText = this.planText(); }
-    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 150000);
+    let got = false, relay = false, saved = false;
     try {
-      const res = await fetch(this.url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(body), signal:ctrl.signal});
-      const j = await res.json();
-      if (!j.ok) throw new Error(j.error || "błąd arkusza");
+      if (force && s.block) Coach.undo(s);
+      const photo = photoOf(id);
+      const body = {sessions:[this.row(s)], review:id, force:!!force, claude:{prompt:Coach.prompt(s, force ? reviewFor(id) : null, !!photo), effort:"medium", model:COACH_MODEL}};
+      if (photo) body.claude.images = [{media_type:"image/jpeg", data:photo.split(",")[1]}];
+      if (this.q.has("profile")){ body.profile = S.profile; body.planText = this.planText(); }
+      // The result goes first, on its own and quickly: it is safe in the sheet even when the review fails.
+      const save = {sessions:body.sessions}; if (body.profile){ save.profile = body.profile; save.planText = body.planText; }
+      await this.tries(save, 15000, 3); saved = true;
+      const j = await this.tries(body, 90000, 2);
       this.q.delete(id); if (body.profile) this.q.delete("profile");
       if (j.claude){
         relay = true;
@@ -350,9 +356,9 @@ const Sync = {
       }
       this.last = Date.now(); this.err = null;
     } catch(e){
-      S.reviewErr = e.name === "AbortError" ? "Ocena trwa dłużej niż zwykle. Sprawdzę ją przy następnym otwarciu aplikacji." : "Nie udało się połączyć z arkuszem. Spróbuję ponownie przy następnym otwarciu aplikacji.";
+      S.reviewErr = ["AbortError", "TypeError"].includes(e.name) && !/undefined|function|null/.test(e.message) ? (saved ? "Trener nie odpowiedział. Wynik jest już w arkuszu." : "Słaba sieć. Wynik jest zapisany w telefonie.") : "Błąd aplikacji: " + e.message;
     }
-    clearTimeout(timer); this.busy = false; S.reviewing = null; redraw();
+    this.busy = false; S.reviewing = null; redraw();
     if (got && !relay) { await this.pull(); redraw(); }
     else if (this.q.size) await this.flush();
     if (got) Planner.auto();
@@ -363,15 +369,12 @@ const Sync = {
     const photo = photoOf(id);
     const body = {sessions:[this.row(s)], review:id, force:true, claude:{prompt:Coach.prompt(s, null, !!photo), effort:"medium", model:COACH_MODEL}};
     if (photo) body.claude.images = [{media_type:"image/jpeg", data:photo.split(",")[1]}];
-    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 150000);
     try {
-      const res = await fetch(this.url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(body), signal:ctrl.signal});
-      const j = await res.json(); if (!j.ok || !j.claude || j.claude.error) throw new Error((j.claude && j.claude.error) || j.error || "brak odpowiedzi");
+      const j = await netJson(this.url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(body)}, 150000); if (!j.ok || !j.claude || j.claude.error) throw new Error((j.claude && j.claude.error) || j.error || "brak odpowiedzi");
       const out = Coach.parse(j.claude.text); if (!out) throw new Error("nieczytelna odpowiedź");
       const ch = [].concat((out.next || []).map(c => ddmm(String(c.date)) + " " + c.key + " " + c.load + " × " + c.reps), (out.variants || []).map(c => c.slot + " → " + c.ex));
       S.previews[id] = {title:String(out.title || ""), text:String(out.text || ""), changes:ch.join("; ")};
     } catch(e){ S.previews[id] = {title:"Błąd", text:String(e.message || e), changes:""}; }
-    clearTimeout(timer);
   },
   async previewAll(){
     if (S.previewing) return; S.previewing = true; S.previews = {}; render();

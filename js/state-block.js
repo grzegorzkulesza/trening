@@ -189,6 +189,8 @@ function scoreOk(s){
   if (t.k === "amrap") return sc.rounds != null;
   if (t.k === "deathby") return sc.rounds != null;
   if (t.k === "fortime") return sc.time != null;
+  // Rowing for distance: metres are the result; a photo of the PM5 will do, the coach reads them from it.
+  if (t.k === "steady" && /na dystans/i.test(s.block.parts[0].fmt)) return sc.dist > 0 || !!photoOf(s.id);
   if (t.k === "ftornot" || t.k === "nft") return !sc.ft || sc.time != null;
   return true;
 }
