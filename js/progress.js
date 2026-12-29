@@ -83,13 +83,15 @@ const srcLink = () => `<p class="note src"><a href="${World.link}" target="_blan
 const comingDays = () => [...Array(14)].map((_, i) => addDays(today(), i)).filter(d => ((S.profile.plan || {}).days || {})[d] && !isDone(S.sessions[d]) && !isDone(S.sessions[d + "-cond"]) && blockDay(d));
 const whenText = d => d === today() ? "dziś" : d === addDays(today(), 1) ? "jutro" : ["w niedzielę", "w poniedziałek", "we wtorek", "w środę", "w czwartek", "w piątek", "w sobotę"][parseYmd(d).getDay()] + (daysApart(today(), d) > 6 ? " " + ddmm(d) : "");
 const warmWorld = () => { if (!World.warmed && lastWeight()){ World.warmed = true; Object.keys(World.lifts).forEach(ex => { const q = peakOf(ex); if (q.now) World.get(ex, q.now, q.top); }); } };
+// Bars are cut at the level thresholds (15, 30, 45…), without animals: he chose the cuts, keep them.
+const GATES = GROUPS.filter(g => g.min > 0 && g.min < 100).map(g => `<u style="left:${g.min}%"></u>`).join("");
 // The whole screen: every measured exercise, one tap from its details. The animal stands for the overall level only; exercises have points on one 0 to 100 scale.
 function renderProgress(){
   const all = pointResults(), O = overallSeries(levelHistory()), ov = O.length ? O[O.length - 1].level : null, g = ov == null ? null : groupOf(ov);
   const lifts = [...new Set(all.map(r => r.ex))].map(ex => ({ex, b:bestAt(all.filter(r => r.ex === ex), today())})).filter(x => x.b.v > 0).sort((a, b) => b.b.v - a.b.v);
   const name = ex => ex === "row-2k" ? "Row 2000 m" : exLabel(ex), view = ex => ex === "row-2k" ? "t:Row 2000 m" : ex;
   const row = ({ex, b}) => { const lv = toLv(b.v);
-    return `<button class="pr" data-act="ex-hist" data-ex="${view(ex)}" aria-label="${esc(name(ex))}, ${lv} ${plural(lv, "punkt", "punkty", "punktów")}, ${esc(b.res)}"><span class="pr-t"><b>${esc(name(ex))}</b><small>${esc(b.res)}</small></span><b class="pr-n">${lv}</b><span class="a-bar"><i style="width:${Math.min(lv, 100)}%"></i></span></button>`; };
+    return `<button class="pr" data-act="ex-hist" data-ex="${view(ex)}" aria-label="${esc(name(ex))}, ${lv} ${plural(lv, "punkt", "punkty", "punktów")}, ${esc(b.res)}"><span class="pr-t"><b>${esc(name(ex))}</b><small>${esc(b.res)}</small></span><b class="pr-n">${lv}</b><span class="a-bar"><i style="width:${Math.min(lv, 100)}%"></i>${GATES}</span></button>`; };
   // No points: nothing honest to compare with, or no first result yet.
   const days = comingDays(), next = ex => days.find(d => blockItems(d).some(it => exKey(it.ex) === ex)), last = ex => trainedSessions().sort((a, b) => a.date.localeCompare(b.date)).flatMap(x => { const t = maxItems(x); return (x.items || []).filter(i => exKey(i.ex) === ex && (i.reps || t.includes(i))); }).sort((a, b) => b.reps - a.reps)[0];
   const rest = ["pullup", "pushup"].filter(ex => !lifts.some(x => x.ex === ex)).map(ex => { const l = last(ex), n = next(ex); return l || n ? `<button class="pr" data-act="ex-hist" data-ex="${ex}"><span class="pr-t"><b>${exLabel(ex)}</b><small>${n && !l ? whenText(n) : ""}</small></span><b class="pr-n off">${l ? perfText({...l, ex}) : ""}</b></button>` : ""; }).join("");
@@ -243,9 +245,9 @@ function seriesRow(){
 }
 const topOf = a => a.slice().sort((x, y) => y.v - x.v || y.d.localeCompare(x.d))[0];
 const peakOf = id => { const a = seriesOf(id); return {now:topOf(a.filter(r => daysApart(r.d, today()) <= FRESH_DAYS)), top:topOf(a)}; };
-// What the next round ten of points takes, as a set of 5 (the way he trains), a time or reps.
+// What the next cut on the bar takes, as a set of 5 (the way he trains), a time or reps.
 function nextText(ex, lv){
-  if (lv >= 100) return ""; const min = Math.floor(lv / 10) * 10 + 10, q = min / 100;
+  const n = nextGroup(groupOf(lv)); if (!n) return ""; const min = n.min, q = min / 100;
   const t = ex === "row-2k" ? fmtTime(Math.floor(TOP["row-2k"] / Math.cbrt(q))) : ex === "pullup" ? perfText({ex, reps:Math.max(1, Math.ceil((min - 36.4) / 3.6))}) : ex === "pushup" ? Math.ceil((min - 22) / 1.24) + " reps" : plKg(BB_LOADS.map(l => LOADS[l].bb).find(k => ptsKg(ex, k, 5) >= min) || Math.ceil(q * topKg(ex) / (1 + 5 / 30))) + " kg × 5";
   return `<p class="ex-nx"><span>${min} pkt</span><b>${t}</b></p>`;
 }
