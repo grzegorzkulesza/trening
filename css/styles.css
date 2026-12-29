@@ -1075,7 +1075,6 @@ html.skin2.dark .sheet,.fin-news{--cut:var(--surface)}
 .ht-side{font-size:15px;color:var(--muted);white-space:nowrap}
 .how-nx{position:sticky;bottom:0;margin-top:auto;padding:12px 0 4px;background:var(--surface)}
 .how-nx .btn.outline{background:var(--surface)}
-.stick.cool-go .btn.outline{background:var(--bg)}
 .hold-timer.on .ht-time{color:var(--acc-t)}
 .hold-timer.end .ht-btn{background:transparent;color:var(--ink);border:1px solid var(--ink)}
 .how-nx{box-shadow:0 60px 0 var(--surface)}

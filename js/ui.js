@@ -339,7 +339,7 @@ document.addEventListener("click", e => {
   const editIt = () => s.items.find(i => i.key === S.sheet?.key);
   switch (act){
     case "go": { const back = S.view === "donedet" && b.dataset.v === "coverage"; if (b.dataset.v === "coverage" && !back) S.hMon = null, S.hLv = null; go(b.dataset.v); if (back) window.scrollTo(0, S.covY || 0); break; }
-    case "cool": coolOpen(cooldownFor(b.dataset.items.split(",").map(ex => ({ex})), b.dataset.date), +b.dataset.i, b.dataset.id || (coolSess() && b.dataset.date === today() ? coolSess().id : null)); break;
+    case "cool": coolOpen(cooldownFor(b.dataset.items.split(",").map(ex => ({ex})), b.dataset.date), +b.dataset.i, b.dataset.id); break;
     case "cool-next": { const sh = S.sheet; if (sh.list[sh.i + 1]) coolOpen(sh.list, sh.i + 1, sh.id);
       else { const x = sh.id && S.sessions[sh.id]; S.sheet = null; if (x && x.status === "done"){ x.cool = Date.now(); commitSession(x); } render(); } break; }
     case "hold-timer": holdToggle(); break;

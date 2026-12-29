@@ -21,4 +21,4 @@ Kolejność skryptów w `index.html` ma znaczenie. Wersja jest w `index.html` (`
 2. Trenuje bez telefonu, zaraz potem zapisuje wynik (czasem ze zdjęciem PM5).
 3. Sprząta, a potem robi Cool-down z telefonem, bo potrzebuje minutnika.
 
-Dlatego po zapisaniu treningu Cool-down musi być o jedno tapnięcie: na Starcie i na ekranie zrobionego treningu, także gdy ocena trenera jeszcze trwa albo nie ma sieci.
+Dlatego na ekranie zrobionego treningu jest jeden przycisk Cool-down (bez listy ćwiczeń, bez przycisku na Starcie), także gdy ocena trenera jeszcze trwa albo nie ma sieci.

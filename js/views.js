@@ -117,7 +117,7 @@ function renderHome(){
   return `<section class="screen tabbed home">${head}
     ${S.syncErr ? `<p class="banner">${esc(S.syncErr)}</p>` : ""}
     ${weekStripHtml()}
-    <div class="day-body"><div class="day-track"><div class="day-page">${dayPageHtml(sel)}</div></div></div>${planCard()}${go1 ? `<div class="home-go">${nowBtns(today(), go1)}</div>` : isToday && coolSess() ? `<div class="home-go">${coolBtn(coolSess())}</div>` : aheadBtns(sel) ? `<div class="home-go">${aheadBtns(sel)}</div>` : ""}</section>`;
+    <div class="day-body"><div class="day-track"><div class="day-page">${dayPageHtml(sel)}</div></div></div>${planCard()}${go1 ? `<div class="home-go">${nowBtns(today(), go1)}</div>` : aheadBtns(sel) ? `<div class="home-go">${aheadBtns(sel)}</div>` : ""}</section>`;
 }
 function reviewBlock(s, r){
   if (S.reviewing === s.id) return `<section class="verdict"><div class="wait"><i></i><p class="t" style="margin:0">Trener ocenia trening…</p></div></section>`;
@@ -200,9 +200,9 @@ function doneScreen(s, back){
     : `<section class="sec">${strength ? `<h2 class="sec-h">${roundsText(s.rounds)}</h2>` : ""}<div class="card">${(s.items || []).map(doneRow).join("")}${pm5}</div></section>${strength && s.fin ? finRow(s.fin) : ""}`;
   const cool = tr && isToday;
   const ev = tr && S.justDone === s.id && levelUpOf(all) ? levelUpHtml(all, true) : "";
-  return `<section class="screen fin">${head}${tr ? finStrip(s) : ""}${done}${s.note ? `<p class="done-note">${esc(s.note)}</p>` : ""}${review}${newsSec}${cool ? coolCard(s.items, s.date, s.block ? timesOf(s.block, s.items, s.date).cool : 0) : ""}
+  return `<section class="screen fin">${head}${tr ? finStrip(s) : ""}${done}${s.note ? `<p class="done-note">${esc(s.note)}</p>` : ""}${review}${newsSec}${cool ? `<div class="cool-go">${coolBtn(s)}</div>` : ""}
     ${s.photoLost && photoOf(s.id) ? `<p class="note">Zdjęcie nie dotarło do trenera. Zaktualizuj skrypt w arkuszu i zapisz notatkę jeszcze raz.</p>` : ""}
-    <div class="done-acts"><button class="btn outline" data-act="edit-done" data-id="${esc(s.id)}">Popraw wynik</button><button class="btn outline" data-act="undo-ask" data-id="${esc(s.id)}">Cofnij trening</button></div>${cool ? `<div class="stick cool-go">${coolBtn(s)}</div>` : ""}${ev}</section>`;
+    <div class="done-acts"><button class="btn outline" data-act="edit-done" data-id="${esc(s.id)}">Popraw wynik</button><button class="btn outline" data-act="undo-ask" data-id="${esc(s.id)}">Cofnij trening</button></div>${ev}</section>`;
 }
 // Plan of a future day, read-only.
 // Warm-up written out in full, as it goes on the whiteboard: the same on today's plan and on any other day.
@@ -215,9 +215,8 @@ function bbWarmNote(items, word = "rundą"){
 // Cool-down shown like the warm-up, after the workout.
 const coolCard = (items, date, min) => `<section class="sec"><h2 class="sec-h">Cool-down${secTime(min)}</h2><div class="lines">${cooldownFor(items, date).map((w, i) => { const b = boardText(w.dose); return `<button class="row cool-row" data-act="cool" data-date="${esc(date)}" data-i="${i}" data-items="${esc(items.map(it => it.ex).join(","))}" aria-label="${esc(w.name)}: jak zrobić">${boardRow(b.r, w.name, b.rest)}${CHEV}</button>`; }).join("")}</div></section>`;
 /* HIS MORNING, do not break it: he copies Warm-up and Workout onto the whiteboard, trains without the phone, SAVES the result
-   straight away, tidies up, and only then does the Cool-down WITH the phone, for its timers. So after saving, the Cool-down must be
-   one tap away on Start and on the finished workout. */
-const coolSess = () => [sessOf(today()), sessOf(today() + "-cond")].filter(x => isDone(x) && x.kind !== "mobility").sort((a, b) => (b.finishedAt || 0) - (a.finishedAt || 0))[0] || null;
+   straight away, tidies up, and only then does the Cool-down WITH the phone, for its timers. So after saving, the finished workout
+   has one Cool-down button (his choice: no list there, and no button on Start). */
 const coolBtn = s => `<button class="btn ${s.cool ? "outline" : ""}" data-act="cool" data-date="${esc(s.date)}" data-id="${esc(s.id)}" data-i="0" data-items="${esc((s.items || []).map(it => it.ex).join(","))}">${s.cool ? "Cool-down zrobiony" : "Cool-down"}</button>`;
 // How to do a cool-down move: steps, where to feel it, and a page with a picture.
 // A countdown for holds of 20 s or more: one button, Start and Stop. Two sides run by themselves, with 10 s to change over.
