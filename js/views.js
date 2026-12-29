@@ -117,7 +117,7 @@ function renderHome(){
   return `<section class="screen tabbed home">${head}
     ${S.syncErr ? `<p class="banner">${esc(S.syncErr)}</p>` : ""}
     ${weekStripHtml()}
-    <div class="day-body"><div class="day-track"><div class="day-page">${dayPageHtml(sel)}</div></div></div>${planCard()}${go1 ? `<div class="home-go">${nowBtns(today(), go1)}</div>` : aheadBtns(sel) ? `<div class="home-go">${aheadBtns(sel)}</div>` : ""}</section>`;
+    <div class="day-body"><div class="day-track"><div class="day-page">${dayPageHtml(sel)}</div></div></div>${planCard()}${go1 ? `<div class="home-go">${nowBtns(today(), go1)}</div>` : isToday && coolSess() ? `<div class="home-go">${coolBtn(coolSess())}</div>` : aheadBtns(sel) ? `<div class="home-go">${aheadBtns(sel)}</div>` : ""}</section>`;
 }
 function reviewBlock(s, r){
   if (S.reviewing === s.id) return `<section class="verdict"><div class="wait"><i></i><p class="t" style="margin:0">Trener ocenia trening…</p></div></section>`;
@@ -198,10 +198,11 @@ function doneScreen(s, back){
   const splits = scoreText(s) && scoreType(s).k === "intervals" && scoreMode(s) !== "total" ? row("Czasy", scoreText(s)) : "", pm5 = s.pm5 ? row("PM5", pm5Text(s.pm5)) : "", extra = splits || pm5 ? `<section class="sec"><div class="lines">${splits}${pm5}</div></section>` : "";
   const done = s.block ? blockSections(s.block, s.items || [], doneRow, "Workout", null, doneHead(s)) + extra
     : `<section class="sec">${strength ? `<h2 class="sec-h">${roundsText(s.rounds)}</h2>` : ""}<div class="card">${(s.items || []).map(doneRow).join("")}${pm5}</div></section>${strength && s.fin ? finRow(s.fin) : ""}`;
+  const cool = tr && isToday;
   const ev = tr && S.justDone === s.id && levelUpOf(all) ? levelUpHtml(all, true) : "";
-  return `<section class="screen fin">${head}${tr ? finStrip(s) : ""}${done}${s.note ? `<p class="done-note">${esc(s.note)}</p>` : ""}${review}${newsSec}
+  return `<section class="screen fin">${head}${tr ? finStrip(s) : ""}${done}${s.note ? `<p class="done-note">${esc(s.note)}</p>` : ""}${review}${newsSec}${cool ? coolCard(s.items, s.date, s.block ? timesOf(s.block, s.items, s.date).cool : 0) : ""}
     ${s.photoLost && photoOf(s.id) ? `<p class="note">Zdjęcie nie dotarło do trenera. Zaktualizuj skrypt w arkuszu i zapisz notatkę jeszcze raz.</p>` : ""}
-    <div class="done-acts"><button class="btn outline" data-act="edit-done" data-id="${esc(s.id)}">Popraw wynik</button><button class="btn outline" data-act="undo-ask" data-id="${esc(s.id)}">Cofnij trening</button></div>${ev}</section>`;
+    <div class="done-acts"><button class="btn outline" data-act="edit-done" data-id="${esc(s.id)}">Popraw wynik</button><button class="btn outline" data-act="undo-ask" data-id="${esc(s.id)}">Cofnij trening</button></div>${cool ? `<div class="stick cool-go">${coolBtn(s)}</div>` : ""}${ev}</section>`;
 }
 // Plan of a future day, read-only.
 // Warm-up written out in full, as it goes on the whiteboard: the same on today's plan and on any other day.
@@ -212,22 +213,29 @@ function bbWarmNote(items, word = "rundą"){
   return `<p class="note">${esc(exOf(b.ex).name)} przed pierwszą ${word}: 5 × pusty gryf${half > BAR ? ", 3 × " + plKg(half) + " kg" : ""}.</p>`;
 }
 // Cool-down shown like the warm-up, after the workout.
-const coolCard = (items, date, min) => `<section class="sec"><h2 class="sec-h">Cool-down${secTime(min)}</h2><div class="lines">${cooldownFor(items, date).map(w => { const b = boardText(w.dose); return `<button class="row cool-row" data-act="how" data-ex="${esc(w.id)}" data-dose="${esc(w.dose)}" aria-label="${esc(w.name)}: jak zrobić">${boardRow(b.r, w.name, b.rest)}${CHEV}</button>`; }).join("")}</div></section>`;
+const coolCard = (items, date, min) => `<section class="sec"><h2 class="sec-h">Cool-down${secTime(min)}</h2><div class="lines">${cooldownFor(items, date).map((w, i) => { const b = boardText(w.dose); return `<button class="row cool-row" data-act="cool" data-date="${esc(date)}" data-i="${i}" data-items="${esc(items.map(it => it.ex).join(","))}" aria-label="${esc(w.name)}: jak zrobić">${boardRow(b.r, w.name, b.rest)}${CHEV}</button>`; }).join("")}</div></section>`;
+/* HIS MORNING, do not break it: he copies Warm-up and Workout onto the whiteboard, trains without the phone, SAVES the result
+   straight away, tidies up, and only then does the Cool-down WITH the phone, for its timers. So after saving, the Cool-down must be
+   one tap away on Start and on the finished workout. */
+const coolSess = () => [sessOf(today()), sessOf(today() + "-cond")].filter(x => isDone(x) && x.kind !== "mobility").sort((a, b) => (b.finishedAt || 0) - (a.finishedAt || 0))[0] || null;
+const coolBtn = s => `<button class="btn ${s.cool ? "outline" : ""}" data-act="cool" data-date="${esc(s.date)}" data-id="${esc(s.id)}" data-i="0" data-items="${esc((s.items || []).map(it => it.ex).join(","))}">${s.cool ? "Cool-down zrobiony" : "Cool-down"}</button>`;
 // How to do a cool-down move: steps, where to feel it, and a page with a picture.
-// A plain countdown for holds of 20 s or more: one button, Start and Stop.
+// A countdown for holds of 20 s or more: one button, Start and Stop. Two sides run by themselves, with 10 s to change over.
 function holdTimerHtml(dose){
   const m = String(dose || "").match(/(\d+)\s*s\b/), sec = m ? +m[1] : 0;
   if (sec < 20) return "";
-  return `<div class="hold-timer" data-sec="${sec}"><span class="ht-time" aria-live="off">${mmss(sec)}</span><button class="btn ht-btn" data-act="hold-timer">Start</button></div>`;
+  const two = /^2\s*×/.test(String(dose));
+  return `<div class="hold-timer" data-sec="${sec}" data-two="${two ? 1 : ""}"><span class="ht-l"><span class="ht-time" aria-live="off">${mmss(sec)}</span>${two ? `<small class="ht-side">Strona 1 z 2</small>` : ""}</span><button class="btn ht-btn" data-act="hold-timer">Start</button></div>`;
 }
-function howSheetHtml(id, dose){
+function howSheetHtml(id, dose, nx){
   const ex = EX[id], h = COOL_HOW[id]; if (!ex || !h) return "";
   return `<div class="sheet how-sheet" role="dialog" aria-modal="true" aria-label="${esc(ex.name)}">${SHEET_X}
     <header class="as-head"><h2>${esc(ex.name)}</h2></header>
     <p class="how-meta"><b>${esc(dose || "")}</b><span>${esc(h.feel)}</span></p>
     ${holdTimerHtml(dose)}
     <img class="how-img" src="img/cool/${id}.jpg" alt="" onerror="this.remove()" width="800" height="503">
-    <ol class="how-steps">${h.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>`;
+    <ol class="how-steps">${h.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>
+    ${nx ? `<div class="how-nx"><button class="btn ${nx.hot ? "" : "outline"}" data-act="cool-next">${esc(nx.t)}</button></div>` : ""}</div>`;
 }
 const warmCard = (items, min) => { const W = warmupFor(items); return !W.length ? "" : `<section class="sec"><h2 class="sec-h">Warm-up${W.rounds ? `<small>${W.rounds} rundy</small>` : ""}${secTime(min)}</h2><div class="lines">${W.map(w => { const b = boardText(w.dose); return `<div class="ln">${boardRow(b.r, w.name, b.rest)}</div>`; }).join("")}${W.ramp ? `<div class="ln">${boardRow("potem", W.ramp.name, W.ramp.sets)}</div>` : ""}</div></section>`; };
 function planScreen(date, kind){

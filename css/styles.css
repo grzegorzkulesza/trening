@@ -1069,3 +1069,13 @@ html.skin2.dark .sheet,.fin-news{--cut:var(--surface)}
 
 
 .pr .a-bar u{position:absolute;top:0;bottom:0;width:2px;background:var(--bg)}
+
+/* Cool-down after the workout: guided sheet with the next move at the bottom. */
+.ht-l{display:flex;flex-direction:column;gap:4px;min-width:130px}
+.ht-side{font-size:15px;color:var(--muted);white-space:nowrap}
+.how-nx{position:sticky;bottom:0;margin-top:auto;padding:12px 0 4px;background:var(--surface)}
+.how-nx .btn.outline{background:var(--surface)}
+.stick.cool-go .btn.outline{background:var(--bg)}
+.hold-timer.on .ht-time{color:var(--acc-t)}
+.hold-timer.end .ht-btn{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+.how-nx{box-shadow:0 60px 0 var(--surface)}

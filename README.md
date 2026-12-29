@@ -14,3 +14,11 @@ Statyczny PWA bez builda. Otwiera się `index.html`, który ładuje po kolei (ws
 - `js/boot.js`: start, blokada ekranu, sprawdzanie nowej wersji
 
 Kolejność skryptów w `index.html` ma znaczenie. Wersja jest w `index.html` (`APP_VERSION` oraz `?v=` przy każdym pliku): przy wydaniu zmień ją wszędzie jednakowo, bo po niej aplikacja rozpoznaje, że jest nowa.
+
+## Przebieg dnia, którego nie wolno zepsuć
+
+1. Rano w garażu: otwiera dzisiejszy trening i przepisuje Warm-up i Workout na tablicę.
+2. Trenuje bez telefonu, zaraz potem zapisuje wynik (czasem ze zdjęciem PM5).
+3. Sprząta, a potem robi Cool-down z telefonem, bo potrzebuje minutnika.
+
+Dlatego po zapisaniu treningu Cool-down musi być o jedno tapnięcie: na Starcie i na ekranie zrobionego treningu, także gdy ocena trenera jeszcze trwa albo nie ma sieci.

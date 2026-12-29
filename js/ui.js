@@ -68,7 +68,7 @@ const chg = it.ex !== it.planEx || it.load !== it.planLoad || it.reps !== it.pla
       <header class="head"><div><h2>Zamień</h2><p class="sub">${esc(exOf(it.ex).name)} · ${esc(PATTERNS[slot.pattern] || "")}</p></div></header>
       <div class="card">${opts.map(optRow).join("") || `<div class="row"><span class="main"><span class="sub">Brak zamienników dla włączonego sprzętu.</span></span></div>`}</div></div>`;
   }
-  if (sh.type === "how") return howSheetHtml(sh.ex, sh.dose);
+  if (sh.type === "how") return howSheetHtml(sh.ex, sh.dose, coolNext(sh));
   if (sh.type === "which") return whichSheetHtml(current());
   if (sh.type === "move") return moveSheetHtml(sh.date);
   if (sh.type === "scale") return scaleSheetHtml();
@@ -82,22 +82,37 @@ const chg = it.ex !== it.planEx || it.load !== it.planLoad || it.reps !== it.pla
 }
 const SHEET_X = `<button class="icon-btn sheet-x" data-act="close" aria-label="Zamknij"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
 let sheetOut = 0;
-// Hold timer in the how-to sheet. Stops whenever the sheet changes or closes.
+// Hold timer in the cool-down sheet. It lives outside the DOM, so a redraw (the coach's review coming in) does not touch it.
 let holdT = null;
-function holdStop(reset){ if (holdT){ clearInterval(holdT.id); holdT = null; } const box = $(".hold-timer"); if (box && reset !== false){ box.classList.remove("on", "end"); box.querySelector(".ht-time").textContent = mmss(+box.dataset.sec); box.querySelector(".ht-btn").textContent = "Start"; } }
-function holdBeep(){ try { const C = window.AudioContext || window.webkitAudioContext, c = holdT && holdT.ctx || new C(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.value = .25; o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .35); } catch(e){} try { navigator.vibrate && navigator.vibrate(300); } catch(e){} }
+const HOLD_SWAP = 10;
+function holdDraw(){
+  const box = $(".hold-timer"); if (!box) return; const sec = +box.dataset.sec, two = box.dataset.two, set = (q, t) => { const e = box.querySelector(q); if (e) e.textContent = t; };
+  const over = !holdT && S.sheet && S.sheet.over;
+  box.classList.toggle("on", !!holdT); box.classList.toggle("end", !!over);
+  set(".ht-time", mmss(holdT ? Math.max(0, Math.ceil((holdT.end - Date.now()) / 1000)) : over ? 0 : sec));
+  if (two) set(".ht-side", holdT ? ["Strona 1 z 2", "Zmień stronę", "Strona 2 z 2"][holdT.p] : over ? "Obie strony" : "Strona 1 z 2");
+  set(".ht-btn", holdT ? "Stop" : over ? "Jeszcze raz" : "Start");
+}
+function holdStop(){ if (holdT){ clearInterval(holdT.id); try { holdT.ctx && holdT.ctx.close(); } catch(e){} holdT = null; } }
+function holdBeep(ctx, n = 1){ try { for (let i = 0; i < n; i++){ const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + i * .45; o.frequency.value = 880; g.gain.value = .25; o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + .3); } } catch(e){} try { navigator.vibrate && navigator.vibrate(300); } catch(e){} }
 function holdToggle(){
   const box = $(".hold-timer"); if (!box) return;
-  if (holdT){ holdStop(); return; }
-  let ctx = null; try { const C = window.AudioContext || window.webkitAudioContext; ctx = new C(); ctx.resume && ctx.resume(); } catch(e){}
-  const end = Date.now() + +box.dataset.sec * 1000;
-  box.classList.add("on"); box.classList.remove("end"); box.querySelector(".ht-btn").textContent = "Stop";
-  const tick = () => { const left = Math.max(0, Math.ceil((end - Date.now()) / 1000)); const t = box.querySelector(".ht-time"); if (t) t.textContent = mmss(left);
-    if (left <= 0){ holdBeep(); clearInterval(holdT.id); holdT = null; box.classList.remove("on"); box.classList.add("end"); box.querySelector(".ht-btn").textContent = "Jeszcze raz"; } };
-  holdT = {id:setInterval(tick, 250), ctx}; tick();
+  if (S.sheet) S.sheet.over = false;
+  if (holdT){ holdStop(); holdDraw(); return; }
+  let ctx = null; try { ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume && ctx.resume(); } catch(e){}
+  const sec = +box.dataset.sec, len = box.dataset.two ? [sec, HOLD_SWAP, sec] : [sec];
+  const tick = () => {
+    while (holdT && Date.now() >= holdT.end){
+      if (holdT.p < len.length - 1){ holdT.p++; holdT.end += len[holdT.p] * 1000; if (Date.now() < holdT.end) holdBeep(ctx); continue; }
+      holdBeep(ctx, 2); clearInterval(holdT.id); holdT = null; setTimeout(() => { try { ctx && ctx.close(); } catch(e){} }, 1500);
+      if (S.sheet){ S.sheet.over = true; const n = $("[data-act=cool-next]"); if (n) n.classList.remove("outline"); } }
+    holdDraw(); };
+  holdT = {id:setInterval(tick, 200), ctx, p:0, end:Date.now() + sec * 1000}; tick();
 }
+const coolOpen = (list, i, id) => { holdStop(); S.sheet = {type:"how", list, i, id, ex:list[i].id, dose:list[i].dose}; renderSheet(); const e = $(".sheet"); if (e) e.scrollTop = 0; };
+const coolNext = sh => { if (!sh.list) return null; const n = sh.list[sh.i + 1]; return {t:n ? "Dalej: " + n.name : "Gotowe", hot:sh.over || !/\d{2,}\s*s\b/.test(sh.dose)}; };
 function renderSheet(){
-  if (holdT && !(S.sheet && S.sheet.type === "how")) holdStop(false);
+  if (holdT && !(S.sheet && S.sheet.type === "how")) holdStop();
   const w = $("#sheet"), was = !w.hidden && !w.dataset.closing;
   if (!S.sheet){ if (!was || calm()){ w.hidden = true; w.innerHTML = ""; delete w.dataset.closing; return; }
     // Closing: the sheet drops and the backdrop fades, then it is cleared.
@@ -107,7 +122,8 @@ function renderSheet(){
     const done = () => { if (t !== sheetOut || S.sheet) return; w.getAnimations().forEach(x => x.cancel()); w.hidden = true; w.innerHTML = ""; delete w.dataset.closing; };
     if (a) a.finished.then(done, done); else done(); return; }
   sheetOut++; if (w.dataset.closing){ w.getAnimations({subtree:true}).forEach(x => x.cancel()); delete w.dataset.closing; }
-  w.innerHTML = sheetHtml(); w.hidden = false;
+  const top = was && w.querySelector(".how-sheet") ? w.querySelector(".how-sheet").scrollTop : 0;
+  w.innerHTML = sheetHtml(); w.hidden = false; holdDraw(); if (top && S.sheet.type === "how") w.querySelector(".sheet").scrollTop = top;
   if (!was){ w.animate([{background:"rgba(0,0,0,0)"}, {background:"rgba(0,0,0,.5)"}], {duration:220});
     // Opening: the sheet comes up from below on a spring and settles with a little give.
     spring(w.querySelector(".sheet"), p => ({transform:`translateY(${(1 - p) * 100}%)`}), {k:260, c:25, fill:"none"}); }
@@ -323,7 +339,9 @@ document.addEventListener("click", e => {
   const editIt = () => s.items.find(i => i.key === S.sheet?.key);
   switch (act){
     case "go": { const back = S.view === "donedet" && b.dataset.v === "coverage"; if (b.dataset.v === "coverage" && !back) S.hMon = null, S.hLv = null; go(b.dataset.v); if (back) window.scrollTo(0, S.covY || 0); break; }
-    case "how": S.sheet = {type:"how", ex:b.dataset.ex, dose:b.dataset.dose}; renderSheet(); break;
+    case "cool": coolOpen(cooldownFor(b.dataset.items.split(",").map(ex => ({ex})), b.dataset.date), +b.dataset.i, b.dataset.id || (coolSess() && b.dataset.date === today() ? coolSess().id : null)); break;
+    case "cool-next": { const sh = S.sheet; if (sh.list[sh.i + 1]) coolOpen(sh.list, sh.i + 1, sh.id);
+      else { const x = sh.id && S.sessions[sh.id]; S.sheet = null; if (x && x.status === "done"){ x.cool = Date.now(); commitSession(x); } render(); } break; }
     case "hold-timer": holdToggle(); break;
     case "move": S.sheet = {type:"move", date:b.dataset.date}; renderSheet(); break;
     case "noeq-menu": S.sheet = null; renderSheet(); setNoEq(b.dataset.date, !noEqOn(b.dataset.date)); break;
