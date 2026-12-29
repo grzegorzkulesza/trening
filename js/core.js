@@ -371,9 +371,9 @@ function warmupFor(items){
   }
   out.rounds = 2;
   if (bar && exs.some(x => x.it.heavy || x.ex.bb)) { const top = exs.filter(x => x.ex.bb && LOADS[x.it.load] && LOADS[x.it.load].bb > BAR).sort((a, b) => LOADS[b.it.load].bb - LOADS[a.it.load].bb)[0];
-    // Sets up to the working weight, written out: at least 5 kg apart, fewer reps as it gets heavier.
-    if (top){ const T = LOADS[top.it.load].bb; let was = BAR; const st = [[5, .6], [3, .75], [2, .88]].map(([n, q]) => [n, bbNear(T * q)]).filter(([, kg]) => kg - was >= 5 && kg < T && (was = kg));
-      if (st.length){ out.ramp = {name:top.ex.name, sets:st.map(([n, kg]) => n + "\u00a0×\u00a0" + plKg(kg)).join(", ") + "\u00a0kg"}; } } }
+    // Sets up to the working weight, written out: at least 5 kg apart, fewer reps as it gets heavier. Round fives only: quick to load, no 1,5 kg plates.
+    if (top){ const T = LOADS[top.it.load].bb, five = kg => BB_KG.filter(x => x % 5 === 0).reduce((a, b) => Math.abs(b - kg) < Math.abs(a - kg) - 1e-9 ? b : a); let was = BAR; const st = [[5, .6], [3, .75], [2, .88]].map(([n, q]) => [n, five(T * q)]).filter(([, kg]) => kg - was >= 5 && kg < T && (was = kg));
+      if (st.length){ out.ramp = {name:top.ex.name, sets:st}; } } }
   return out;
 }
 

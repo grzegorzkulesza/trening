@@ -236,7 +236,7 @@ function howSheetHtml(id, dose, nx){
     <ol class="how-steps">${h.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>
     ${nx ? `<div class="how-nx"><button class="btn ${nx.hot ? "" : "outline"}" data-act="cool-next">${esc(nx.t)}</button></div>` : ""}</div>`;
 }
-const warmCard = (items, min) => { const W = warmupFor(items); return !W.length ? "" : `<section class="sec"><h2 class="sec-h">Warm-up${W.rounds ? `<small>${W.rounds} rundy</small>` : ""}${secTime(min)}</h2><div class="lines">${W.map(w => { const b = boardText(w.dose); return `<div class="ln">${boardRow(b.r, w.name, b.rest)}</div>`; }).join("")}${W.ramp ? `<div class="ln">${boardRow("potem", W.ramp.name, W.ramp.sets)}</div>` : ""}</div></section>`; };
+const warmCard = (items, min) => { const W = warmupFor(items); return !W.length ? "" : `<section class="sec"><h2 class="sec-h">Warm-up${W.rounds ? `<small>${W.rounds} rundy</small>` : ""}${secTime(min)}</h2><div class="lines">${W.map(w => { const b = boardText(w.dose); return `<div class="ln">${boardRow(b.r, w.name, b.rest)}</div>`; }).join("")}</div>${W.ramp ? `<h3 class="then">Potem</h3><div class="lines">${W.ramp.sets.map(([n, kg]) => `<div class="ln">${boardRow(n, W.ramp.name, plKg(kg) + " kg")}</div>`).join("")}</div>` : ""}</section>`; };
 function planScreen(date, kind){
   const b = blockFor(date, kind);
   if (b){ const its = blockItems(date), tm = timesOf(blockInfo(b), its, date);

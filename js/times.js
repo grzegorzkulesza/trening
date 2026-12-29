@@ -39,7 +39,7 @@ function doseSec(d){
 // Minutes of every section; the total is the sum of what stands on the screen.
 function timesOf(b, items, date){
   const W = warmupFor(items), C = cooldownFor(items, date), list = (a, gap) => a.reduce((s, w) => s + doseSec(w.dose) + gap, 0);
-  const warm = W.length ? secMin(list(W, 6) * (W.rounds || 1) + (W.ramp ? W.ramp.sets.split(",").length * 75 : 0)) : 0, cool = secMin(list(C, 10));
+  const warm = W.length ? secMin(list(W, 6) * (W.rounds || 1) + (W.ramp ? W.ramp.sets.length * 75 : 0)) : 0, cool = secMin(list(C, 10));
   const parts = b.parts.map((p, i) => secMin(partTime(p, items.filter(it => (it.part || 0) === i), i, date)));
   return {warm, parts, cool, total:warm + cool + parts.reduce((a, x) => a + x, 0)};
 }
