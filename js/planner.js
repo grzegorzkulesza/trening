@@ -119,9 +119,8 @@ const Planner = {
       `
 ${FMT_RULES}
 summary: 2–3 zdania po polsku o logice tygodnia.
-trend: jedno krótkie zdanie po polsku, co z TRENDÓW zmienia się w planie tego tygodnia, konkretnie (np. „Double Unders wracają do rozgrzewki dwa razy”). Gdy trendy niczego nie zmieniają albo jest za mało pomiarów: pusty tekst.
 Odpowiedz wyłącznie JSON-em:
-{"summary":"…","trend":"","days":[{"date":"YYYY-MM-DD","type":"workout","effort":3,"min":14,"target":"…","why":"…","parts":[{"fmt":"AMRAP 14 min","items":[["ring-row","bw",10]]}]}]}
+{"summary":"…","days":[{"date":"YYYY-MM-DD","type":"workout","effort":3,"min":14,"target":"…","why":"…","parts":[{"fmt":"AMRAP 14 min","items":[["ring-row","bw",10]]}]}]}
 Każda pozycja to [id, kod ciężaru, reps].`;
   },
   async ask(prompt, effort, ms){
@@ -153,7 +152,7 @@ Każda pozycja to [id, kod ciężaru, reps].`;
       days[d.date] = this.readDay(d, d.date);
     }
     const missing = want.filter(d => !days[d]); if (missing.length) throw new Error("brakuje dni: " + missing.map(ddmm).join(", "));
-    return {mon, days, summary:String(out.summary || "").slice(0, 600), trend:String(out.trend || "").slice(0, 200), at:Date.now()};
+    return {mon, days, summary:String(out.summary || "").slice(0, 600), at:Date.now()};
   },
   async generate(mon, comment){
     if (S.planning) return;
@@ -176,7 +175,7 @@ Każda pozycja to [id, kod ciężaru, reps].`;
     Object.keys(plan.weeks).filter(m => m < old).forEach(m => { delete plan.weeks[m]; if (plan.summaries) delete plan.summaries[m]; for (let i = 0; i < 7; i++) delete plan.days[addDays(m, i)]; });
     for (let i = 0; i < 7; i++){ const d = addDays(dr.mon, i); if (d >= today() && !(S.sessions[d] && S.sessions[d].status === "done")){ delete plan.days[d]; if (S.profile.over) delete S.profile.over[d]; if (S.profile.moved){ delete S.profile.moved[d]; Object.keys(S.profile.moved).forEach(k => { if (S.profile.moved[k] === d && (k !== today() || isDone(S.sessions[k]) || isDone(S.sessions[k + "-cond"]))) delete S.profile.moved[k]; }); } if (S.profile.adapt) delete S.profile.adapt[d]; } }
     Object.entries(dr.days).forEach(([d, b]) => { plan.days[d] = {...b, rev:dr.at.toString(36)}; });
-    plan.weeks[dr.mon] = dr.at; plan.log = plan.log || {}; plan.log[dr.mon] = Object.keys(plan.days).filter(d => ymd(mondayOf(d)) === dr.mon).map(d => parseYmd(d).getDay()); plan.summaries = plan.summaries || {}; plan.summaries[dr.mon] = dr.summary; S.profile.trendNote = dr.trend ? {mon:dr.mon, text:dr.trend} : null; S.profile.plan = plan; S.profile.planDraft = null; commitProfile();
+    plan.weeks[dr.mon] = dr.at; plan.log = plan.log || {}; plan.log[dr.mon] = Object.keys(plan.days).filter(d => ymd(mondayOf(d)) === dr.mon).map(d => parseYmd(d).getDay()); plan.summaries = plan.summaries || {}; plan.summaries[dr.mon] = dr.summary; S.profile.plan = plan; S.profile.planDraft = null; commitProfile();
   },
   // Runs whenever the app opens or syncs: no tapping. After a failure it waits half an hour before trying again.
   auto(){

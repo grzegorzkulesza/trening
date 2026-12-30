@@ -27,6 +27,6 @@ Dlatego na ekranie zrobionego treningu jest jeden przycisk Cool-down (bez listy 
 
 `js/coach.js`: jeden trener (Claude) do ocen, tygodnia i szybkich zmian. Dostaje metodę, całą historię z notatkami, własny zeszyt i plan, i decyduje sam. Gdy odpowiada źle, nie dopisuj reguły na jeden przypadek: sprawdź, czego nie wie albo czego nie wolno mu zmienić. Aplikacja pilnuje tylko tego, czy odpowiedź da się pokazać i założyć na sztangę.
 
-## Trendy
+## Waga, talia i trendy
 
-`js/health.js`: pomiary (waga, noce po min. 7 h snu, energia, talia, ciśnienie) i trendy. Wszystko liczy się na nowo z surowych wyników. Trend to mediana nachyleń, od 3 pomiarów i tylko powyżej progu `min`. Pomiary są w profilu, czyli w telefonie i arkuszu Grzegorza. Do repo nie trafiają żadne jego wyniki zdrowotne, także w testach i opisach zmian.
+`js/health.js`: miesięczna pętla. Od pierwszej niedzieli miesiąca Start pyta o wagę i talię, dopóki ich nie wpisze. Trener podsumowuje miesiąc i daje trzy małe zmiany do wyboru; za miesiąc pierwsze pytanie brzmi, czy się udało, a pomiar pokazuje, czy zadziałało. Trendy testów i ćwiczeń czyta trener. Trend to mediana nachyleń, od 3 pomiarów i tylko powyżej progu `min`. Dane są w profilu, czyli w telefonie i arkuszu Grzegorza. Do repo nie trafiają żadne jego wyniki zdrowotne, także w testach i opisach zmian. Snu, energii i ciśnienia celowo nie zbieramy: nic by z nich nie wynikało dla planu.

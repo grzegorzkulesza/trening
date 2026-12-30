@@ -131,11 +131,11 @@ function renderSheet(){
 
 /* ---------- render ---------- */
 function render(){
-  // A sync arriving while he types into a tile waits until he is done.
-  const typing = document.activeElement; if (typing && typing.dataset && typing.dataset.mv && S.view === "progress"){ S.redraw = true; return; } S.redraw = false;
+  // A sync arriving while he types must not wipe the fields.
+  const typing = document.activeElement; if (typing && typing.dataset && typing.dataset.mv && S.view === "monthly") return;
   const v = S.view;
   const html = !S.loaded || v === "home" ? renderHome() : v === "note" ? renderNote() : v === "detail" ? (S.sessions[S.detail?.id] ? doneScreen(S.sessions[S.detail.id]) : renderHome()) : v === "plan" ? planScreen(S.detail.date, S.detail.kind) : v === "progress" ? renderProgress() : v === "ex" ? renderExHistory() : v === "coverage" ? renderCoverage()
-    : v === "settings" ? renderSettings() : v === "trend" ? renderTrend() : v === "week" ? renderWeek() : v === "anim" ? renderAnimLab() : v === "donedet" && String(S.detId).startsWith("h:") ? renderHistDay(S.detId) : v === "donedet" ? (S.sessions[S.detId] ? doneScreen(S.sessions[S.detId], S.detBack || "home") : renderHome()) : renderPrep();
+    : v === "settings" ? renderSettings() : v === "monthly" && S.mz ? renderMonthly() : v === "week" ? renderWeek() : v === "anim" ? renderAnimLab() : v === "donedet" && String(S.detId).startsWith("h:") ? renderHistDay(S.detId) : v === "donedet" ? (S.sessions[S.detId] ? doneScreen(S.sessions[S.detId], S.detBack || "home") : renderHome()) : renderPrep();
 
   $("#app").innerHTML = html + (S.loaded && TAB_VIEWS.includes(v) ? tabsHtml() : "");
   S.shownDay = today();
@@ -206,7 +206,7 @@ function fitDayTitle(){
 }
 window.addEventListener("resize", fitDayTitle);
 // Screens have a depth; going deeper slides the new screen in from the right over the old one, going back slides the old one away (like the back swipe).
-const DEPTH = {coverage:0, anim:2, donedet:2, home:0, prep:1, detail:1, plan:1, settings:1, board:2, week:2, progress:0, note:2, cat:2, ex:2};
+const DEPTH = {coverage:0, anim:2, donedet:2, home:0, prep:1, detail:1, plan:1, settings:1, monthly:1, board:2, week:2, progress:0, note:2, cat:2, ex:2};
 let noAnim = false;
 // J5: the save button springs into a circle, the tick draws, a ring ripples out, then the action runs.
 function saveMorph(b, then){
@@ -341,13 +341,12 @@ document.addEventListener("click", e => {
   const editIt = () => s.items.find(i => i.key === S.sheet?.key);
   switch (act){
     case "go": { const back = S.view === "donedet" && b.dataset.v === "coverage"; if (b.dataset.v === "coverage" && !back) S.hMon = null, S.hLv = null; go(b.dataset.v); if (back) window.scrollTo(0, S.covY || 0); break; }
-    case "pr-tab": S.prTab = b.dataset.v; S.mo = null; render(); break;
-    case "trend": S.trId = b.dataset.id; S.trDays = null; go("trend"); break;
-    case "tr-days": S.trDays = +b.dataset.v; if (S.view === "trend") render(); else bodyRefresh(); break;
-    case "measure": S.prTab = "tr"; S.mo = null; go("progress"); break;
-    case "mo": S.mo = S.mo === b.dataset.tile ? null : b.dataset.tile; S.trDays = null; bodyRefresh(); break;
-    case "mo-set": { const n = +b.dataset.n, k = b.dataset.id, same = (hRow(today()) || {})[k] === n; saveVals({[k]:same ? null : n}); if (!same) S.mo = null; bodyRefresh(); break; }
-    case "mo-del": if (!b.classList.contains("sure")){ b.classList.add("sure"); b.textContent = "Usunąć?"; break; } delMeasure(b.dataset.id, b.dataset.d); bodyRefresh(); break;
+    case "mo-open": openMonth(b.dataset.d); break;
+    case "mo-kept": S.mz.kept = +b.dataset.n; b.parentNode.querySelectorAll("button").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }); break;
+    case "mo-save": saveMonth(); break;
+    case "mo-edit": S.mz.edit = true; S.mz.txt = {}; render(); window.scrollTo(0, 0); break;
+    case "mo-ask": monthOf(S.mz.k).opts = null; render(); askMonth(S.mz.k); break;
+    case "mo-goal": monthOf(S.mz.k).goal = b.textContent; commitProfile(); go("home"); break;
     case "cool": coolOpen(cooldownFor(b.dataset.items.split(",").map(ex => ({ex})), b.dataset.date), +b.dataset.i, b.dataset.id); break;
     case "cool-next": { const sh = S.sheet; if (sh.list[sh.i + 1]) coolOpen(sh.list, sh.i + 1, sh.id);
       else { const x = sh.id && S.sessions[sh.id]; S.sheet = null; if (x && x.status === "done"){ x.cool = Date.now(); commitSession(x); } render(); } break; }
