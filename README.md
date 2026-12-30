@@ -29,4 +29,4 @@ Dlatego na ekranie zrobionego treningu jest jeden przycisk Cool-down (bez listy 
 
 ## Trendy
 
-`js/health.js`: pomiary (waga, sen, energia, talia, ciśnienie) i trendy. Wszystko liczy się na nowo z surowych wyników. Trend to mediana nachyleń, od 3 pomiarów i tylko powyżej progu `min`. Pomiary są w profilu, czyli w telefonie i arkuszu Grzegorza. Do repo nie trafiają żadne jego wyniki zdrowotne, także w testach i opisach zmian.
+`js/health.js`: pomiary (waga, noce po min. 7 h snu, energia, talia, ciśnienie) i trendy. Wszystko liczy się na nowo z surowych wyników. Trend to mediana nachyleń, od 3 pomiarów i tylko powyżej progu `min`. Pomiary są w profilu, czyli w telefonie i arkuszu Grzegorza. Do repo nie trafiają żadne jego wyniki zdrowotne, także w testach i opisach zmian.

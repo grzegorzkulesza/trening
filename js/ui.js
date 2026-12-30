@@ -131,9 +131,11 @@ function renderSheet(){
 
 /* ---------- render ---------- */
 function render(){
+  // A sync arriving while he types into a tile waits until he is done.
+  const typing = document.activeElement; if (typing && typing.dataset && typing.dataset.mv && S.view === "progress"){ S.redraw = true; return; } S.redraw = false;
   const v = S.view;
   const html = !S.loaded || v === "home" ? renderHome() : v === "note" ? renderNote() : v === "detail" ? (S.sessions[S.detail?.id] ? doneScreen(S.sessions[S.detail.id]) : renderHome()) : v === "plan" ? planScreen(S.detail.date, S.detail.kind) : v === "progress" ? renderProgress() : v === "ex" ? renderExHistory() : v === "coverage" ? renderCoverage()
-    : v === "settings" ? renderSettings() : v === "trend" ? renderTrend() : v === "measure" && S.mz ? renderMeasure() : v === "week" ? renderWeek() : v === "anim" ? renderAnimLab() : v === "donedet" && String(S.detId).startsWith("h:") ? renderHistDay(S.detId) : v === "donedet" ? (S.sessions[S.detId] ? doneScreen(S.sessions[S.detId], S.detBack || "home") : renderHome()) : renderPrep();
+    : v === "settings" ? renderSettings() : v === "trend" ? renderTrend() : v === "week" ? renderWeek() : v === "anim" ? renderAnimLab() : v === "donedet" && String(S.detId).startsWith("h:") ? renderHistDay(S.detId) : v === "donedet" ? (S.sessions[S.detId] ? doneScreen(S.sessions[S.detId], S.detBack || "home") : renderHome()) : renderPrep();
 
   $("#app").innerHTML = html + (S.loaded && TAB_VIEWS.includes(v) ? tabsHtml() : "");
   S.shownDay = today();
@@ -339,12 +341,13 @@ document.addEventListener("click", e => {
   const editIt = () => s.items.find(i => i.key === S.sheet?.key);
   switch (act){
     case "go": { const back = S.view === "donedet" && b.dataset.v === "coverage"; if (b.dataset.v === "coverage" && !back) S.hMon = null, S.hLv = null; go(b.dataset.v); if (back) window.scrollTo(0, S.covY || 0); break; }
-    case "pr-tab": S.prTab = b.dataset.v; render(); break;
+    case "pr-tab": S.prTab = b.dataset.v; S.mo = null; render(); break;
     case "trend": S.trId = b.dataset.id; S.trDays = null; go("trend"); break;
-    case "tr-days": S.trDays = +b.dataset.v; render(); break;
-    case "measure": openMeasure(b.dataset.d); break;
-    case "mz-e": { const n = +b.dataset.n; S.mz.energy = S.mz.energy === n ? null : n; render(); break; }
-    case "mz-save": if (saveMeasure()){ const to = S.mz.back; S.mz = null; go(to); } break;
+    case "tr-days": S.trDays = +b.dataset.v; if (S.view === "trend") render(); else bodyRefresh(); break;
+    case "measure": S.prTab = "tr"; S.mo = null; go("progress"); break;
+    case "mo": S.mo = S.mo === b.dataset.tile ? null : b.dataset.tile; S.trDays = null; bodyRefresh(); break;
+    case "mo-set": { const n = +b.dataset.n, k = b.dataset.id, same = (hRow(today()) || {})[k] === n; saveVals({[k]:same ? null : n}); if (!same) S.mo = null; bodyRefresh(); break; }
+    case "mo-del": if (!b.classList.contains("sure")){ b.classList.add("sure"); b.textContent = "Usunąć?"; break; } delMeasure(b.dataset.id, b.dataset.d); bodyRefresh(); break;
     case "cool": coolOpen(cooldownFor(b.dataset.items.split(",").map(ex => ({ex})), b.dataset.date), +b.dataset.i, b.dataset.id); break;
     case "cool-next": { const sh = S.sheet; if (sh.list[sh.i + 1]) coolOpen(sh.list, sh.i + 1, sh.id);
       else { const x = sh.id && S.sessions[sh.id]; S.sheet = null; if (x && x.status === "done"){ x.cool = Date.now(); commitSession(x); } render(); } break; }
