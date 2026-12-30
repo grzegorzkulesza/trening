@@ -38,6 +38,7 @@ USTALENIA Z GRZEGORZEM:
 - Kettlebell swing jak u Pata: podstawą jest amerykański (kb-swing-am, nad głowę); robił go latami, rosyjski (kb-swing) tylko od pierwszych treningów po przerwie. Rosyjski planujesz świadomie (nacisk na biodra, oszczędzanie barków). Wracaj do amerykańskiego od 16 kg, na 20 kg przejdź po czystych seriach. Hollow Rock × 15 jest dla niego łatwy.
 - Nie ma „not for time”. Tempo zawsze jako trzy liczby (zejście-pauza-wejście), np. „tempo 3-0-1”.
 - Ćwiczenia jednorącz i na jedną nogę podajesz łącznie (5 na stronę = 10).
+- Ciężki dzień (effort 4–5) ma być naprawdę ciężki. Gdy ostatnie ciężkie dni odczuł lżej, niż planowano, startuj wyżej.
 - Słabsze obszary (niższy poziom w aplikacji) dostają więcej uwagi, ale bez łamania metody.
 `;
 
@@ -70,6 +71,13 @@ const TEST_RULES = `TESTY (to samo, tak samo zrobione, żeby postęp był zmierz
 - Ćwiczenie pomocnicze (np. pullup-negative) ma prowadzić do testu. Bez wyniku testu z ostatnich 4 tygodni nie dawaj go dalej.
 `;
 
+// A planned classic heavy part may not go back on the decision from the last review (converted to its number of reps).
+function keepNext(fmt, id, load, n){
+  const d = (S.profile.next || {})[id], kg = (LOADS[load] || {}).bb, w = d && (LOADS[d.load] || {}).bb, sets = (String(fmt).match(/^\d+(-\d+)+/) || [""])[0].split("-");
+  if (!w || !kg || !d.dir || fmtKind(fmt).k !== "load" || new Set(sets).size !== 1 || /tempo|technik|ciężej|lżej/i.test(fmt) || d.date < addDays(today(), -56)) return load;
+  const eq = bbNear(w * (1 + d.reps / 30) / (1 + n / 30));
+  return d.dir > 0 && kg < eq || d.dir < 0 && kg > eq ? "bb" + eq : load;
+}
 const Planner = {
   catalog(){
     return Object.entries(EX).filter(([id, e]) => !/^mob-|^shoulder$|^cond-test$/.test(e.pattern || "") && !e.test && !e.interval && exAvailable(e))
@@ -86,7 +94,7 @@ const Planner = {
     return Object.values(S.sessions).filter(x => x.v === 2 && x.status === "done" && x.kind !== "mobility" && x.date >= from).sort((a, b) => a.date.localeCompare(b.date))
       .map(x => [x.date + " " + DAYS_SHORT[parseYmd(x.date).getDay()], x.block ? BLOCK_TITLE[x.block.type] + " · " + x.block.parts.map(p => p.fmt).join(" | ") : kindLabel(x.kind),
         (x.items || []).map(it => exOf(it.ex).name + " " + (it.sets && it.scheme ? setsText(it) : doseText(it.ex, it.load, it.reps))).join(", "),
-        x.block ? scoreText(x) : "", effOf(x) ? "wysiłek " + effOf(x) + "/5" : "", x.note ? "notatka: " + String(x.note).slice(0, 250) : ""].filter(Boolean).join(" ; ")).join("\n");
+        x.block ? scoreText(x) : "", effOf(x) ? "wysiłek " + effOf(x) + "/5" + (x.block ? " (plan " + x.block.effort + ")" : "") : "", x.note ? "notatka: " + String(x.note).slice(0, 250) : ""].filter(Boolean).join(" ; ")).join("\n");
   },
   // The days just before the new week that are planned but not done yet.
   ahead(mon){
@@ -102,6 +110,7 @@ const Planner = {
       "\n\nTRENINGI Z OSTATNICH 16 TYGODNI:\n" + this.history() +
       (histRecords().length ? "\n\nREKORDY SPRZED PRZERWY (BTWB, 2015–2026; tylko tło: co już umie i do czego wraca, nigdy podstawa obecnych ciężarów):\n" + histRecords().map(x => x.n + " " + x.kg + " kg × " + x.reps + ", " + x.date).join("\n") : "") +
       (lastWeight() ? "\n\nWAGA: " + lastWeight().kg + " kg (" + lastWeight().d + ")" : "") + bodyNote() +
+      "\n\nCIĘŻARY NA NASTĘPNY RAZ (decyzje po ostatnich treningach, obowiązują; przy innej liczbie powtórzeń przelicz, w metconie możesz dać lżej):\n" + (nextLoads() || "brak") + "\n" + heavyTrend() +
       "\n\n" + TEST_RULES + testsBrief(mon) +
       "\n\nJESZCZE PRZED NOWYM TYGODNIEM (zaplanowane):\n" + (this.ahead(mon) || "nic") +
       "\n\nDOSTĘPNE ĆWICZENIA (tylko te id):\n" + this.catalog() + "\nrow-2k | Row 2000 m | test | reps=metry | bw" +
@@ -130,7 +139,7 @@ Każda pozycja to [id, kod ciężaru, reps].`;
         const e = EX[id]; if (!e || !exAvailable(e)) throw new Error(date + ": nieznane ćwiczenie " + id);
         const n = Math.round(+reps); if (!(n > 0 && n <= 10000)) throw new Error(date + ": złe powtórzenia przy " + e.name);
         if (e.dist && n < 10) throw new Error(date + ": " + e.name + " podaje się w metrach");
-        return [id, fitLoad(e, load), storedReps(e, n)];
+        return [id, keepNext(fmt, id, fitLoad(e, load), n), storedReps(e, n)];
       })};
     });
     if (!parts.length) throw new Error(date + ": pusty dzień");

@@ -671,6 +671,8 @@ function clearSession(s){
   if (fresh && fresh.items.length) Object.assign(s, {items:fresh.items, rounds:fresh.rounds, plan:fresh.plan, fin:fresh.fin, block:fresh.block});
   else (s.items || []).forEach(it => { Object.assign(it, {ex:it.planEx, load:it.planLoad, reps:it.planReps, swap:null, done:0}); ["sets", "setReps", "planSets"].forEach(k => delete it[k]); });
   ["score", "pfmt", "photoLost", "reviewedKey", "reviewedNote", "reviewedDur", "reviewedScore", "reviewedMods"].forEach(k => delete s[k]);
+  const N = S.profile.next || {}, mine = Object.keys(N).filter(ex => N[ex].sess === s.id);
+  if (mine.length){ mine.forEach(ex => { const u = ((s.undo || {}).nxt || []).find(x => x.ex === ex); if (u && u.prev) N[ex] = u.prev; else delete N[ex]; }); if (s.undo) delete s.undo.nxt; commitProfile(); }
   delete S.reviews[s.id]; delete TM[s.id]; setPhoto(s.id, null); commitSession(s);
 }
 function undoDone(id){
