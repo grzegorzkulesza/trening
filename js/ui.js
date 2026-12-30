@@ -133,7 +133,7 @@ function renderSheet(){
 function render(){
   const v = S.view;
   const html = !S.loaded || v === "home" ? renderHome() : v === "note" ? renderNote() : v === "detail" ? (S.sessions[S.detail?.id] ? doneScreen(S.sessions[S.detail.id]) : renderHome()) : v === "plan" ? planScreen(S.detail.date, S.detail.kind) : v === "progress" ? renderProgress() : v === "ex" ? renderExHistory() : v === "coverage" ? renderCoverage()
-    : v === "settings" ? renderSettings() : v === "week" ? renderWeek() : v === "anim" ? renderAnimLab() : v === "donedet" && String(S.detId).startsWith("h:") ? renderHistDay(S.detId) : v === "donedet" ? (S.sessions[S.detId] ? doneScreen(S.sessions[S.detId], S.detBack || "home") : renderHome()) : renderPrep();
+    : v === "settings" ? renderSettings() : v === "trend" ? renderTrend() : v === "measure" && S.mz ? renderMeasure() : v === "week" ? renderWeek() : v === "anim" ? renderAnimLab() : v === "donedet" && String(S.detId).startsWith("h:") ? renderHistDay(S.detId) : v === "donedet" ? (S.sessions[S.detId] ? doneScreen(S.sessions[S.detId], S.detBack || "home") : renderHome()) : renderPrep();
 
   $("#app").innerHTML = html + (S.loaded && TAB_VIEWS.includes(v) ? tabsHtml() : "");
   S.shownDay = today();
@@ -339,6 +339,12 @@ document.addEventListener("click", e => {
   const editIt = () => s.items.find(i => i.key === S.sheet?.key);
   switch (act){
     case "go": { const back = S.view === "donedet" && b.dataset.v === "coverage"; if (b.dataset.v === "coverage" && !back) S.hMon = null, S.hLv = null; go(b.dataset.v); if (back) window.scrollTo(0, S.covY || 0); break; }
+    case "pr-tab": S.prTab = b.dataset.v; render(); break;
+    case "trend": S.trId = b.dataset.id; S.trDays = null; go("trend"); break;
+    case "tr-days": S.trDays = +b.dataset.v; render(); break;
+    case "measure": openMeasure(b.dataset.d); break;
+    case "mz-e": { const n = +b.dataset.n; S.mz.energy = S.mz.energy === n ? null : n; render(); break; }
+    case "mz-save": if (saveMeasure()){ const to = S.mz.back; S.mz = null; go(to); } break;
     case "cool": coolOpen(cooldownFor(b.dataset.items.split(",").map(ex => ({ex})), b.dataset.date), +b.dataset.i, b.dataset.id); break;
     case "cool-next": { const sh = S.sheet; if (sh.list[sh.i + 1]) coolOpen(sh.list, sh.i + 1, sh.id);
       else { const x = sh.id && S.sessions[sh.id]; S.sheet = null; if (x && x.status === "done"){ x.cool = Date.now(); commitSession(x); } render(); } break; }

@@ -79,7 +79,7 @@ function reviewHtml(r, withOk){
 // What belongs to one day under the week strip; swiping days moves only this.
 function dayPageHtml(sel){
   const r = latestReview(), isToday = sel === today();
-  return `${dayCardsHtml(sel)}
+  return `${dayCardsHtml(sel)}${measureRow(sel)}
     ${isToday && r && r.id !== seenReview() && r.date !== sel && S.sessions[r.id] ? `<button class="note-row" data-act="detail" data-id="${esc(r.id)}"><span><small>Trener</small>${esc(r.title || "Ocena")}</span>${CHEV}</button>` : ""}
     ${isToday && !Sync.url ? `<button class="linkbtn" data-act="go" data-v="settings">Połącz arkusz Google, żeby trener układał i oceniał treningi.</button>` : ""}`;
 }

@@ -52,23 +52,27 @@ target: krótki cel po polsku, najwyżej 40 znaków, realny dla jego obecnego te
 const rowSecs = s => (s.bench && s.bench.row2000) || (s.score || {}).time || 0;
 const avgSecs = s => { const a = [...Array(10)].map((_, i) => (s.score || {})["t" + i]).filter(Boolean); return a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0; };
 const TESTS = [
-  {n:"Pull-up strict", cat:"pull", how:'"Max reps · strict", pullup', every:28, hit:s => maxItems(s).find(it => it.ex === "pullup"), res:(s, it) => it.reps + " reps"},
-  {n:"Push-up max", cat:"push", how:'"Max reps", pushup', every:28, hit:s => maxItems(s).find(it => it.ex === "pushup"), res:(s, it) => it.reps + " reps"},
-  {n:"Row 2000 m", cat:"cond", how:'"For time", row-2k, reps 2000', every:28, hit:s => (s.items || []).find(it => it.ex === "row-2k") || (s.bench && s.bench.row2000 ? {} : null), res:s => scoreText(s) || (s.bench && s.bench.row2000 ? mmss(s.bench.row2000) : "bez czasu"), show:s => (n => n ? mmss(n) : "")(rowSecs(s)), num:s => rowSecs(s)},
+  {n:"Pull-up strict", cat:"pull", how:'"Max reps · strict", pullup', every:42, hit:s => maxItems(s).find(it => it.ex === "pullup"), res:(s, it) => it.reps + " reps"},
+  {n:"Push-up max", cat:"push", how:'"Max reps", pushup', every:42, hit:s => maxItems(s).find(it => it.ex === "pushup"), res:(s, it) => it.reps + " reps"},
+  {n:"Row 2000 m", cat:"cond", how:'"For time", row-2k, reps 2000', every:42, hit:s => (s.items || []).find(it => it.ex === "row-2k") || (s.bench && s.bench.row2000 ? {} : null), res:s => scoreText(s) || (s.bench && s.bench.row2000 ? mmss(s.bench.row2000) : "bez czasu"), show:s => (n => n ? mmss(n) : "")(rowSecs(s)), num:s => rowSecs(s)},
   {n:"Row 30 min", cat:"cond", how:'"Steady · na dystans", row-steady, reps 30', every:42, hit:s => (s.items || []).find(it => it.ex === "row-steady" && it.reps === 30), res:s => scoreText(s), num:s => -((s.score || {}).dist || 0)},
-  {n:"Row 10 × 250 m", cat:"cond", how:'"10 × 250 m · przerwa 1:00", row-m, reps 250', every:42, hit:s => s.block && /^10 × 250 m/.test(s.block.parts[0].fmt) && s.items[0], res:s => scoreText(s), show:s => (n => n ? "śr. " + mmss(Math.round(n)) : "")(avgSecs(s)), num:s => avgSecs(s)}
+  {n:"Row 10 × 250 m", cat:"cond", how:'"10 × 250 m · przerwa 1:00", row-m, reps 250', every:42, hit:s => s.block && /^10 × 250 m/.test(s.block.parts[0].fmt) && s.items[0], res:s => scoreText(s), show:s => (n => n ? "śr. " + mmss(Math.round(n)) : "")(avgSecs(s)), num:s => avgSecs(s)},
+  {n:"Dead Hang", how:'"Max reps · w sekundach", dead-hang', every:42, hit:s => maxItems(s).find(it => it.ex === "dead-hang"), res:(s, it) => it.reps + " s"},
+  {n:"Double Unders", how:'"Max reps · unbroken", double-under', every:42, hit:s => maxItems(s).find(it => it.ex === "double-under"), res:(s, it) => it.reps + " z rzędu"},
+  {n:"Knee-to-wall", how:'"Max reps · gorsza noga w cm", knee-wall', every:42, hit:s => maxItems(s).find(it => it.ex === "knee-wall"), res:(s, it) => it.reps + " cm"}
 ];
-function testResults(t){ return Object.values(S.sessions).filter(s => s.v === 2 && isDone(s) && t.hit(s)).sort((a, b) => a.date.localeCompare(b.date)).map(s => ({date:s.date, id:s.id, r:t.res(s, t.hit(s)), show:(t.show || t.res)(s, t.hit(s)), num:t.num ? t.num(s) : 0})); }
+function testResults(t){ return Object.values(S.sessions).filter(s => s.v === 2 && isDone(s) && t.hit(s)).sort((a, b) => a.date.localeCompare(b.date)).map(s => ({date:s.date, id:s.id, r:t.res(s, t.hit(s)), show:(t.show || t.res)(s, t.hit(s)), num:t.num ? t.num(s) : 0, val:t.num ? Math.abs(t.num(s)) || null : (t.hit(s) || {}).reps ?? null})); }
 function testsBrief(mon){
   const end = addDays(mon, 6), planned = d => { for (let x = today(); x < mon; x = addDays(x, 1)){ const b = isDone(S.sessions[x]) || isDone(S.sessions[x + "-cond"]) ? null : blockDay(x); if (b && d.hit({block:b, score:{}, items:blockItems(x)})) return x; } return null; };
   return TESTS.map(t => { const a = testResults(t), last = a[a.length - 1], p = planned(t), at = p || (last && last.date), due = !at || at <= addDays(end, -t.every);
     return "- " + t.n + " [" + t.how + "]: " + (a.length ? a.map(x => x.date + " " + x.r).join(", ") : "brak wyniku") + (p ? ", zaplanowane " + p : "") + (due ? " → NALEŻNY" : ""); }).join("\n");
 }
 const TEST_RULES = `TESTY (to samo, tak samo zrobione, żeby postęp był zmierzony, a nie zgadnięty):
-- Z testów oznaczonych NALEŻNY wstaw w tym tygodniu 1–2, nie więcej, w podanym formacie, na świeżo i nie dzień po dniu. Resztę zostaw na następny tydzień.
+- Testy wracają co 6–8 tygodni. Z oznaczonych NALEŻNY wstaw w tym tygodniu 1–2, nie więcej, w podanym formacie i nie dzień po dniu; resztę rozłóż na następne tygodnie.
+- W jednym treningu najwyżej jeden test. Krótki test (Max reps) jest pierwszą częścią dnia, na świeżo, a po nim zwykły trening, który nie męczy tego samego.
 - Nie wnioskuj o postępie ani jego braku z dwóch pomiarów ani z nieporównywalnych treningów. Gdy danych brakuje, zaplanuj pomiar.
 - Pull-up mierz tylko strict, bez gumy. Czerwona guma (12–17 kg przy pełnym rozciągnięciu) pomaga na dole, a prawie wcale na górze, więc daje mu niewiele: nie planuj na niej testów ani głównej pracy. Skoro robi strict, buduj go krótkimi seriami strict daleko od upadku (np. EMOM 8 min × 1, potem × 2).
-- Ćwiczenie pomocnicze (np. pullup-negative) ma prowadzić do testu. Bez wyniku testu z ostatnich 4 tygodni nie dawaj go dalej.
+- Ćwiczenie pomocnicze (np. pullup-negative) ma prowadzić do testu. Bez wyniku testu z ostatnich 8 tygodni nie dawaj go dalej.
 `;
 
 // A planned heavy part never repeats a load he has already called too light. Everything else is the coach's call.
@@ -115,8 +119,9 @@ const Planner = {
       `
 ${FMT_RULES}
 summary: 2–3 zdania po polsku o logice tygodnia.
+trend: jedno krótkie zdanie po polsku, co z TRENDÓW zmienia się w planie tego tygodnia, konkretnie (np. „Double Unders wracają do rozgrzewki dwa razy”). Gdy trendy niczego nie zmieniają albo jest za mało pomiarów: pusty tekst.
 Odpowiedz wyłącznie JSON-em:
-{"summary":"…","days":[{"date":"YYYY-MM-DD","type":"workout","effort":3,"min":14,"target":"…","why":"…","parts":[{"fmt":"AMRAP 14 min","items":[["ring-row","bw",10]]}]}]}
+{"summary":"…","trend":"","days":[{"date":"YYYY-MM-DD","type":"workout","effort":3,"min":14,"target":"…","why":"…","parts":[{"fmt":"AMRAP 14 min","items":[["ring-row","bw",10]]}]}]}
 Każda pozycja to [id, kod ciężaru, reps].`;
   },
   async ask(prompt, effort, ms){
@@ -137,6 +142,7 @@ Każda pozycja to [id, kod ciężaru, reps].`;
       })};
     });
     if (!parts.length) throw new Error(date + ": pusty dzień");
+    if (parts.reduce((n, p) => n + (fmtKind(p.fmt).k === "max" ? p.items.length : p.items.some(([id]) => id === "row-2k") ? 1 : 0), 0) > 1) throw new Error(date + ": więcej niż jeden test w treningu");
     return {type:BLOCK_TITLE[d.type] ? d.type : "workout", effort:Math.max(1, Math.min(5, Math.round(+d.effort) || 3)), min:Math.round(+d.min) || null, why:String(d.why || "").slice(0, 240), target:String(d.target || "").slice(0, 60), parts};
   },
   // Only what the app can show gets through; anything else is an error to retry, not a silently different workout.
@@ -147,7 +153,7 @@ Każda pozycja to [id, kod ciężaru, reps].`;
       days[d.date] = this.readDay(d, d.date);
     }
     const missing = want.filter(d => !days[d]); if (missing.length) throw new Error("brakuje dni: " + missing.map(ddmm).join(", "));
-    return {mon, days, summary:String(out.summary || "").slice(0, 600), at:Date.now()};
+    return {mon, days, summary:String(out.summary || "").slice(0, 600), trend:String(out.trend || "").slice(0, 200), at:Date.now()};
   },
   async generate(mon, comment){
     if (S.planning) return;
@@ -156,8 +162,9 @@ Każda pozycja to [id, kod ciężaru, reps].`;
     S.planning = true; S.planErr = null; render();
     try {
       const prev = comment && planAccepted(mon) ? {days:Object.fromEntries(Object.entries(S.profile.plan.days).filter(([d]) => ymd(mondayOf(d)) === mon))} : null;
-      const out = await this.ask(this.prompt(mon, comment, prev), "medium", 280000);
-      S.profile.planDraft = this.read(out, mon); S.planNote = ""; commitProfile();
+      const q = this.prompt(mon, comment, prev), out = await this.ask(q, "medium", 280000); let dr;
+      try { dr = this.read(out, mon); } catch(e){ dr = this.read(await this.ask(q + "\n\nTwoja poprzednia odpowiedź:\n" + JSON.stringify(out) + "\n\nAplikacja nie może jej użyć: " + e.message + ". Popraw to i zwróć cały JSON.", "medium", 280000), mon); }
+      S.profile.planDraft = dr; S.planNote = ""; commitProfile();
       this.accept();   // the coach decides: the week goes straight in
     } catch(e){ S.planErr = e.name === "AbortError" ? "Układanie trwa za długo. Spróbuj jeszcze raz." : "Nie udało się ułożyć tygodnia: " + e.message; }
     S.planning = false; render();
@@ -169,7 +176,7 @@ Każda pozycja to [id, kod ciężaru, reps].`;
     Object.keys(plan.weeks).filter(m => m < old).forEach(m => { delete plan.weeks[m]; if (plan.summaries) delete plan.summaries[m]; for (let i = 0; i < 7; i++) delete plan.days[addDays(m, i)]; });
     for (let i = 0; i < 7; i++){ const d = addDays(dr.mon, i); if (d >= today() && !(S.sessions[d] && S.sessions[d].status === "done")){ delete plan.days[d]; if (S.profile.over) delete S.profile.over[d]; if (S.profile.moved){ delete S.profile.moved[d]; Object.keys(S.profile.moved).forEach(k => { if (S.profile.moved[k] === d && (k !== today() || isDone(S.sessions[k]) || isDone(S.sessions[k + "-cond"]))) delete S.profile.moved[k]; }); } if (S.profile.adapt) delete S.profile.adapt[d]; } }
     Object.entries(dr.days).forEach(([d, b]) => { plan.days[d] = {...b, rev:dr.at.toString(36)}; });
-    plan.weeks[dr.mon] = dr.at; plan.log = plan.log || {}; plan.log[dr.mon] = Object.keys(plan.days).filter(d => ymd(mondayOf(d)) === dr.mon).map(d => parseYmd(d).getDay()); plan.summaries = plan.summaries || {}; plan.summaries[dr.mon] = dr.summary; S.profile.plan = plan; S.profile.planDraft = null; commitProfile();
+    plan.weeks[dr.mon] = dr.at; plan.log = plan.log || {}; plan.log[dr.mon] = Object.keys(plan.days).filter(d => ymd(mondayOf(d)) === dr.mon).map(d => parseYmd(d).getDay()); plan.summaries = plan.summaries || {}; plan.summaries[dr.mon] = dr.summary; S.profile.trendNote = dr.trend ? {mon:dr.mon, text:dr.trend} : null; S.profile.plan = plan; S.profile.planDraft = null; commitProfile();
   },
   // Runs whenever the app opens or syncs: no tapping. After a failure it waits half an hour before trying again.
   auto(){

@@ -53,7 +53,7 @@ const Coach = {
       "\n\nCAŁA HISTORIA (16 tygodni, z jego notatkami):\n" + Planner.history() +
       "\n\nCIĘŻARY USTALONE NA NASTĘPNY RAZ:\n" + (nextLoads() || "brak") + (heavyTrend() ? "\n" + heavyTrend() : "") +
       "\n\nPOZIOMY (punkty; 75 = mediana trenujących w jego wieku i wadze, 100 = lepszy niż 90%):\n" + Planner.levels() +
-      (lastWeight() ? "\nWaga: " + lastWeight().kg + " kg (" + lastWeight().d + ")" : "") + bodyNote();
+      bodyNote() + trendsText();
   },
   // Days he may change now: the ones already planned by him. A week not planned yet comes from the notebook and the loads.
   open(s){ const out = []; for (let i = 1; i <= 14; i++){ const d = addDays(s.date, i); if (d >= today() && planWeek(d) && !isDone(S.sessions[d]) && !isDone(S.sessions[d + "-cond"])) out.push(d); } return out; },

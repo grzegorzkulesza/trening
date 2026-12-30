@@ -29,7 +29,7 @@ const pfChanged = (s, it) => itemMod(it) || !!(ownCount(s, it) && partMod(s, it.
 function perfRow(it){
   const s = current(); if (s && s.items && s.items.includes(it)) ensureSets(s, it);
   const ex = exOf(it.ex);
-  if (isMaxItem(s, it)) return pfRow(it.key, false, ex.name, "", `<span class="pf-in"><label class="pf"><input data-sc="x-${esc(it.key)}" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="0" value="${(s.score || {})["x-" + it.key] ?? ""}" aria-label="${esc(ex.name)}, ile powtórzeń"></label><i class="pf-u">reps</i></span>`);
+  if (isMaxItem(s, it)) return pfRow(it.key, false, ex.name, "", `<span class="pf-in"><label class="pf"><input data-sc="x-${esc(it.key)}" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="0" value="${(s.score || {})["x-" + it.key] ?? ""}" aria-label="${esc(ex.name)}, wynik"></label><i class="pf-u">${ex.timed ? "s" : ex.cm ? "cm" : "reps"}</i></span>`);
   if (it.sets && it.scheme) return pfRow(it.key, itemMod(it), ex.name, planDose(it), setsHtml(it), " pf-col");
   const ls = loadsOf(ex), unit = ex.timed ? "s" : ex.dist || ex.m ? "m" : ex.minutes ? "min" : ex.cal ? "cal" : "", c = ownCount(s, it), X = `<i class="pf-u">×</i>`;
   const ld = ex.bb ? `<label class="pf"><input data-pf="load" data-key="${it.key}" inputmode="decimal" autocomplete="off" aria-label="Ciężar w kg" value="${LOADS[it.load] && LOADS[it.load].bb != null ? plKg(LOADS[it.load].bb) : ""}"></label><i class="pf-u">kg</i>`

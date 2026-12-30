@@ -48,7 +48,7 @@ const exLabel = id => { const ex = exOf(id); return ex.name + (ex.tag ? " (" + e
 const fmtTime = t => Math.floor(t / 60) + ":" + String(Math.round(t % 60)).padStart(2, "0");
 // A result without the exercise's name: "35 kg × 7", "16 kg, 2 × 5", "10 reps", "2 × 22,5 kg, 40 m".
 function perfText(it){
-  const ex = exOf(it.ex), kg = it.load && it.load !== "bw" && LOADS[it.load] ? LOADS[it.load].label : "", u = ex.timed ? " s" : ex.dist ? " m" : "", n = ex.side ? "2 × " + it.reps : String(it.reps);
+  const ex = exOf(it.ex), kg = it.load && it.load !== "bw" && LOADS[it.load] ? LOADS[it.load].label : "", u = ex.timed ? " s" : ex.cm ? " cm" : ex.dist ? " m" : "", n = ex.side ? "2 × " + it.reps : String(it.reps);
   return kg ? kg + (ex.side || u ? ", " : " × ") + n + u : n + (u || (ex.side ? "" : it.reps === 1 ? " rep" : " reps"));
 }
 const resText = it => exLabel(it.ex) + " " + perfText(it).replace(/^(\d+) reps?$/, "× $1");
@@ -96,7 +96,7 @@ function renderProgress(){
   const days = comingDays(), next = ex => days.find(d => blockItems(d).some(it => exKey(it.ex) === ex)), last = ex => trainedSessions().sort((a, b) => a.date.localeCompare(b.date)).flatMap(x => { const t = maxItems(x); return (x.items || []).filter(i => exKey(i.ex) === ex && (i.reps || t.includes(i))); }).sort((a, b) => b.reps - a.reps)[0];
   const rest = ["pullup", "pushup"].filter(ex => !lifts.some(x => x.ex === ex)).map(ex => { const l = last(ex), n = next(ex); return l || n ? `<button class="pr" data-act="ex-hist" data-ex="${ex}"><span class="pr-t"><b>${exLabel(ex)}</b><small>${n && !l ? whenText(n) : ""}</small></span><b class="pr-n off">${l ? perfText({...l, ex}) : ""}</b></button>` : ""; }).join("");
   return `<section class="screen tabbed"><header class="head home-head">${g ? `<button class="title-btn" data-act="scale" aria-label="${g.name}, ${ov} ${plural(ov, "punkt", "punkty", "punktów")}. Pokaż, z czego się składa">${badge(g, 56)}<h1 class="title">${g.name}</h1><b class="pr-ov">${ov}</b></button>` : `<h1 class="title">Progres</h1>`}<button class="icon-btn" data-act="go" data-v="settings" aria-label="Ustawienia">${GEAR}</button></header>
-    ${lifts.length ? `<div class="packs"><section class="pk-g">${lifts.map(row).join("")}</section>${rest ? `<section class="pk-g off">${rest}</section>` : ""}</div>${srcLink()}` : `<p class="note">Punkty pojawią się po pierwszym treningu ze sztangą albo teście Row 2000 m.</p>`}</section>`;
+    ${prTabs()}${S.prTab === "tr" ? trendHtml() + "</section>" : `${lifts.length ? `<div class="packs"><section class="pk-g">${lifts.map(row).join("")}</section>${rest ? `<section class="pk-g off">${rest}</section>` : ""}</div>${srcLink()}` : `<p class="note">Punkty pojawią się po pierwszym treningu ze sztangą albo teście Row 2000 m.</p>`}</section>`}`;
 }
 // The total in one picture: animals are heights, the five areas are bars growing up to them.
 function scaleSheetHtml(){
@@ -134,7 +134,7 @@ function logRow(x){
     const title = x.block ? wodTitle(x.block, x.items) : x.kind === "cond" && its.length === 1 ? exOf(its[0].ex).name : names(its).slice(0, 1).join("");
     const first = its[0], solo = x.block && ["load", "max"].includes(fmtKind(x.block.parts[0].fmt).k) ? first : null;
     const avg = (TESTS.find(t => t.show && t.hit(x)) || {}).show;
-    const res = avg ? avg(x) : scoreText(x) || (x.bench && x.bench.row2000 ? mmss(x.bench.row2000) : "") || (solo ? (fmtKind(x.block.parts[0].fmt).k === "max" ? solo.reps + " reps" : LOADS[solo.load] && solo.load !== "bw" ? loadLabel(exOf(solo.ex), solo.load) : "") : "");
+    const res = avg ? avg(x) : scoreText(x) || (x.bench && x.bench.row2000 ? mmss(x.bench.row2000) : "") || (solo ? (fmtKind(x.block.parts[0].fmt).k === "max" ? perfText(solo) : LOADS[solo.load] && solo.load !== "bw" ? loadLabel(exOf(solo.ex), solo.load) : "") : "");
     return {title, sub:names(its).filter(n => !title.replace(/\s/g, " ").includes(n.replace(/\s/g, " "))).join(", "), res}; }
   const rows = x.posts.map(q => { const w = q.p.w.trim(), m = /^(.*?) : (.*)$/.exec(w) || null, k = !m && /^([^:]+): (.*)$/.exec(w), [a, b] = (q.p.r || "").split(" | ");
     const kg = Math.max(0, ...q.lines.map(l => l.kg || 0)), t = btwbTime(a.trim());

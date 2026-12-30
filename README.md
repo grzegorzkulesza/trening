@@ -26,3 +26,7 @@ Dlatego na ekranie zrobionego treningu jest jeden przycisk Cool-down (bez listy 
 ## Trener
 
 `js/coach.js`: jeden trener (Claude) do ocen, tygodnia i szybkich zmian. Dostaje metodę, całą historię z notatkami, własny zeszyt i plan, i decyduje sam. Gdy odpowiada źle, nie dopisuj reguły na jeden przypadek: sprawdź, czego nie wie albo czego nie wolno mu zmienić. Aplikacja pilnuje tylko tego, czy odpowiedź da się pokazać i założyć na sztangę.
+
+## Trendy
+
+`js/health.js`: pomiary (waga, sen, energia, talia, ciśnienie) i trendy. Wszystko liczy się na nowo z surowych wyników. Trend to mediana nachyleń, od 3 pomiarów i tylko powyżej progu `min`. Pomiary są w profilu, czyli w telefonie i arkuszu Grzegorza. Do repo nie trafiają żadne jego wyniki zdrowotne, także w testach i opisach zmian.

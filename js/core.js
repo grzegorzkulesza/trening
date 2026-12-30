@@ -114,6 +114,8 @@ X("hang-power-clean", {name:"Hang Power Clean", pattern:"hinge", loads:BB_LOADS,
 X("power-clean", {name:"Power Clean", pattern:"hinge", loads:BB_LOADS, bb:true, def:["bb40",3], cue:"Z ziemi jak martwy ciąg do kolan, potem wybicie biodrami i szybkie łokcie. Plecy płasko przez cały ruch."});
 X("v-up", {name:"V-up", pattern:"core", def:["bw",12], cue:"Ręce i nogi proste, spotykają się nad biodrami."});
 X("single-under", {name:"Single Under", pattern:"rope", req:["rope"], def:["bw",50], cue:"Jeden obrót na jeden podskok, nisko nad ziemią."});
+X("dead-hang", {name:"Dead Hang", pattern:"vpull", req:["pullbar"], timed:true, def:["bw",30], cue:"Pełny zwis, ręce proste, barki aktywne. Koniec, gdy puszcza chwyt."});
+X("knee-wall", {name:"Knee-to-wall", pattern:"mob-ankle", cm:true, def:["bw",8], cue:"Największa odległość palców od ściany, przy której kolano jej dotyka, a pięta leży na podłodze. Mierz obie nogi, wpisz gorszą."});
 X("double-under", {name:"Double Under", pattern:"rope", req:["rope"], def:["bw",30], cue:"Dwa obroty na jeden podskok. Wyżej z nadgarstków, nie z kolan; przy rozpadzie 2 single za 1 double."});
 X("box-jump", {name:"Box Jump", pattern:"plyo", req:["box"], def:["bw",10], cue:"Skrzynia 50 cm. Lądujesz miękko całą stopą, schodzisz krokiem."});
 X("burpee", {name:"Burpee", pattern:"burpee", def:["bw",10], cue:"Klatka do podłogi, na górze wyskok z klaśnięciem nad głową."});
@@ -225,7 +227,7 @@ const storedReps = (ex, total) => ex.side ? Math.max(1, Math.round(total / 2)) :
 function doseText(exId, load, reps){
   const ex = exOf(exId);
   if (ex.interval) return reps + " × (" + ex.interval + ")";
-  if (ex.test) return "na czas";
+  if (ex.test) return "na czas"; if (ex.cm) return reps + " cm";
   if (ex.m) return reps + " m";
   if (ex.deathby) return "runda 1: 1 cal, każda kolejna +1 cal";
   if (ex.cal) return reps + " cal";
@@ -385,7 +387,7 @@ function mergeProfile(p){
   const d = defaultProfile();
   if (!p || typeof p !== "object") return d;
   const out = {...d, schedule:Array.isArray(p.schedule) ? p.schedule : d.schedule, condSchedule:Array.isArray(p.condSchedule) ? p.condSchedule : d.condSchedule, mobSchedule:[], rounds:p.rounds || d.rounds, rest:p.rest || d.rest,
-    warmStart:p.warmStart || d.warmStart, equip:{...d.equip, ...(p.equip || {})}, custom:p.custom || {}, analysis:p.analysis || null, over:p.over && typeof p.over === "object" ? p.over : {}, noeq:p.noeq && typeof p.noeq === "object" ? p.noeq : {}, moved:p.moved && typeof p.moved === "object" ? p.moved : {}, adapt:p.adapt && typeof p.adapt === "object" ? p.adapt : {}, body:p.body || null, next:p.next && typeof p.next === "object" ? p.next : {}, coach:p.coach && Array.isArray(p.coach.notes) ? p.coach : null, weight:Array.isArray(p.weight) ? p.weight : [], plan:p.plan || null, planDraft:p.planDraft || null, trainDays:Array.isArray(p.trainDays) ? p.trainDays : null, finStart:p.finStart || null, finMax:p.finMax || 10, lastBackup:p.lastBackup || null, updatedAt:p.updatedAt || 0, v:2, mig:MIG};
+    warmStart:p.warmStart || d.warmStart, equip:{...d.equip, ...(p.equip || {})}, custom:p.custom || {}, analysis:p.analysis || null, over:p.over && typeof p.over === "object" ? p.over : {}, noeq:p.noeq && typeof p.noeq === "object" ? p.noeq : {}, moved:p.moved && typeof p.moved === "object" ? p.moved : {}, adapt:p.adapt && typeof p.adapt === "object" ? p.adapt : {}, body:p.body || null, next:p.next && typeof p.next === "object" ? p.next : {}, coach:p.coach && Array.isArray(p.coach.notes) ? p.coach : null, health:p.health && Array.isArray(p.health.m) ? p.health : null, trendNote:p.trendNote || null, weight:Array.isArray(p.weight) ? p.weight : [], plan:p.plan || null, planDraft:p.planDraft || null, trainDays:Array.isArray(p.trainDays) ? p.trainDays : null, finStart:p.finStart || null, finMax:p.finMax || 10, lastBackup:p.lastBackup || null, updatedAt:p.updatedAt || 0, v:2, mig:MIG};
   if ((p.mig || 0) < 1) out.equip.barbell = true;
   if (p.v === 2 && Array.isArray(p.slots)){
     const byKey = Object.fromEntries(p.slots.map(s => [s.key, s]));
