@@ -377,7 +377,6 @@ document.addEventListener("click", e => {
     case "undo-ask": S.sheet = {type:"confirm", title:"Cofnąć trening?", text:"Usunie wynik, notatkę i ocenę. Możesz go potem wpisać od nowa.", act:"undo-done", yes:"Cofnij trening", no:"Zostaw", id:b.dataset.id}; renderSheet(); break;
     case "undo-done": { const id = S.sheet && S.sheet.id; S.sheet = null; if (id) undoDone(id); break; }
     case "review": Sync.retryReview(); break;
-    case "preview-all": Sync.previewAll(); break;
     case "seen": try { localStorage.setItem("trening:seen-review", b.dataset.id); } catch(e2){} render(); break;
     case "edit": { if (s.status !== "prep") return; const key = b.dataset.key || S.sheet?.key, it = s.items.find(i => i.key === key); if (it && ensureSets(s, it)) commitSession(s);
       S.sheet = {type:"edit", key}; renderSheet(); render(); break; }
@@ -671,8 +670,9 @@ function clearSession(s){
   if (fresh && fresh.items.length) Object.assign(s, {items:fresh.items, rounds:fresh.rounds, plan:fresh.plan, fin:fresh.fin, block:fresh.block});
   else (s.items || []).forEach(it => { Object.assign(it, {ex:it.planEx, load:it.planLoad, reps:it.planReps, swap:null, done:0}); ["sets", "setReps", "planSets"].forEach(k => delete it[k]); });
   ["score", "pfmt", "photoLost", "reviewedKey", "reviewedNote", "reviewedDur", "reviewedScore", "reviewedMods"].forEach(k => delete s[k]);
-  const N = S.profile.next || {}, mine = Object.keys(N).filter(ex => N[ex].sess === s.id);
-  if (mine.length){ mine.forEach(ex => { const u = ((s.undo || {}).nxt || []).find(x => x.ex === ex); if (u && u.prev) N[ex] = u.prev; else delete N[ex]; }); if (s.undo) delete s.undo.nxt; commitProfile(); }
+  // Undoing a workout takes back what the coach decided because of it: loads for next time and changed days.
+  if (s.undo) Coach.undo(s);
+  Object.keys(S.profile.next || {}).filter(ex => S.profile.next[ex].sess === s.id).forEach(ex => { delete S.profile.next[ex]; commitProfile(); });
   delete S.reviews[s.id]; delete TM[s.id]; setPhoto(s.id, null); commitSession(s);
 }
 function undoDone(id){

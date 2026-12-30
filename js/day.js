@@ -97,7 +97,7 @@ const Adapter = {
   prompt(date, a){
     const b = blockDay(date), cur = {date, type:b.type, effort:b.effort, min:b.min, parts:b.parts.map(p => ({fmt:p.fmt, items:p.items.map(([id, load, reps]) => [id[0] === "@" ? (slotByKey(id.slice(1)) || {}).ex || SLOT_EX[id.slice(1)] : id, load, reps])}))};
     const near = []; for (let i = 1; i <= 3; i++){ const d = addDays(date, i), n = blockDay(d); if (n) near.push(d + ": " + n.parts.map(p => p.fmt + ": " + p.items.map(([id]) => id).join(", ")).join(" | ")); }
-    return PAT_RULES + "\nOSTATNIE TRENINGI:\n" + Planner.history().split("\n").slice(-10).join("\n") + "\n\nNASTĘPNE DNI (zostają bez zmian):\n" + (near.join("\n") || "wolne") +
+    return PAT_RULES + "\nZESZYT TRENERA:\n" + notebook() + "\n\nCIĘŻARY NA NASTĘPNY RAZ:\n" + (nextLoads() || "brak") + "\n\nOSTATNIE TRENINGI:\n" + Planner.history().split("\n").slice(-10).join("\n") + "\n\nNASTĘPNE DNI (zostają bez zmian):\n" + (near.join("\n") || "wolne") +
       "\n\nDOSTĘPNE ĆWICZENIA (tylko te id):\n" + Planner.catalog() + "\n\nPLAN NA " + date + ":\n" + JSON.stringify(cur) +
       "\n\nZADANIE: zmień tylko ten jeden dzień. " + a.ask + (noEqOn(date) ? " Trenuje bez sprzętu: tylko podłoga." : "") + "\n" + FMT_RULES +
       `\nOdpowiedz wyłącznie JSON-em:\n{"days":[{"date":"${date}","type":"${b.type}","effort":3,"min":14,"target":"…","why":"…","parts":[{"fmt":"AMRAP 14 min","items":[["ring-row","bw",10]]}]}]}`;

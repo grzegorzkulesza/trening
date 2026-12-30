@@ -1,6 +1,6 @@
 "use strict";
 /* ---------- state ---------- */
-const S = {profile:defaultProfile(), sessions:{}, reviews:{}, previews:{}, previewing:false, kind:null, view:"home", sheet:null, loaded:false, busy:false, syncErr:null, notice:null, pending:{}, micHint:false, reviewing:null, reviewErr:null};
+const S = {profile:defaultProfile(), sessions:{}, reviews:{}, kind:null, view:"home", sheet:null, loaded:false, busy:false, syncErr:null, notice:null, pending:{}, micHint:false, reviewing:null, reviewErr:null};
 const slotsOf = g => S.profile.slots.filter(s => s.group === g);
 const bbOn = () => eqOk("barbell");
 const otherPlan = p => p === "A" ? "B" : "A";

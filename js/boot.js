@@ -17,7 +17,13 @@ Sync.init();
 S.loaded = true;
 document.body.classList.remove("loading");
 render();
-Sync.pull().then(changed => { Planner.auto(); if (changed && ["home", "prep", "detail", "plan", "progress"].includes(S.view)) render(); });
+// 30 Dec 2026: the new coach has no notebook yet, so he starts by reading the whole history and looking at the last workout again.
+function firstMeeting(){
+  if (S.profile.coach || !Sync.url || S.reviewing || Sync.pendingReview()) return;
+  const s = Object.values(S.sessions).filter(x => x.v === 2 && isDone(x) && x.kind !== "mobility" && x.date >= addDays(today(), -3)).sort((a, b) => (b.finishedAt || 0) - (a.finishedAt || 0))[0], r = s && reviewFor(s.id);
+  if (!r) return; Sync.setPendingReview({id:s.id, force:true, prev:r.title + r.text}); Sync.retryReview();
+}
+Sync.pull().then(changed => { firstMeeting(); Planner.auto(); if (changed && ["home", "prep", "detail", "plan", "progress"].includes(S.view)) render(); });
 // New version check: an installed iPhone app often resumes instead of restarting, so look for a newer index.html
 // whenever the app comes back to the screen, and reload if it is safe (not while writing a note or waiting for a review).
 let lastVersionCheck = 0;
