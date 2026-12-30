@@ -160,7 +160,8 @@ function hStats(){
 // Columns: all training days on top, below the same columns for each modality. An empty month keeps its 0 on the line.
 function hCols(rows, mx){
   const n = (r, k) => (r.q || {})[k] || 0, name = r => `${r.full}, ${n(r, "n")} ${plural(n(r, "n"), "trening", "treningi", "treningów")}`, pct = v => (v / mx * 100).toFixed(1);
-  const g = `style="grid-template-columns:repeat(${rows.length},minmax(0,1fr))"`, mxm = Math.max(1, ...rows.flatMap(r => MODS.map(m => n(r, m[0]))));
+  // Whole pixels, so every column is equally wide on every phone.
+  const g = `style="grid-template-columns:repeat(${rows.length},minmax(0,1fr));grid-template-columns:repeat(${rows.length},round(down,calc((100% - ${(rows.length - 1) * 6}px) / ${rows.length}),1px))"`, mxm = Math.max(1, ...rows.flatMap(r => MODS.map(m => n(r, m[0]))));
   return `<div class="vb" ${g}>${rows.map(r => `<button class="${r.now ? "now" : ""} ${n(r, "n") ? "" : "zero"}" ${r.act} ${n(r, "n") ? "" : "disabled"} aria-label="${name(r)}"><span><b>${r.off ? "" : n(r, "n")}</b><i style="height:calc(${n(r, "n") / mx} * (100% - 26px))"></i></span><small>${r.l}</small></button>`).join("")}</div>
   <div class="vm-l">${MODS.map(m => { const all = rows.reduce((a, r) => a + n(r, m[0]), 0); return `<section class="vm" role="img" aria-label="${m[1]}: ${all}"><h2>${m[1]}<b>${all}</b></h2><div ${g}>${rows.map(r => `<i class="${r.now ? "now" : ""}" style="height:${(n(r, m[0]) / mxm * 100).toFixed(1)}%"></i>`).join("")}</div></section>`; }).join("")}</div>`;
 }
