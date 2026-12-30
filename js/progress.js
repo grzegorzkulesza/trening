@@ -96,7 +96,7 @@ function renderProgress(){
   const days = comingDays(), next = ex => days.find(d => blockItems(d).some(it => exKey(it.ex) === ex)), last = ex => trainedSessions().sort((a, b) => a.date.localeCompare(b.date)).flatMap(x => { const t = maxItems(x); return (x.items || []).filter(i => exKey(i.ex) === ex && (i.reps || t.includes(i))); }).sort((a, b) => b.reps - a.reps)[0];
   const rest = ["pullup", "pushup"].filter(ex => !lifts.some(x => x.ex === ex)).map(ex => { const l = last(ex), n = next(ex); return l || n ? `<button class="pr" data-act="ex-hist" data-ex="${ex}"><span class="pr-t"><b>${exLabel(ex)}</b><small>${n && !l ? whenText(n) : ""}</small></span><b class="pr-n off">${l ? perfText({...l, ex}) : ""}</b></button>` : ""; }).join("");
   return `<section class="screen tabbed"><header class="head home-head">${g ? `<button class="title-btn" data-act="scale" aria-label="${g.name}, ${ov} ${plural(ov, "punkt", "punkty", "punktów")}. Pokaż, z czego się składa">${badge(g, 56)}<h1 class="title">${g.name}</h1><b class="pr-ov">${ov}</b></button>` : `<h1 class="title">Progres</h1>`}<button class="icon-btn" data-act="go" data-v="settings" aria-label="Ustawienia">${GEAR}</button></header>
-    ${bodyChart()}${goalNow() && goalNow() !== NO_CHANGE ? `<p class="body-t"><span>Zmiana miesiąca</span>${esc(goalNow())}</p>` : ""}${lifts.length ? `<div class="packs"><section class="pk-g">${lifts.map(row).join("")}</section>${rest ? `<section class="pk-g off">${rest}</section>` : ""}</div>${srcLink()}` : `<p class="note">Punkty pojawią się po pierwszym treningu ze sztangą albo teście Row 2000 m.</p>`}</section>`;
+    ${bodyChart()}${goalNow() && goalNow() !== NO_CHANGE ? `<p class="body-t"><span>Zmiana miesiąca</span>${esc(goalNow())}</p>` : ""}${lifts.length ? `<div class="packs"><section class="pk-g">${lifts.map(row).join("")}</section>${rest ? `<section class="pk-g off">${rest}</section>` : ""}</div><button class="note-row" data-act="go" data-v="records"><span>Rekordy</span>${CHEV}</button>${srcLink()}` : `<p class="note">Punkty pojawią się po pierwszym treningu ze sztangą albo teście Row 2000 m.</p>`}</section>`;
 }
 // The total in one picture: animals are heights, the five areas are bars growing up to them.
 function scaleSheetHtml(){
@@ -117,74 +117,82 @@ function sessMods(x){
   const has = {}; for (const it of x.items || []){ const ex = exOf(it.ex); if (ex.pattern === "shoulder") continue; has[String(ex.pattern).startsWith("cond") ? "M" : it.load && it.load !== "bw" ? "W" : "G"] = 1; }
   return MODS.map(m => m[0]).filter(k => has[k]);
 }
-/* Historia: a month of training as a calendar and a list with results; its name opens all the years. */
+/* Historia: every month since the first one, newest on top, in the same signs as the week strip on Start: white date and a square = trained. The year opens the columns. */
 const covAll = () => trainedSessions().concat(histSessions());
 // BTWB logs each part of a day as its own entry; here a day of training counts once, like in this app.
 const covCount = xs => new Set(xs.map(x => x.date)).size;
 const MON3 = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"];
 const MON_N = ["Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec", "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień"];
-// Months with training plus the current one, oldest first; arrows skip the empty ones.
-const hMonths = () => [...new Set(covAll().map(x => x.date.slice(0, 7)).concat(today().slice(0, 7)))].sort();
-const hMonth = () => S.hMon || today().slice(0, 7);
-const btwbTime = r => { const m = /^(?:(\d+) hrs? ?)?(?:(\d+) mins?)? ?(?:(\d+) secs?)?$/.exec(r); if (!m) return null; const t = +(m[1] || 0) * 3600 + +(m[2] || 0) * 60 + +(m[3] || 0); return t ? mmss(t) : ""; };
-// One log row: name, the movements the name does not say, result.
-function logRow(x){
-  if (!x.hist){
-    const its = (x.items || []).map(it => ({...it, ex:EX_ALIAS[it.ex] || it.ex})), names = a => [...new Set(a.map(it => exOf(it.ex).name))];
-    const title = x.block ? wodTitle(x.block, x.items) : x.kind === "cond" && its.length === 1 ? exOf(its[0].ex).name : names(its).slice(0, 1).join("");
-    const first = its[0], solo = x.block && ["load", "max"].includes(fmtKind(x.block.parts[0].fmt).k) ? first : null;
-    const avg = (TESTS.find(t => t.show && t.hit(x)) || {}).show;
-    const res = avg ? avg(x) : scoreText(x) || (x.bench && x.bench.row2000 ? mmss(x.bench.row2000) : "") || (solo ? (fmtKind(x.block.parts[0].fmt).k === "max" ? perfText(solo) : LOADS[solo.load] && solo.load !== "bw" ? loadLabel(exOf(solo.ex), solo.load) : "") : "");
-    return {title, sub:names(its).filter(n => !title.replace(/\s/g, " ").includes(n.replace(/\s/g, " "))).join(", "), res}; }
-  const rows = x.posts.map(q => { const w = q.p.w.trim(), m = /^(.*?) : (.*)$/.exec(w) || null, k = !m && /^([^:]+): (.*)$/.exec(w), [a, b] = (q.p.r || "").split(" | ");
-    const kg = Math.max(0, ...q.lines.map(l => l.kg || 0)), t = btwbTime(a.trim());
-    const res = /^completed$/i.test(a) ? "" : t != null ? t : /^[\d.,]+ kg$/.test(a.trim()) ? (kg ? plKg(kg) + " kg" : a) : a.replace(/ \+ .*/, "").replace(/\.0 /, " ");
-    return {title:m ? m[1] + " " + m[2] : k ? k[1] : w, sub:k ? k[2].replace(/,? and /g, ", ") : "", res}; });
-  return rows.length === 1 ? rows[0] : {title:rows[0].title, sub:[rows[0].sub].concat(rows.slice(1).map(r => r.title)).filter(Boolean).join(", "), res:rows[0].res};
-}
 function renderCoverage(){
-  return S.hLv === "all" ? renderYears() : S.hLv === "year" ? renderYear() : renderMonth();
+  return S.hLv === "all" ? renderYears() : S.hLv === "year" ? renderYear() : renderCalendar();
 }
-function renderMonth(){
-  const mo = hMonth(), all = hMonths(), t = today(), [y, m] = mo.split("-").map(Number), xs = covAll().filter(x => x.date.slice(0, 7) === mo).sort((a, b) => b.date.localeCompare(a.date));
-  const prev = all.filter(k => k < mo).pop(), next = all.find(k => k > mo), len = new Date(y, m, 0).getDate(), lead = (new Date(y, m - 1, 1).getDay() + 6) % 7, by = {}, mods = {}; xs.forEach(x => { if (!by[x.date]) by[x.date] = x; (mods[x.date] || (mods[x.date] = new Set())); sessMods(x).forEach(k => mods[x.date].add(k)); });
-  const day = d => { const k = mo + "-" + String(d).padStart(2, "0"), x = by[k], c = k === t ? " now" : "";
-    return x ? `<button class="hc-d on${c}" data-act="done-det" data-id="${esc(x.id)}" aria-label="${dayLabel(parseYmd(k))}, ${MODS.filter(q => mods[k].has(q[0])).map(q => q[1]).join(", ")}, pokaż trening"><i>${d}<span>${MODS.filter(q => mods[k].has(q[0])).map(q => `<em class="m-${q[0]}"></em>`).join("")}</span></i></button>` : `<span class="hc-d${c}"><i>${d}</i></span>`; };
-  const row = x => { const r = logRow(x), dt = parseYmd(x.date);
-    return `<button class="lg-r" data-act="done-det" data-id="${esc(x.id)}"><span class="lg-d"><b>${dt.getDate()}</b><small>${["nd", "pn", "wt", "śr", "cz", "pt", "sb"][dt.getDay()]}</small></span><span class="lg-n"><b>${esc(r.title)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ""}</span><span class="lg-s">${esc(r.res)}</span></button>`; };
-  const many = all.length > 1;
-  return `<section class="screen tabbed"><header class="head home-head cov-nav"><h1 class="title cov-t">${many ? `<button class="h-open" data-act="h-lv" data-l="year" data-y="${y}" aria-label="${MON_N[m - 1]} ${y}, pokaż cały rok">` : ""}${MON_N[m - 1]}${y !== +t.slice(0, 4) ? " " + y : ""}${many ? `${CHEV}</button>` : ""}</h1><span class="wk-arrows"><button data-act="h-go" data-m="${prev || ""}" aria-label="Wcześniej" ${prev ? "" : "disabled"}>${BACK}</button><button data-act="h-go" data-m="${next || ""}" aria-label="Później" ${next ? "" : "disabled"}><span style="display:inline-flex;transform:scaleX(-1)">${BACK}</span></button></span></header>
-    <div class="hc">${["P", "W", "Ś", "C", "P", "S", "N"].map(l => `<span class="hc-l">${l}</span>`).join("")}${"<span></span>".repeat(lead)}${[...Array(len)].map((_, i) => day(i + 1)).join("")}</div>
-    ${xs.length ? `<div class="hc-k">${MODS.map(q => `<span><em class="m-${q[0]}"></em>${q[1]}</span>`).join("")}</div>` : ""}
-    ${xs.length ? `<section class="sec"><h2 class="sec-h">${covCount(xs)} ${plural(covCount(xs), "trening", "treningi", "treningów")}</h2><div class="lg">${xs.map(row).join("")}</div></section>` : ""}
-  </section>`;
+const covFirst = () => covAll().reduce((a, x) => x.date < a ? x.date : a, today()).slice(0, 7);
+const monBack = (mo, n) => { const [y, m] = mo.split("-").map(Number), d = new Date(y, m - 1 - n, 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
+const H_STEP = 6;   // months drawn at a time while he scrolls
+function calMonths(from, n){
+  const by = {}, t = today(), first = covFirst(); covAll().forEach(x => { if (!by[x.date]) by[x.date] = x; });
+  return [...Array(n)].map((_, i) => monBack(t.slice(0, 7), from + i)).filter(mo => mo >= first).map(mo => {
+    const [y, m] = mo.split("-").map(Number), len = new Date(y, m, 0).getDate(), lead = (new Date(y, m - 1, 1).getDay() + 6) % 7, ds = [...Array(len)].map((_, i) => mo + "-" + String(i + 1).padStart(2, "0")), c = ds.filter(d => by[d]).length;
+    const day = (d, i) => by[d] ? `<button class="hd on ${d === t ? "now" : ""}" data-act="done-det" data-id="${esc(by[d].id)}" aria-label="${dayLabel(parseYmd(d))}, pokaż trening">${i + 1}<u></u></button>` : `<span class="hd ${d === t ? "now" : ""}">${i + 1}</span>`;
+    return `<section class="hm ${c ? "" : "none"}" data-mon="${mo}"><h2>${MON_N[m - 1]}<i>${c}</i></h2>${c || mo === t.slice(0, 7) ? `<div class="hg">${"<span></span>".repeat(lead)}${ds.map(day).join("")}</div>` : ""}</section>`; }).join("");
 }
-// Trend bars, oldest first: length = days trained, colours = how many of those days had each modality.
+function renderCalendar(){
+  if (!S.hN) S.hN = H_STEP; const y = (S.hMon || today()).slice(0, 4);
+  return `<section class="screen tabbed"><header class="hc-top"><h1 class="title cov-t"><button class="h-open" data-act="h-lv" data-l="year" data-y="${y}" aria-label="${y}, pokaż cały rok"><span>${y}</span>${CHEV}</button></h1><div class="hg hl">${["P", "W", "Ś", "C", "P", "S", "N"].map(l => `<span>${l}</span>`).join("")}</div></header><div class="hcal">${calMonths(0, S.hN)}</div></section>`;
+}
+function openMonthCal(mo){
+  const [y, m] = mo.split("-").map(Number), t = today(), n = (+t.slice(0, 4) - y) * 12 + +t.slice(5, 7) - m; S.hLv = null; S.hMon = mo; S.hN = Math.max(H_STEP, n + H_STEP); render();
+  const e = document.querySelector(`[data-mon="${mo}"]`), h = $(".hc-top"); window.scrollTo(0, n && e ? e.getBoundingClientRect().top + scrollY - h.offsetHeight - 12 : 0);
+}
+// While he scrolls: older months are added below and the year at the top follows.
+document.addEventListener("scroll", () => {
+  const h = S.view === "coverage" && $(".hc-top"), cal = h && $(".hcal"); if (!cal) return;
+  if (cal.getBoundingClientRect().bottom < innerHeight * 2){ const more = calMonths(S.hN, H_STEP); if (more){ S.hN += H_STEP; cal.insertAdjacentHTML("beforeend", more); } }
+  const edge = h.getBoundingClientRect().bottom + 40, on = [...cal.children].find(e => e.getBoundingClientRect().bottom > edge), b = h.querySelector(".h-open"); if (!on) return;
+  S.hMon = on.dataset.mon; const y = S.hMon.slice(0, 4); if (b.dataset.y !== y){ b.dataset.y = y; b.setAttribute("aria-label", y + ", pokaż cały rok"); b.firstElementChild.textContent = y; }
+}, {passive:true});
+// Days trained per year and month, and on how many of them each modality was there.
 function hStats(){
   const by = {}; covAll().forEach(x => { const m = by[x.date] || (by[x.date] = new Set()); sessMods(x).forEach(k => m.add(k)); });
   const o = {}; for (const [d, m] of Object.entries(by)) for (const k of [d.slice(0, 4), d.slice(0, 7)]){ const q = o[k] || (o[k] = {n:0, W:0, G:0, M:0}); q.n++; m.forEach(z => q[z]++); }
   return o;
 }
-const hBars = (rows, mx) => `<div class="cm">${rows.map(r => { const q = r.q || {n:0}, n = q.n;
-  return `<button class="cm-r" ${r.act} ${n ? "" : "disabled"} aria-label="${r.full}, ${n} ${plural(n, "trening", "treningi", "treningów")}${n ? ": " + MODS.map(m => m[1] + " " + q[m[0]]).join(", ") : ""}"><span>${r.l}</span><span class="cm-b"><span style="width:${n / mx * 100}%">${MODS.filter(m => q[m[0]]).map(m => `<i class="m-${m[0]}" style="flex:${q[m[0]]}"></i>`).join("")}</span></span><b>${n || ""}</b></button>`; }).join("")}</div>
-  <div class="hc-k">${MODS.map(q => `<span><em class="m-${q[0]}"></em>${q[1]}</span>`).join("")}</div>`;
+// Columns: all training days on top, below the same columns for each modality. An empty month keeps its 0 on the line.
+function hCols(rows, mx){
+  const n = (r, k) => (r.q || {})[k] || 0, name = r => `${r.full}, ${n(r, "n")} ${plural(n(r, "n"), "trening", "treningi", "treningów")}`, pct = v => (v / mx * 100).toFixed(1);
+  const g = `style="grid-template-columns:repeat(${rows.length},minmax(0,1fr))"`, mxm = Math.max(1, ...rows.flatMap(r => MODS.map(m => n(r, m[0]))));
+  return `<div class="vb" ${g}>${rows.map(r => `<button class="${r.now ? "now" : ""} ${n(r, "n") ? "" : "zero"}" ${r.act} ${n(r, "n") ? "" : "disabled"} aria-label="${name(r)}"><span><b>${r.off ? "" : n(r, "n")}</b><i style="height:calc(${n(r, "n") / mx} * (100% - 26px))"></i></span><small>${r.l}</small></button>`).join("")}</div>
+  <div class="vm-l">${MODS.map(m => { const all = rows.reduce((a, r) => a + n(r, m[0]), 0); return `<section class="vm" role="img" aria-label="${m[1]}: ${all}"><h2>${m[1]}<b>${all}</b></h2><div ${g}>${rows.map(r => `<i class="${r.now ? "now" : ""}" style="height:${(n(r, m[0]) / mxm * 100).toFixed(1)}%"></i>`).join("")}</div></section>`; }).join("")}</div>`;
+}
 const hCount = n => `<h2 class="sec-h">${n} ${plural(n, "trening", "treningi", "treningów")}</h2>`;
 const hArrows = (act, a, b) => `<span class="wk-arrows"><button ${act(a)} aria-label="Wcześniej" ${a ? "" : "disabled"}>${BACK}</button><button ${act(b)} aria-label="Później" ${b ? "" : "disabled"}><span style="display:inline-flex;transform:scaleX(-1)">${BACK}</span></button></span>`;
 function renderYear(){
-  const o = hStats(), t = today(), ks = Object.keys(o), ys = [...new Set(ks.filter(k => k.length === 4).concat(t.slice(0, 4)))].sort(), y = S.hYr || t.slice(0, 4), first = ks.filter(k => k.length === 7).sort()[0] || t.slice(0, 7);
+  const o = hStats(), t = today(), ks = Object.keys(o), ys = [...new Set(ks.filter(k => k.length === 4).concat(t.slice(0, 4)))].sort(), y = S.hYr || t.slice(0, 4);
   // One scale for every year, so years can be compared by flipping through them.
   const mx = Math.max(1, ...ks.filter(k => k.length === 7).map(k => o[k].n));
-  const rows = MON3.map((l, i) => ({l, k:y + "-" + String(i + 1).padStart(2, "0"), full:MON_N[i] + " " + y})).filter(r => r.k >= first && r.k <= t.slice(0, 7)).map(r => ({...r, q:o[r.k], act:`data-act="h-go" data-m="${r.k}"`}));
+  const rows = MON3.map((l, i) => { const k = y + "-" + String(i + 1).padStart(2, "0"); return {l, full:MON_N[i] + " " + y, q:o[k], off:k > t.slice(0, 7), now:k === t.slice(0, 7), act:`data-act="h-go" data-m="${k}"`}; });
   return `<section class="screen tabbed"><header class="head home-head cov-nav"><h1 class="title cov-t"><button class="h-open" data-act="h-lv" data-l="all" aria-label="${y}, pokaż wszystkie lata">${y}${CHEV}</button></h1>${hArrows(k => `data-act="h-lv" data-l="year" data-y="${k || ""}"`, ys.filter(k => k < y).pop(), ys.find(k => k > y))}</header>
-    <section class="sec">${hCount((o[y] || {n:0}).n)}${hBars(rows, mx)}</section></section>`;
+    <section class="sec">${hCount((o[y] || {n:0}).n)}${hCols(rows, mx)}</section></section>`;
 }
 function renderYears(){
-  const o = hStats(), yT = +today().slice(0, 4), has = Object.keys(o).filter(k => k.length === 4).sort(), y0 = +(has[0] || yT), rec = histRecords();
-  const rows = [...Array(yT - y0 + 1)].map((_, i) => ({l:y0 + i, full:y0 + i, q:o[y0 + i], act:`data-act="h-lv" data-l="year" data-y="${y0 + i}"`}));
-  return `<section class="screen tabbed"><header class="head home-head cov-nav"><h1 class="title cov-t">${y0 < yT ? y0 + " – " + yT : yT}</h1><button class="icon-btn" data-act="h-go" data-m="${hMonth()}" aria-label="Zamknij"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
-    <section class="sec">${hCount(has.reduce((a, k) => a + o[k].n, 0))}${hBars(rows, Math.max(1, ...has.map(k => o[k].n)))}</section>
-    ${rec.length ? `<section class="sec"><h2 class="sec-h">Rekordy z BTWB</h2><div class="card">${rec.map(x => `<button class="row" data-act="done-det" data-id="${x.id}"><span class="main"><span class="name">${x.n}</span><span class="sub">${histDate(x.date)}</span></span><b class="cm-k">${plKg(x.kg)} kg × ${x.reps}</b>${CHEV}</button>`).join("")}</div></section>` : ""}
+  const o = hStats(), yT = +today().slice(0, 4), has = Object.keys(o).filter(k => k.length === 4).sort(), y0 = +(has[0] || yT);
+  const rows = [...Array(yT - y0 + 1)].map((_, i) => ({l:String(y0 + i).slice(2), full:y0 + i, now:y0 + i === yT, q:o[y0 + i], act:`data-act="h-lv" data-l="year" data-y="${y0 + i}"`}));
+  return `<section class="screen tabbed"><header class="head home-head cov-nav"><h1 class="title cov-t">${y0 < yT ? y0 + " – " + yT : yT}</h1><button class="icon-btn" data-act="h-go" data-m="${S.hMon || today().slice(0, 7)}" aria-label="Zamknij"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <section class="sec">${hCount(has.reduce((a, k) => a + o[k].n, 0))}${hCols(rows, Math.max(1, ...has.map(k => o[k].n)))}</section>
   </section>`;
+}
+/* Records of all time, BTWB and this app together: the better one stays, a new one takes its place by itself. */
+function allRecords(){
+  const best = {}, put = (n, o) => { const b = best[n]; if (!b || o.kg > b.kg || (o.kg === b.kg && o.reps > b.reps)) best[n] = o; };
+  histRecords().forEach(x => put(x.n, x));
+  trainedSessions().forEach(x => (x.items || []).forEach(it => { const kg = LOADS[it.load] && LOADS[it.load].bb; if (kg > BAR && it.reps) put(exOf(exKey(it.ex)).name, {kg, reps:it.reps, date:x.date, id:x.id}); }));
+  const order = H_LIFTS.map(l => l[0]), pos = n => (order.indexOf(n) + 1) || 99, lifts = Object.entries(best).sort((a, b) => pos(a[0]) - pos(b[0])).map(([n, o]) => ({n, t:plKg(o.kg) + " kg × " + o.reps, d:o.date, id:o.id}));
+  const row = topOf(seriesRow()), idOn = d => (covAll().find(x => x.date === d) || {}).id;
+  const tests = METRICS.filter(m => ["row30", "row250", "pullup", "pushup", "hang", "du", "knee"].includes(m.id)).map(m => { const z = m.get().slice().sort((a, b) => m.dir * (b.v - a.v) || b.d.localeCompare(a.d))[0]; return z ? {n:m.n, t:mText(m, z), d:z.d, id:idOn(z.d)} : null; });
+  return lifts.concat(row ? [{n:"Row 2000 m", t:row.t, d:row.d, id:idOn(row.d)}] : [], tests).filter(Boolean);
+}
+function renderRecords(){
+  return `<section class="screen">${backHead("Rekordy", "progress")}<div>${allRecords().map(x => `<button class="rec" data-act="done-det" data-id="${esc(x.id)}"><span><b>${esc(x.n)}</b><small>${histDate(x.d)}</small></span><i>${esc(x.t)}</i></button>`).join("")}</div></section>`;
 }
 const fold = (id, t, sub, body) => `<details class="fold" data-fold="${id}" ${(S.folds || {})[id] ? "open" : ""}><summary><span><b>${t}</b><small>${sub}</small></span>${CHEV}</summary><div class="fold-b">${body}</div></details>`;
 document.addEventListener("toggle", e => { const k = e.target && e.target.dataset && e.target.dataset.fold; if (k) (S.folds || (S.folds = {}))[k] = e.target.open; }, true);

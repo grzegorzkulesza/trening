@@ -134,7 +134,7 @@ function render(){
   // A sync arriving while he types must not wipe the fields.
   const typing = document.activeElement; if (typing && typing.dataset && typing.dataset.mv && S.view === "monthly") return;
   const v = S.view;
-  const html = !S.loaded || v === "home" ? renderHome() : v === "note" ? renderNote() : v === "detail" ? (S.sessions[S.detail?.id] ? doneScreen(S.sessions[S.detail.id]) : renderHome()) : v === "plan" ? planScreen(S.detail.date, S.detail.kind) : v === "progress" ? renderProgress() : v === "ex" ? renderExHistory() : v === "coverage" ? renderCoverage()
+  const html = !S.loaded || v === "home" ? renderHome() : v === "note" ? renderNote() : v === "detail" ? (S.sessions[S.detail?.id] ? doneScreen(S.sessions[S.detail.id]) : renderHome()) : v === "plan" ? planScreen(S.detail.date, S.detail.kind) : v === "progress" ? renderProgress() : v === "records" ? renderRecords() : v === "ex" ? renderExHistory() : v === "coverage" ? renderCoverage()
     : v === "settings" ? renderSettings() : v === "monthly" && S.mz ? renderMonthly() : v === "week" ? renderWeek() : v === "anim" ? renderAnimLab() : v === "donedet" && String(S.detId).startsWith("h:") ? renderHistDay(S.detId) : v === "donedet" ? (S.sessions[S.detId] ? doneScreen(S.sessions[S.detId], S.detBack || "home") : renderHome()) : renderPrep();
 
   $("#app").innerHTML = html + (S.loaded && TAB_VIEWS.includes(v) ? tabsHtml() : "");
@@ -206,7 +206,7 @@ function fitDayTitle(){
 }
 window.addEventListener("resize", fitDayTitle);
 // Screens have a depth; going deeper slides the new screen in from the right over the old one, going back slides the old one away (like the back swipe).
-const DEPTH = {coverage:0, anim:2, donedet:2, home:0, prep:1, detail:1, plan:1, settings:1, monthly:1, board:2, week:2, progress:0, note:2, cat:2, ex:2};
+const DEPTH = {coverage:0, anim:2, donedet:2, home:0, prep:1, detail:1, plan:1, settings:1, monthly:1, records:1, board:2, week:2, progress:0, note:2, cat:2, ex:2};
 let noAnim = false;
 // J5: the save button springs into a circle, the tick draws, a ring ripples out, then the action runs.
 function saveMorph(b, then){
@@ -340,7 +340,7 @@ document.addEventListener("click", e => {
   const act = b.dataset.act, s = S.sheet && S.sheet.date ? futureSession(S.sheet.date) : current();
   const editIt = () => s.items.find(i => i.key === S.sheet?.key);
   switch (act){
-    case "go": { const back = S.view === "donedet" && b.dataset.v === "coverage"; if (b.dataset.v === "coverage" && !back) S.hMon = null, S.hLv = null; go(b.dataset.v); if (back) window.scrollTo(0, S.covY || 0); break; }
+    case "go": { const back = S.view === "donedet" && ["coverage", "records"].includes(b.dataset.v); if (b.dataset.v === "coverage" && !back) S.hMon = null, S.hLv = null, S.hN = 0; go(b.dataset.v); if (back) window.scrollTo(0, S.covY || 0); break; }
     case "mo-open": openMonth(b.dataset.d); break;
     case "mo-kept": S.mz.kept = +b.dataset.n; b.parentNode.querySelectorAll("button").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }); break;
     case "mo-save": saveMonth(); break;
@@ -355,7 +355,7 @@ document.addEventListener("click", e => {
     case "noeq-menu": S.sheet = null; renderSheet(); setNoEq(b.dataset.date, !noEqOn(b.dataset.date)); break;
     case "move-to": S.sheet = null; renderSheet(); moveDay(b.dataset.from, b.dataset.to); break;
     case "scale": S.sheet = {type:"scale"}; renderSheet(); break;
-    case "h-go": S.hMon = b.dataset.m; S.hLv = null; render(); window.scrollTo(0, 0); break;
+    case "h-go": openMonthCal(b.dataset.m); break;
     case "h-lv": S.hLv = b.dataset.l; if (b.dataset.y) S.hYr = b.dataset.y; render(); window.scrollTo(0, 0); break;
     case "home": go("home"); break;
     case "open": S.kind = b.dataset.kind; go("prep"); break;
@@ -381,7 +381,7 @@ document.addEventListener("click", e => {
       if (el && !calm()){ el.animate([{opacity:1, transform:"none"}, {opacity:0, transform:"translateY(40px) scale(.96)"}], {duration:200, easing:"cubic-bezier(.5,0,.9,.6)", fill:"forwards"}); if (sc) sc.animate([{opacity:1}, {opacity:0}], {duration:220, fill:"forwards"}); setTimeout(render, 210); } else render(); break; }
     case "day-menu": S.sheet = {type:"day-menu", date:b.dataset.date}; renderSheet(); break;
     case "noeq": setNoEq(b.dataset.date, !noEqOn(b.dataset.date)); break;
-    case "done-det": if (S.view === "coverage") S.covY = scrollY; S.detId = b.dataset.id; S.detBack = S.view; S.sheet = null; renderSheet(); go("donedet"); break;
+    case "done-det": if (S.view === "coverage" || S.view === "records") S.covY = scrollY; S.detId = b.dataset.id; S.detBack = S.view; S.sheet = null; renderSheet(); go("donedet"); break;
     case "undo-ask": S.sheet = {type:"confirm", title:"Cofnąć trening?", text:"Usunie wynik, notatkę i ocenę. Możesz go potem wpisać od nowa.", act:"undo-done", yes:"Cofnij trening", no:"Zostaw", id:b.dataset.id}; renderSheet(); break;
     case "undo-done": { const id = S.sheet && S.sheet.id; S.sheet = null; if (id) undoDone(id); break; }
     case "review": Sync.retryReview(); break;

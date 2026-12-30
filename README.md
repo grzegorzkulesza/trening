@@ -30,3 +30,7 @@ Dlatego na ekranie zrobionego treningu jest jeden przycisk Cool-down (bez listy 
 ## Waga, talia i trendy
 
 `js/health.js`: miesięczna pętla. Od pierwszej niedzieli miesiąca Start pyta o wagę i talię, dopóki ich nie wpisze. Trener podsumowuje miesiąc i daje trzy małe zmiany do wyboru; za miesiąc pierwsze pytanie brzmi, czy się udało, a pomiar pokazuje, czy zadziałało. Procent tłuszczu to szacunek RFM z talii i wzrostu; w Progresie jest na jednym wykresie z poziomem. Waga jest tylko tutaj, w Ustawieniach został wzrost. Trendy testów i ćwiczeń czyta trener. Trend to mediana nachyleń, od 3 pomiarów i tylko powyżej progu `min`. Dane są w profilu, czyli w telefonie i arkuszu Grzegorza. Do repo nie trafiają żadne jego wyniki zdrowotne, także w testach i opisach zmian. Snu, energii i ciśnienia celowo nie zbieramy: nic by z nich nie wynikało dla planu.
+
+## Historia i rekordy
+
+Kalendarz używa znaków z paska tygodnia (biała data i kwadrat = trening) i dorysowuje starsze miesiące przy przewijaniu. Rok i lata to słupki, a pod nimi te same słupki osobno dla każdej modalności, bez kolorów. Rekordy są w Progresie: `allRecords()` łączy BTWB z aplikacją i zostawia lepszy wynik. Historia i plik z BTWB zostają w telefonie.
