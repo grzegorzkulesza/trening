@@ -1080,8 +1080,9 @@ html.skin2.dark .sheet,.fin-news{--cut:var(--surface)}
 .hg{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}.hl{margin-top:14px;font-size:14px;font-weight:600}
 .hcal{display:flex;flex-direction:column;gap:28px}
 .hm h2,.vm h2{display:flex;justify-content:space-between;align-items:baseline;margin:0;font:700 26px/1 "Barlow Condensed",Barlow,sans-serif}.hm h2{margin-bottom:8px}.hm h2 i{font-style:normal;color:var(--muted)}.hm.none h2{margin:0;color:var(--muted)}
-.hd{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;width:100%;height:60px;padding:10px 0 0;border:0;background:none;color:var(--muted);font:600 25px/1 "Barlow Condensed",Barlow,sans-serif;text-align:center;box-sizing:border-box}
-.hd.on{color:var(--ink);font-weight:700;cursor:pointer}.hd.now{color:var(--acc-t)}.hd u{display:block;width:7px;height:7px;margin-top:9px;background:var(--ink)}
+.hd{display:grid;place-items:center;width:100%;height:54px;padding:0;border:0;background:none;color:var(--faint);font:500 22px/1 "Barlow Condensed",Barlow,sans-serif}
+.hd.on{cursor:pointer}.hd b{display:grid;place-items:center;width:38px;height:40px;background:var(--ink);color:var(--bg);font-size:24px;font-weight:700}.hd.now{color:var(--acc-t);font-weight:700}.hd.now b{background:var(--acc);color:#fff}
+@media (max-width:350px){.hd b{width:32px;height:38px}}
 .vb{display:grid;column-gap:6px;margin-top:20px;background:linear-gradient(var(--rule),var(--rule)) 0 239px/100% 1px no-repeat}.vb button{display:flex;flex-direction:column;padding:0;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer}
 .vb button>span{display:flex;flex-direction:column;justify-content:flex-end;height:240px;padding-bottom:1px;box-sizing:border-box}.vb b{height:20px;margin-bottom:6px;font:700 20px/20px "Barlow Condensed",Barlow,sans-serif;text-align:center}
 .vb i{display:block;background:var(--ink)}.vb small{padding-top:8px;font:500 16px/1 "Barlow Condensed",Barlow,sans-serif;color:var(--muted)}.vb .now i,.vm i.now{background:var(--acc)}.vb .now small{color:var(--acc-t)}.vb .zero{cursor:default}.vb .zero b{color:var(--muted)}

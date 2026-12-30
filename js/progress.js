@@ -117,7 +117,7 @@ function sessMods(x){
   const has = {}; for (const it of x.items || []){ const ex = exOf(it.ex); if (ex.pattern === "shoulder") continue; has[String(ex.pattern).startsWith("cond") ? "M" : it.load && it.load !== "bw" ? "W" : "G"] = 1; }
   return MODS.map(m => m[0]).filter(k => has[k]);
 }
-/* Historia: every month since the first one, newest on top, in the same signs as the week strip on Start: white date and a square = trained. The year opens the columns. */
+/* Historia: every month since the first one, newest on top, a filled field = trained, a dim number = not. The year opens the columns. */
 const covAll = () => trainedSessions().concat(histSessions());
 // BTWB logs each part of a day as its own entry; here a day of training counts once, like in this app.
 const covCount = xs => new Set(xs.map(x => x.date)).size;
@@ -133,7 +133,7 @@ function calMonths(from, n){
   const by = {}, t = today(), first = covFirst(); covAll().forEach(x => { if (!by[x.date]) by[x.date] = x; });
   return [...Array(n)].map((_, i) => monBack(t.slice(0, 7), from + i)).filter(mo => mo >= first).map(mo => {
     const [y, m] = mo.split("-").map(Number), len = new Date(y, m, 0).getDate(), lead = (new Date(y, m - 1, 1).getDay() + 6) % 7, ds = [...Array(len)].map((_, i) => mo + "-" + String(i + 1).padStart(2, "0")), c = ds.filter(d => by[d]).length;
-    const day = (d, i) => by[d] ? `<button class="hd on ${d === t ? "now" : ""}" data-act="done-det" data-id="${esc(by[d].id)}" aria-label="${dayLabel(parseYmd(d))}, pokaż trening">${i + 1}<u></u></button>` : `<span class="hd ${d === t ? "now" : ""}">${i + 1}</span>`;
+    const day = (d, i) => by[d] ? `<button class="hd on ${d === t ? "now" : ""}" data-act="done-det" data-id="${esc(by[d].id)}" aria-label="${dayLabel(parseYmd(d))}, pokaż trening"><b>${i + 1}</b></button>` : `<span class="hd ${d === t ? "now" : ""}">${i + 1}</span>`;
     return `<section class="hm ${c ? "" : "none"}" data-mon="${mo}"><h2>${MON_N[m - 1]}<i>${c}</i></h2>${c || mo === t.slice(0, 7) ? `<div class="hg">${"<span></span>".repeat(lead)}${ds.map(day).join("")}</div>` : ""}</section>`; }).join("");
 }
 function renderCalendar(){
