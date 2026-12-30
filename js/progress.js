@@ -96,7 +96,7 @@ function renderProgress(){
   const days = comingDays(), next = ex => days.find(d => blockItems(d).some(it => exKey(it.ex) === ex)), last = ex => trainedSessions().sort((a, b) => a.date.localeCompare(b.date)).flatMap(x => { const t = maxItems(x); return (x.items || []).filter(i => exKey(i.ex) === ex && (i.reps || t.includes(i))); }).sort((a, b) => b.reps - a.reps)[0];
   const rest = ["pullup", "pushup"].filter(ex => !lifts.some(x => x.ex === ex)).map(ex => { const l = last(ex), n = next(ex); return l || n ? `<button class="pr" data-act="ex-hist" data-ex="${ex}"><span class="pr-t"><b>${exLabel(ex)}</b><small>${n && !l ? whenText(n) : ""}</small></span><b class="pr-n off">${l ? perfText({...l, ex}) : ""}</b></button>` : ""; }).join("");
   return `<section class="screen tabbed"><header class="head home-head">${g ? `<button class="title-btn" data-act="scale" aria-label="${g.name}, ${ov} ${plural(ov, "punkt", "punkty", "punktów")}. Pokaż, z czego się składa">${badge(g, 56)}<h1 class="title">${g.name}</h1><b class="pr-ov">${ov}</b></button>` : `<h1 class="title">Progres</h1>`}<button class="icon-btn" data-act="go" data-v="settings" aria-label="Ustawienia">${GEAR}</button></header>
-    ${goalNow() && goalNow() !== NO_CHANGE ? `<p class="body-t"><span>Zmiana miesiąca</span>${esc(goalNow())}</p>` : ""}${lifts.length ? `<div class="packs"><section class="pk-g">${lifts.map(row).join("")}</section>${rest ? `<section class="pk-g off">${rest}</section>` : ""}</div>${srcLink()}` : `<p class="note">Punkty pojawią się po pierwszym treningu ze sztangą albo teście Row 2000 m.</p>`}</section>`;
+    ${bodyChart()}${goalNow() && goalNow() !== NO_CHANGE ? `<p class="body-t"><span>Zmiana miesiąca</span>${esc(goalNow())}</p>` : ""}${lifts.length ? `<div class="packs"><section class="pk-g">${lifts.map(row).join("")}</section>${rest ? `<section class="pk-g off">${rest}</section>` : ""}</div>${srcLink()}` : `<p class="note">Punkty pojawią się po pierwszym treningu ze sztangą albo teście Row 2000 m.</p>`}</section>`;
 }
 // The total in one picture: animals are heights, the five areas are bars growing up to them.
 function scaleSheetHtml(){
@@ -188,19 +188,15 @@ function renderYears(){
 }
 const fold = (id, t, sub, body) => `<details class="fold" data-fold="${id}" ${(S.folds || {})[id] ? "open" : ""}><summary><span><b>${t}</b><small>${sub}</small></span>${CHEV}</summary><div class="fold-b">${body}</div></details>`;
 document.addEventListener("toggle", e => { const k = e.target && e.target.dataset && e.target.dataset.fold; if (k) (S.folds || (S.folds = {}))[k] = e.target.open; }, true);
-// Body weight, kept with its date: one entry a day, the newest last.
+// Body weight comes with the monthly summary (health.js), the newest last.
 const lastWeight = () => (S.profile.weight || []).slice(-1)[0] || null;
-function setWeight(txt){
-  const kg = Math.round(parseFloat(String(txt).replace(",", ".")) * 10) / 10, l = lastWeight(); if (!(kg >= 40 && kg <= 200)) return false; if (l && l.kg === kg) return true;
-  S.profile.weight = (S.profile.weight || []).filter(w => w.d !== today()).concat({d:today(), kg}); return true;
-}
 function renderSettings(){
   const p = S.profile, off = EQUIP.filter(e => !p.equip[e.id]).length;
   return `<section class="screen">${backHead("Ustawienia", "progress")}
     <section class="sec"><h2 class="sec-h">Dni treningowe</h2><div class="days">${[1,2,3,4,5,6,0].map(d => `<button class="choice ${trainDays().includes(d) ? "on" : ""}" data-act="tday" data-d="${d}" aria-pressed="${trainDays().includes(d)}">${DAYS_SHORT[d]}</button>`).join("")}</div>
       <div class="card"><button class="row" data-act="go" data-v="week" style="min-height:60px"><span class="main"><span class="name">Plan tygodnia od ${ddmm(weekTarget())}</span></span>${CHEV}</button></div></section>
     <section class="sec"><h2 class="sec-h">Wygląd</h2><div class="choices" style="grid-template-columns:1fr 1fr 1fr">${[["auto", "Jak telefon"], ["light", "Jasny"], ["dark", "Ciemny"]].map(([v, n]) => `<button class="choice ${themeOf() === v ? "on" : ""}" data-act="theme" data-v="${v}" aria-pressed="${themeOf() === v}">${n}</button>`).join("")}</div></section>
-    <section class="sec"><h2 class="sec-h">Waga</h2><label class="wt"><input id="weight" inputmode="decimal" autocomplete="off" placeholder="–" aria-label="Waga w kilogramach" value="${lastWeight() ? plKg(lastWeight().kg) : ""}"><span>kg</span>${lastWeight() ? `<small>${histDate(lastWeight().d)}</small>` : ""}</label></section>
+    <section class="sec"><h2 class="sec-h">Wzrost</h2><label class="wt"><input id="height" inputmode="decimal" autocomplete="off" placeholder="–" aria-label="Wzrost w centymetrach" value="${H().h ? numPl(H().h) : ""}"><span>cm</span></label></section>
     ${S.notice ? `<p class="note">${esc(S.notice)}</p>` : ""}
     <div class="folds">${fold("eq", "Sprzęt", off ? "Wyłączone: " + off : "Wszystko włączone", `<div class="card">${EQUIP.map(e => `<div class="opt"><label for="eq-${e.id}">${esc(e.label)}${e.note ? `<small>${esc(e.note)}</small>` : ""}</label><input type="checkbox" class="sw" id="eq-${e.id}" data-eq="${e.id}" ${p.equip[e.id] ? "checked" : ""}></div>`).join("")}</div>`)}
     ${fold("data", "Dane i trener", Sync.url ? "Arkusz połączony" : "Arkusz niepołączony", `<section class="sec"><h2 class="sec-h">Arkusz Google</h2>${Sync.url

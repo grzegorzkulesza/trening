@@ -27,7 +27,7 @@ const METRICS = [
 ];
 /* How to measure, for everything that is easy to do differently each time. Waist: NICE and NHS; ankle: weight-bearing lunge test. */
 const HOW_TO = {
-  waist:["Stań prosto, miarka na gołej skórze.", "Znajdź dół żeber i górę kości biodrowej. Mierz w połowie między nimi, zwykle tuż nad pępkiem.", "Zrób spokojny wydech. Nie wciągaj brzucha.", "Miarka jest poziomo, przylega, ale nie wciska się w skórę."],
+  waist:["Stań prosto, miarka na gołej skórze, poziomo dookoła.", "Zrób spokojny wydech i nie wciągaj brzucha.", "Miarka przylega, ale nie wciska się. Odczytaj."],
   "knee-wall":["Boso, przodem do ściany, palce skierowane prosto na nią.", "Dotknij kolanem ściany, nie odrywając pięty.", "Odsuwaj stopę po trochu, aż kolano ledwo sięga, a pięta dalej leży.", "Zmierz od dużego palca do ściany. Zrób obie nogi, wpisz mniejszą liczbę."],
   "dead-hang":["Pełny zwis na prostych rękach, nachwyt na szerokość barków, bez pasków.", "Zdejmij stopy ze skrzyni i włącz stoper.", "Koniec, gdy puści chwyt albo dotkniesz stopą."],
   "double-under":["Po rozgrzewce, 3 próby z przerwą ok. minuty.", "Licz tylko double unders z rzędu. Pojedynczy skok albo zahaczenie kończy próbę.", "Wpisz najlepszą próbę."],
@@ -53,12 +53,42 @@ const trendNow = (m, all = m.get()) => { const t = trendOf(m, all, 91); return t
 const verdict = (m, t) => t.n < 3 ? "early" : !t.dir ? "flat" : !m.dir ? "move" : t.dir === m.dir ? "up" : "down";
 const chText = (m, t) => { const v = m.f ? Math.round(Math.abs(t.ch)) : Math.abs(t.ch); return (t.ch > 0 ? "+" : "−") + (m.df ? m.df(Math.round(v)) : numPl(v, m.man ? 1 : 0) + m.u); };
 
+// Where the tape goes: halfway between the last rib and the hip bone.
+const WAIST_PIC = `<svg class="wa-p" viewBox="0 0 342 214" role="img" aria-label="Miarka w połowie między dołem żeber a górą kości biodrowej">
+  <path class="b" d="M46 0C50 40 62 62 62 96c0 30-16 48-20 82-1 12-2 24-2 36M174 0c-4 40-16 62-16 96 0 30 16 48 20 82 1 12 2 24 2 36"/>
+  <path class="r" d="M110 14C92 20 78 36 69 56M110 14c18 6 32 22 41 42M110 34C98 38 88 46 80 58M110 34c12 4 22 12 30 24"/>
+  <path class="r" d="M50 150c14-14 34-10 46 8M170 150c-14-14-34-10-46 8"/><circle cx="110" cy="116" r="3" class="n"/>
+  <path class="t" d="M61 101c24 8 74 8 98 0"/>
+  <path class="g" d="M156 58h44M174 143h26M190 62v32M190 139v-32M186 66l4-5 4 5M186 90l4 5 4-5M186 111l4-5 4 5M186 135l4 5 4-5"/>
+  <text x="208" y="63">dół żeber</text><text x="208" y="106" class="m">tu miarka</text><text x="208" y="148">kość biodrowa</text></svg>`;
+
+/* ---------- level and body fat in one chart ----------
+   Two scales, so only the directions compare: good is the level going up and fat going down. Values stand at the ends of the lines. */
+function bodyChart(){
+  const from = addDays(today(), -365), F = H().m.filter(x => x.waist && x.d >= from && fatOf(x.waist) != null).map(x => ({d:x.d, v:fatOf(x.waist)})); if (!F.length) return "";
+  const L = overallSeries(levelHistory()).filter(p => p.n >= 3 && p.date >= from).map(p => ({d:p.date, v:p.level})); if (!L.length) return "";
+  const d0 = L[0].d < F[0].d ? L[0].d : F[0].d, all = Math.max(7, daysApart(d0, today())), f = n => n.toFixed(1), X = d => 7 + daysApart(d0, d) / all * 243;
+  const scale = (a, least) => { const v = a.map(p => p.v), mid = (Math.max(...v) + Math.min(...v)) / 2, sp = Math.max(least, Math.max(...v) - Math.min(...v)); return x => 80 - (x - mid) / sp * 126; };
+  const YL = scale(L, 12), YF = scale(F, 5), zl = L[L.length - 1], zf = F[F.length - 1], line = (a, Y, c, on) => { const p = a.map(q => f(X(q.d)) + "," + f(Y(q.v))); if (on && a.length) p.push(f(X(today())) + "," + f(Y(a[a.length - 1].v))); return `<polyline class="${c}" points="${p.join(" ")}"/>`; };
+  let a = YL(zl.v), b = YF(zf.v); if (Math.abs(a - b) < 44){ const m = Math.max(28, Math.min(132, (a + b) / 2)), s = a <= b ? -22 : 22; a = m + s; b = m - s; }
+  const at = d => F.filter(p => p.d <= d).slice(-1)[0], pts = L.concat(F.map(p => ({d:p.d, v:(L.filter(q => q.d <= p.d).slice(-1)[0] || L[0]).v}))).sort((x, y) => x.d.localeCompare(y.d));
+  const scr = {k:"j", base:154, now:f(YL(zl.v)), p:pts.map(p => [+f(X(p.d)), +f(YL(p.v)), ddmm(p.d), p.v + (at(p.d) ? ", tłuszcz ok. " + fatText(at(p.d).v) : ""), ""])};
+  const end = (y, v, n, c) => `<text x="264" y="${f(y + 2)}" class="v ${c}">${v}</text><text x="264" y="${f(y + 18)}" class="n">${n}</text>`;
+  return `<div class="wd bo"><output class="scr-o" aria-live="polite"></output><svg data-scr="${esc(JSON.stringify(scr))}" viewBox="0 0 342 184" role="img" aria-label="Poziom od ${L[0].v} do ${zl.v}, tłuszcz od około ${fatText(F[0].v)} do ${fatText(zf.v)}">
+    ${line(L, YL, "l", true)}${line(F, YF, "f", F.length > 1)}<circle cx="${f(X(today()))}" cy="${f(YL(zl.v))}" r="5" class="l"/>${F.map(p => `<circle cx="${f(X(p.d))}" cy="${f(YF(p.v))}" r="${p === zf ? 5 : 3}" class="f"/>`).join("")}
+    ${end(a, zl.v, "Poziom", "l")}${end(b, fatText(zf.v), "Tłuszcz, ok.", "f")}<text x="0" y="180" class="n">${ddmm(d0)}</text><text x="250" y="180" text-anchor="end" class="n">dziś</text></svg></div>`;
+}
+
 /* ---------- the month: measure, one change, check ----------
    From the first Sunday of a month Start asks for weight and waist until they are typed in. The coach answers with what the month gave and three changes to
    choose from; he picks one, and a month later the first question is whether he kept it. So every measurement tests the change chosen before.
    profile.health.months: [{k: that Sunday, at: day measured, kept, title, text, opts, goal}] */
-const MONTH_FROM = "2027-01-03", KEPT = {2:"Tak", 1:"Częściowo", 0:"Nie"};
-const isMonthDay = d => d >= MONTH_FROM && parseYmd(d).getDay() === 0 && +d.slice(8) <= 7;
+const MONTH_FROM = "2026-12-30", KEPT = {2:"Tak", 1:"Częściowo", 0:"Nie"};
+// The first one started on a Wednesday; a first Sunday closer than three weeks to it is skipped.
+const isMonthDay = d => d === MONTH_FROM || (daysApart(MONTH_FROM, d) > 20 && parseYmd(d).getDay() === 0 && +d.slice(8) <= 7);
+/* Body fat from waist and height: relative fat mass for men (Woolcott, Bergman, Sci Rep 2018), 64 − 20 × height / waist. An estimate: good for the direction, not for the exact number. */
+const fatOf = cm => H().h && cm ? 64 - 20 * H().h / cm : null;
+const fatText = v => Math.round(v) + "%";
 const months = () => H().months || (H().months = []);
 const monthOf = k => months().find(m => m.k === k) || null;
 const monthBefore = k => months().filter(m => m.k < k).slice(-1)[0] || null;
@@ -66,7 +96,7 @@ function monthKey(){ let d = today(); while (d >= MONTH_FROM && !isMonthDay(d)) 
 const goalNow = () => { const m = months().slice(-1)[0]; return m && m.goal && daysApart(m.k, today()) <= 70 ? m.goal : ""; };
 const NO_CHANGE = "Nic nie zmieniam";
 const MONTH_OPTS = ["Białko w każdym posiłku", "Warzywa do obiadu i kolacji", "Telefon poza sypialnią"];   // only when the coach cannot be reached
-const MZ = {weight:[40, 200], waist:[50, 200]};
+const MZ = {weight:[40, 200], waist:[50, 200], h:[120, 230]};
 const mzParse = (k, t) => { t = String(t || "").trim(); if (!t) return null; const v = /^\d+(?:[.,]\d+)?$/.test(t) ? parseFloat(t.replace(",", ".")) : NaN, [lo, hi] = MZ[k]; return v >= lo && v <= hi ? Math.round(v * 10) / 10 : NaN; };
 function monthRow(sel){
   const k = isMonthDay(sel) && sel <= today() ? sel : sel === today() ? monthKey() : null; if (!k) return "";
@@ -80,11 +110,11 @@ function renderMonthly(){
     const at = m ? m.at : null, v = {weight:at ? kgOn(at) : null, waist:at ? (hRow(at) || {}).waist : null};
     const num = (k, n, u) => `<label class="mz"><b>${n}</b><span><input data-mv="${k}" inputmode="decimal" autocomplete="off" maxlength="5" value="${esc(z.txt[k] ?? (v[k] == null ? "" : numPl(v[k])))}" placeholder="–" aria-label="${n}"><small>${u}</small></span></label>`;
     return `<section class="screen">${head}${p && p.goal && p.goal !== NO_CHANGE ? `<section class="mo-k"><b>${esc(p.goal)}</b><span>Udało się?</span><div>${[2, 1, 0].map(n => `<button data-act="mo-kept" data-n="${n}" class="${z.kept === n ? "on" : ""}" aria-pressed="${z.kept === n}">${KEPT[n]}</button>`).join("")}</div></section>` : ""}
-      ${num("weight", "Waga", "kg")}${num("waist", "Talia", "cm")}${howList("waist")}<button class="btn mz-b" data-act="mo-save">Dalej</button></section>`;
+      ${num("weight", "Waga", "kg")}${H().h ? "" : num("h", "Wzrost", "cm")}${num("waist", "Talia", "cm")}${WAIST_PIC}${howList("waist")}<button class="btn mz-b" data-act="mo-save">Dalej</button></section>`;
   }
   const w = kgOn(m.at), c = (hRow(m.at) || {}).waist, q = p && {w:kgOn(p.at), c:(hRow(p.at) || {}).waist};
-  const val = (n, v, o, u) => v == null ? "" : `<div><b>${numPl(v)}<small>${u}</small></b><span>${n}${o == null ? "" : ", było " + numPl(o)}</span></div>`;
-  return `<section class="screen">${head}<div class="mo-v">${val("Waga", w, q && q.w, "kg")}${val("Talia", c, q && q.c, "cm")}</div>
+  const val = (n, v, o, u) => v == null ? "" : `<div><b>${numPl(v)}<small>${u}</small></b><span>${n}${o == null ? "" : "<br>było " + numPl(o)}</span></div>`;
+  return `<section class="screen">${head}<div class="mo-v">${val("Waga", w, q && q.w, "kg")}${val("Talia", c, q && q.c, "cm")}${fatOf(c) == null ? "" : `<div><b>${Math.round(fatOf(c))}<small>%</small></b><span>Tłuszcz, ok.${q && fatOf(q.c) != null ? "<br>było " + fatText(fatOf(q.c)) : ""}</span></div>`}</div>
     ${!m.opts ? `<p class="note" role="status">Trener podsumowuje miesiąc…</p>` : `${m.text ? `<div class="mo-t"><h2>${esc(m.title)}</h2><p>${esc(m.text)}</p></div>` : `<button class="linkbtn" data-act="mo-ask">Trener nie odpowiedział. Spróbuj jeszcze raz</button>`}
     <section class="mo-o"><h2 class="sec-h">Jedna zmiana na ten miesiąc</h2>${m.opts.concat(NO_CHANGE).map(o => `<button data-act="mo-goal" class="${m.goal === o ? "on" : ""}" aria-pressed="${m.goal === o}">${esc(o)}</button>`).join("")}</section>`}
     <button class="linkbtn" data-act="mo-edit">Popraw wagę i talię</button></section>`;
@@ -93,6 +123,7 @@ function saveMonth(){
   const z = S.mz, o = {}; let bad = null;
   document.querySelectorAll("[data-mv]").forEach(i => { const v = mzParse(i.dataset.mv, i.value), no = v == null || Number.isNaN(v); i.closest(".mz").classList.toggle("bad", no); if (no) bad = bad || i; o[i.dataset.mv] = v; });
   if (bad){ bad.focus(); return; }
+  if ("h" in o) H().h = o.h;
   const byDay = (a, b) => a.d.localeCompare(b.d), was = monthOf(z.k), d = was ? was.at : z.k === monthKey() ? today() : z.k, x = H();
   if (kgOn(d) !== o.weight) S.profile.weight = (S.profile.weight || []).filter(w => w.d !== d).concat({d, kg:o.weight}).sort(byDay);
   x.m = x.m.filter(q => q.d !== d).concat({...hRow(d), d, waist:o.waist}).sort(byDay);
@@ -101,7 +132,7 @@ function saveMonth(){
   window.scrollTo(0, 0); askMonth(z.k);
 }
 function monthPrompt(k){
-  const m = monthOf(k), O = overallSeries(levelHistory()).filter(p => p.n >= 3), lvl = d => (O.filter(p => p.date <= d).slice(-1)[0] || {}).level, val = x => "waga " + (kgOn(x.at) ?? "?") + " kg, talia " + ((hRow(x.at) || {}).waist ?? "?") + " cm, poziom " + (lvl(x.at) ?? "?");
+  const m = monthOf(k), O = overallSeries(levelHistory()).filter(p => p.n >= 3), lvl = d => (O.filter(p => p.date <= d).slice(-1)[0] || {}).level, val = x => "waga " + (kgOn(x.at) ?? "?") + " kg, talia " + ((hRow(x.at) || {}).waist ?? "?") + " cm" + (fatOf((hRow(x.at) || {}).waist) == null ? "" : ", tłuszcz ok. " + fatText(fatOf(hRow(x.at).waist)) + " (szacunek z samej talii i wzrostu)") + ", poziom " + (lvl(x.at) ?? "?");
   const log = months().filter(x => x.k <= k).slice(-12).map((x, i, a) => x.at + ": " + val(x) + (i && a[i - 1].goal ? "; zmiana z poprzedniego miesiąca: „" + a[i - 1].goal + "”, dotrzymana: " + (x.kept == null ? "nie wiadomo" : KEPT[x.kept].toLowerCase()) : "")).join("\n");
   return Coach.mind() + "\n\nPODSUMOWANIE MIESIĄCA. Raz w miesiącu Grzegorz mierzy wagę i talię i wybiera jedną zmianę poza treningiem. Dotychczasowe miesiące (ostatni wiersz to teraz):\n" + log + `
 

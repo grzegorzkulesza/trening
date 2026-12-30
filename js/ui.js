@@ -346,7 +346,7 @@ document.addEventListener("click", e => {
     case "mo-save": saveMonth(); break;
     case "mo-edit": S.mz.edit = true; S.mz.txt = {}; render(); window.scrollTo(0, 0); break;
     case "mo-ask": monthOf(S.mz.k).opts = null; render(); askMonth(S.mz.k); break;
-    case "mo-goal": monthOf(S.mz.k).goal = b.textContent; commitProfile(); go("home"); break;
+    case "mo-goal": monthOf(S.mz.k).goal = b.textContent; commitProfile(); go("progress"); break;
     case "cool": coolOpen(cooldownFor(b.dataset.items.split(",").map(ex => ({ex})), b.dataset.date), +b.dataset.i, b.dataset.id); break;
     case "cool-next": { const sh = S.sheet; if (sh.list[sh.i + 1]) coolOpen(sh.list, sh.i + 1, sh.id);
       else { const x = sh.id && S.sessions[sh.id]; S.sheet = null; if (x && x.status === "done"){ x.cool = Date.now(); commitSession(x); } render(); } break; }
@@ -464,7 +464,7 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("change", e => {
   const t = e.target;
-  if (t.id === "weight"){ if (setWeight(t.value)) commitProfile(); render(); return; }
+  if (t.id === "height"){ const v = mzParse("h", t.value); if (v){ H().h = v; commitProfile(); } render(); return; }
   // Typed value in the edit sheet (reps, metres, seconds); per-side exercises are typed per side.
   if (t.dataset.sh === "reps" && S.sheet){ const s = S.sheet.date ? futureSession(S.sheet.date) : current(), it = s && s.items.find(i => i.key === S.sheet.key); if (!it) return;
     const ex = exOf(it.ex), n = parseInt(t.value, 10);
