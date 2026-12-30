@@ -114,7 +114,7 @@ function renderHome(){
   const head = `<header class="head home-head"><h1 class="title day-h" aria-label="${esc(dayLabel(sd2))}" data-fits="${esc(JSON.stringify(fits))}">${esc(fits[0])}</h1>${weekArrowsHtml()}</header>`;
   const isToday = sel === today();
   const go1 = isToday && startable();
-  return `<section class="screen tabbed home">${head}
+  return `<section class="screen tabbed home">${isToday ? monthBanner() : ""}${head}
     ${S.syncErr ? `<p class="banner">${esc(S.syncErr)}</p>` : ""}
     ${weekStripHtml()}
     <div class="day-body"><div class="day-track"><div class="day-page">${dayPageHtml(sel)}</div></div></div>${planCard()}${go1 ? `<div class="home-go">${nowBtns(today(), go1)}</div>` : aheadBtns(sel) ? `<div class="home-go">${aheadBtns(sel)}</div>` : ""}</section>`;

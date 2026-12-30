@@ -1102,3 +1102,8 @@ html.skin2.dark .sheet,.fin-news{--cut:var(--surface)}
 .wa-p text{fill:var(--muted);font:500 16px Barlow,sans-serif}.wa-p .m{fill:var(--acc-t);font-weight:600;font-size:18px}
 .bo svg{display:block;width:100%;height:auto;overflow:visible}.bo polyline{fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.bo polyline.l{stroke:var(--ink)}.bo polyline.f{stroke:var(--muted);stroke-dasharray:1 7}
 .bo circle.l{fill:var(--ink)}.bo circle.f{fill:var(--muted)}.bo text.v{font:700 30px/1 "Barlow Condensed",Barlow,sans-serif;fill:var(--ink)}.bo text.v.f{fill:var(--muted)}.bo text.n{font:400 14px Barlow,sans-serif;fill:var(--muted)}
+/* The monthly summary as a tape measure */
+.tape{display:block;margin:-20px -24px 0;padding:0 24px 16px;border:0;border-radius:0;background:var(--ink);color:var(--bg);font:inherit;text-align:left;overflow:hidden;cursor:pointer}
+.tape svg{display:block;width:calc(100% + 48px);height:52px;margin:0 -24px 10px;overflow:visible}.tape path{fill:none;stroke:var(--bg);stroke-width:1.5}.tape text{fill:var(--bg);font:700 18px "Barlow Condensed",Barlow,sans-serif}.tape rect{fill:var(--acc)}
+.tape b{display:block;font:700 32px/1.05 "Barlow Condensed",Barlow,sans-serif}.tape span{display:block;margin-top:2px;font-size:16px;font-weight:500}
+.tape svg.out{animation:tape .9s cubic-bezier(.2,.8,.2,1)}@keyframes tape{from{transform:translateX(-360px)}}

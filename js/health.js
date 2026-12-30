@@ -98,10 +98,18 @@ const NO_CHANGE = "Nic nie zmieniam";
 const MONTH_OPTS = ["Białko w każdym posiłku", "Warzywa do obiadu i kolacji", "Telefon poza sypialnią"];   // only when the coach cannot be reached
 const MZ = {weight:[40, 200], waist:[50, 200], h:[120, 230]};
 const mzParse = (k, t) => { t = String(t || "").trim(); if (!t) return null; const v = /^\d+(?:[.,]\d+)?$/.test(t) ? parseFloat(t.replace(",", ".")) : NaN, [lo, hi] = MZ[k]; return v >= lo && v <= hi ? Math.round(v * 10) / 10 : NaN; };
+const monthDue = () => { const k = monthKey(), m = k && monthOf(k); return k && !(m && m.goal) ? k : null; };
+// While it waits: a tape measure across the top of today's screen. It rolls out once per opening of the app and stops at the last waist, marked in orange.
+function monthBanner(){
+  const k = monthDue(); if (!k) return "";
+  const m = monthOf(k), p = monthBefore(k), w = p && (hRow(p.at) || {}).waist, mid = w ? Math.round(w) : 15, X = c => 215 + (c - (w || 15)) * 30, out = !S.tapeOut; S.tapeOut = true;
+  const cm = [...Array(24)].map((_, i) => mid - 12 + i).map(c => `<path d="M${X(c)} 0v26M${X(c) + 15} 0v18${[3, 6, 9, 12, 18, 21, 24, 27].map(t => `M${X(c) + t} 0v11`).join("")}"/>${c > 0 ? `<text x="${X(c)}" y="45" text-anchor="middle">${c}</text>` : ""}`).join("");
+  return `<button class="tape" data-act="mo-open" data-d="${k}"><svg class="${out ? "out" : ""}" viewBox="0 0 430 52" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${cm}${w ? `<rect x="212" y="0" width="6" height="30"/>` : ""}</svg><b>Podsumowanie miesiąca</b><span>${m ? "Wybierz jedną zmianę" : "Waga, talia i jedna zmiana"}</span></button>`;
+}
+// Afterwards it stays at its own day in the calendar.
 function monthRow(sel){
-  const k = isMonthDay(sel) && sel <= today() ? sel : sel === today() ? monthKey() : null; if (!k) return "";
-  const m = monthOf(k); if (sel !== k && m && m.goal) return "";
-  return `<button class="note-row" data-act="mo-open" data-d="${k}"><span>Podsumowanie miesiąca${m && m.goal ? `<small>${esc(m.goal)}</small>` : ""}</span>${CHEV}</button>`;
+  if (!isMonthDay(sel) || sel > today() || (sel === today() && monthDue() === sel)) return ""; const m = monthOf(sel);
+  return `<button class="note-row" data-act="mo-open" data-d="${sel}"><span>Podsumowanie miesiąca${m && m.goal ? `<small>${esc(m.goal)}</small>` : ""}</span>${CHEV}</button>`;
 }
 function openMonth(k){ const m = monthOf(k); S.mz = {k, txt:{}, kept:m ? m.kept : null, edit:!m}; go("monthly"); if (m && !m.opts) askMonth(k); }
 function renderMonthly(){
