@@ -1084,3 +1084,4 @@ html.skin2.dark .sheet,.fin-news{--cut:var(--surface)}
 @media (max-width:350px){.vb b{font-size:17px}}
 .snowcap{position:absolute;left:0;bottom:calc(100% - 1px);width:100%;height:16px;pointer-events:none}
 html.winter-on .home-go .btn{position:relative;overflow:visible}
+.wa-l{min-height:44px;margin-top:-12px;font-size:16px}

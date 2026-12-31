@@ -72,6 +72,7 @@ const chg = it.ex !== it.planEx || it.load !== it.planLoad || it.reps !== it.pla
   if (sh.type === "which") return whichSheetHtml(current());
   if (sh.type === "move") return moveSheetHtml(sh.date);
   if (sh.type === "scale") return scaleSheetHtml();
+  if (sh.type === "waist") return waistSheetHtml();
   if (sh.type === "day-menu") return changeSheetHtml(sh.date);
   if (sh.type === "confirm"){
     return `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(sh.title)}">${SHEET_X}
@@ -350,6 +351,7 @@ document.addEventListener("click", e => {
     case "move": S.sheet = {type:"move", date:b.dataset.date}; renderSheet(); break;
     case "noeq-menu": S.sheet = null; renderSheet(); setNoEq(b.dataset.date, !noEqOn(b.dataset.date)); break;
     case "move-to": S.sheet = null; renderSheet(); moveDay(b.dataset.from, b.dataset.to); break;
+    case "waist-how": if (document.activeElement) document.activeElement.blur(); S.sheet = {type:"waist"}; renderSheet(); break;
     case "scale": S.sheet = {type:"scale"}; renderSheet(); break;
     case "h-go": openMonthCal(b.dataset.m); break;
     case "h-lv": S.hLv = b.dataset.l; if (b.dataset.y) S.hYr = b.dataset.y; render(); window.scrollTo(0, 0); break;

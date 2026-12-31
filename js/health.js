@@ -25,7 +25,7 @@ const METRICS = [
 ];
 /* How to measure, for everything that is easy to do differently each time. Waist: NICE and NHS; ankle: weight-bearing lunge test. */
 const HOW_TO = {
-  waist:["Stań prosto, miarka na gołej skórze, poziomo dookoła.", "Zrób spokojny wydech i nie wciągaj brzucha.", "Miarka przylega, ale nie wciska się. Odczytaj."],
+  waist:["Znajdź palcami dół żeber i górę kości biodrowej, z boku ciała. Mierz w połowie, zwykle tuż nad pępkiem.", "Stań prosto, miarka na gołej skórze, poziomo dookoła.", "Zrób spokojny wydech i nie wciągaj brzucha.", "Miarka przylega, ale się nie wciska. Zmierz dwa razy, zawsze w tym samym miejscu."],
   "knee-wall":["Boso, przodem do ściany, palce skierowane prosto na nią.", "Dotknij kolanem ściany, nie odrywając pięty.", "Odsuwaj stopę po trochu, aż kolano ledwo sięga, a pięta dalej leży.", "Zmierz od dużego palca do ściany. Zrób obie nogi, wpisz mniejszą liczbę."],
   "dead-hang":["Pełny zwis na prostych rękach, nachwyt na szerokość barków, bez pasków.", "Zdejmij stopy ze skrzyni i włącz stoper.", "Koniec, gdy puści chwyt albo dotkniesz stopą."],
   "double-under":["Po rozgrzewce, 3 próby z przerwą ok. minuty.", "Licz tylko double unders z rzędu. Pojedynczy skok albo zahaczenie kończy próbę.", "Wpisz najlepszą próbę."],
@@ -84,11 +84,12 @@ function monthRow(sel){
   const m = months().find(x => x.at === sel), k = m ? m.k : isMonthDay(sel) && sel < today() && !monthOf(sel) ? sel : null; if (!k) return "";
   return `<button class="note-row" data-act="mo-open" data-d="${k}"><span>Waga i talia${m ? `<small>${numPl(kgOn(sel) || 0)} kg, ${numPl((hRow(sel) || {}).waist || 0)} cm</small>` : ""}</span>${CHEV}</button>`;
 }
+const waistSheetHtml = () => `<div class="sheet scale-sheet" role="dialog" aria-modal="true" aria-label="Jak mierzyć talię">${SHEET_X}<header class="as-head"><h2>Jak mierzyć talię</h2></header>${WAIST_PIC}${howList("waist")}</div>`;
 function openMonth(k){ S.mz = {k, txt:{}}; go("monthly"); }
 function renderMonthly(){
   const z = S.mz, at = (monthOf(z.k) || {}).at, v = {weight:at ? kgOn(at) : null, waist:at ? (hRow(at) || {}).waist : null};
   const num = (k, n, u) => `<label class="mz"><b>${n}</b><span><input data-mv="${k}" inputmode="decimal" autocomplete="off" maxlength="5" value="${esc(z.txt[k] ?? (v[k] == null ? "" : numPl(v[k])))}" placeholder="–" aria-label="${n}"><small>${u}</small></span></label>`;
-  return `<section class="screen">${backHead("Waga i talia", "home")}${num("weight", "Waga", "kg")}${num("waist", "Talia", "cm")}${WAIST_PIC}${howList("waist")}<button class="btn mz-b" data-act="mo-save">Zapisz</button></section>`;
+  return `<section class="screen">${backHead("Waga i talia", "home")}${num("weight", "Waga", "kg")}${num("waist", "Talia", "cm")}<button class="linkbtn wa-l" data-act="waist-how">Jak mierzyć talię</button><button class="btn mz-b" data-act="mo-save">Zapisz</button></section>`;
 }
 function saveMonth(){
   const z = S.mz, o = {}; let bad = null;
