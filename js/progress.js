@@ -117,7 +117,7 @@ function sessMods(x){
   const has = {}; for (const it of x.items || []){ const ex = exOf(it.ex); if (ex.pattern === "shoulder") continue; has[String(ex.pattern).startsWith("cond") ? "M" : it.load && it.load !== "bw" ? "W" : "G"] = 1; }
   return MODS.map(m => m[0]).filter(k => has[k]);
 }
-/* Historia: every month since the first one, newest on top, a filled field = trained, a dim number = not. The year opens the columns. */
+/* Historia: every month since the first one, oldest on top and today at the bottom, so the days and the months run the same way, a filled field = trained, a dim number = not. The year opens the columns. */
 const covAll = () => trainedSessions().concat(histSessions());
 // BTWB logs each part of a day as its own entry; here a day of training counts once, like in this app.
 const covCount = xs => new Set(xs.map(x => x.date)).size;
@@ -128,29 +128,31 @@ function renderCoverage(){
 }
 const covFirst = () => covAll().reduce((a, x) => x.date < a ? x.date : a, today()).slice(0, 7);
 const monBack = (mo, n) => { const [y, m] = mo.split("-").map(Number), d = new Date(y, m - 1 - n, 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
-const H_STEP = 6;   // months drawn at a time while he scrolls
-function calMonths(from, n){
+function calMonths(){
   const by = {}, t = today(), first = covFirst(); covAll().forEach(x => { if (!by[x.date]) by[x.date] = x; });
-  return [...Array(n)].map((_, i) => monBack(t.slice(0, 7), from + i)).filter(mo => mo >= first).map(mo => {
+  const all = []; for (let mo = t.slice(0, 7); mo >= first; mo = monBack(mo, 1)) all.unshift(mo);
+  return all.map(mo => {
     const [y, m] = mo.split("-").map(Number), len = new Date(y, m, 0).getDate(), lead = (new Date(y, m - 1, 1).getDay() + 6) % 7, ds = [...Array(len)].map((_, i) => mo + "-" + String(i + 1).padStart(2, "0")), c = ds.filter(d => by[d]).length;
     const day = (d, i) => by[d] ? `<button class="hd on ${d === t ? "now" : ""}" data-act="done-det" data-id="${esc(by[d].id)}" aria-label="${dayLabel(parseYmd(d))}, pokaż trening"><b>${i + 1}</b></button>` : `<span class="hd ${d === t ? "now" : ""}">${i + 1}</span>`;
     return `<section class="hm ${c ? "" : "none"}" data-mon="${mo}"><h2>${MON_N[m - 1]}<i>${c}</i></h2>${c || mo === t.slice(0, 7) ? `<div class="hg">${"<span></span>".repeat(lead)}${ds.map(day).join("")}</div>` : ""}</section>`; }).join("");
 }
 function renderCalendar(){
-  if (!S.hN) S.hN = H_STEP; const y = (S.hMon || today()).slice(0, 4);
-  return `<section class="screen tabbed"><header class="hc-top"><h1 class="title cov-t"><button class="h-open" data-act="h-lv" data-l="year" data-y="${y}" aria-label="${y}, pokaż cały rok"><span>${y}</span>${CHEV}</button></h1><div class="hg hl">${["P", "W", "Ś", "C", "P", "S", "N"].map(l => `<span>${l}</span>`).join("")}</div></header><div class="hcal">${calMonths(0, S.hN)}</div></section>`;
+  const y = (S.hMon || today()).slice(0, 4);
+  return `<section class="screen tabbed"><header class="hc-top"><h1 class="title cov-t"><button class="h-open" data-act="h-lv" data-l="year" data-y="${y}" aria-label="${y}, pokaż cały rok"><span>${y}</span>${CHEV}</button></h1><div class="hg hl">${["P", "W", "Ś", "C", "P", "S", "N"].map(l => `<span>${l}</span>`).join("")}</div></header><div class="hcal">${calMonths()}</div></section>`;
 }
-function openMonthCal(mo){
-  const [y, m] = mo.split("-").map(Number), t = today(), n = (+t.slice(0, 4) - y) * 12 + +t.slice(5, 7) - m; S.hLv = null; S.hMon = mo; S.hN = Math.max(H_STEP, n + H_STEP); render();
-  const e = document.querySelector(`[data-mon="${mo}"]`), h = $(".hc-top"); window.scrollTo(0, n && e ? e.getBoundingClientRect().top + scrollY - h.offsetHeight - 12 : 0);
+function openMonthCal(mo){ S.hLv = null; S.hMon = mo; render(); calScroll(); }
+// The chosen month, or the current one, stands at the bottom of the screen, with the earlier ones above it.
+function calScroll(){
+  const cal = $(".hcal"); if (!cal) return; const e = cal.querySelector(`[data-mon="${S.hMon}"]`) || cal.lastElementChild;
+  window.scrollTo(0, document.documentElement.scrollHeight - innerHeight - (cal.getBoundingClientRect().bottom - e.getBoundingClientRect().bottom)); calYear();
 }
-// While he scrolls: older months are added below and the year at the top follows.
-document.addEventListener("scroll", () => {
-  const h = S.view === "coverage" && $(".hc-top"), cal = h && $(".hcal"); if (!cal) return;
-  if (cal.getBoundingClientRect().bottom < innerHeight * 2){ const more = calMonths(S.hN, H_STEP); if (more){ S.hN += H_STEP; cal.insertAdjacentHTML("beforeend", more); } }
-  const edge = h.getBoundingClientRect().bottom + 40, on = [...cal.children].find(e => e.getBoundingClientRect().bottom > edge), b = h.querySelector(".h-open"); if (!on) return;
-  S.hMon = on.dataset.mon; const y = S.hMon.slice(0, 4); if (b.dataset.y !== y){ b.dataset.y = y; b.setAttribute("aria-label", y + ", pokaż cały rok"); b.firstElementChild.textContent = y; }
-}, {passive:true});
+// The year at the top follows the month in the middle of the screen.
+function calYear(){
+  const b = S.view === "coverage" && $(".hc-top .h-open"), cal = b && $(".hcal"); if (!cal) return;
+  const on = [...cal.children].find(e => e.getBoundingClientRect().bottom > innerHeight * .65) || cal.lastElementChild, y = on.dataset.mon.slice(0, 4); S.hMon = on.dataset.mon;
+  if (b.dataset.y !== y){ b.dataset.y = y; b.setAttribute("aria-label", y + ", pokaż cały rok"); b.firstElementChild.textContent = y; }
+}
+document.addEventListener("scroll", calYear, {passive:true});
 // Days trained per year and month, and on how many of them each modality was there.
 function hStats(){
   const by = {}; covAll().forEach(x => { const m = by[x.date] || (by[x.date] = new Set()); sessMods(x).forEach(k => m.add(k)); });

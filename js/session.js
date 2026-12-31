@@ -107,8 +107,8 @@ function dayBoard(date, b, done){
     const c = !it.scheme && mp && fmtKind(mp.fmt).k === "load" && partCount(mp.fmt); if (c && d.r && !d.r.includes("× ") ) d.r = (done ? partDone(done, it.part || 0) : c.n) + " × " + d.r.replace(/ ×$/, "");
     return `<span class="db-row">${it.sets && it.scheme && !d.r ? "" : `<b>${esc(d.r.replace(/ ×$/, ""))}</b>`}<span>${esc(ex.name)}</span>${d.rest ? `<i>${esc(d.rest)}</i>` : ""}</span>`; }).join("");
   const title = (title0 + (b.parts.length > 1 && !part ? " +" + (b.parts.length - 1) : "")).replace(/ ([×+]) ?/g, (m, c) => "\u00a0" + c + (c === "×" ? "\u00a0" : ""));   // 3 × 5 +1 stays in one line
-  // Above the title, before and after the workout alike: time in the garage, the goal, the result next to it. The check stands with the result, alone where nothing is scored.
-  const val = done ? esc(scoreMain(done).replace("średnio", "śr.")) : "–", res = `<span><small>Wynik</small><b>${val}${done ? DONE_IC : ""}</b></span>`;
+  // Above the title: time in the garage and the goal, after the workout also the result with the check, the check alone where nothing is scored.
+  const res = done ? `<span><small>Wynik</small><b>${esc(scoreMain(done).replace("średnio", "śr."))}${DONE_IC}</b></span>` : "";
   const goal = goalText(b, its, date).split(" · ")[0];   // the pace per 500 m stays on the workout screen
   return {kick:BLOCK_SUB[b.type] || "", title, rows, facts:`<span class="facts f3"><span><small>W garażu</small><b>${minTxt(timesOf(b, its, date).total)}</b></span><span><small>Cel</small><b>${esc(goal)}</b></span>${res}</span>`};
 }

@@ -225,7 +225,7 @@ function go(view){
   const from = S.view, d = (DEPTH[view] ?? 1) - (DEPTH[from] ?? 1);
   const anim = !noAnim && d !== 0 && from !== view && !calm() && !(view === "prep" && S.justDone);
   const snap = anim ? snapLayer() : null;
-  if (view !== "note") S.editId = null; if (view !== "prep") S.justDone = null; S.view = view; S.sheet = null; render(); window.scrollTo(0, 0);
+  if (view !== "note") S.editId = null; if (view !== "prep") S.justDone = null; S.view = view; S.sheet = null; render(); window.scrollTo(0, 0); if (view === "coverage") calScroll();
   if (snap) slide(snap, d > 0 ? "push" : "pop");
 }
 // Snapshot of the screen as it is now, fixed in place.
@@ -341,7 +341,7 @@ document.addEventListener("click", e => {
   const act = b.dataset.act, s = S.sheet && S.sheet.date ? futureSession(S.sheet.date) : current();
   const editIt = () => s.items.find(i => i.key === S.sheet?.key);
   switch (act){
-    case "go": { const back = S.view === "donedet" && ["coverage", "records"].includes(b.dataset.v); if (b.dataset.v === "coverage" && !back) S.hMon = null, S.hLv = null, S.hN = 0; go(b.dataset.v); if (back) window.scrollTo(0, S.covY || 0); break; }
+    case "go": { const back = S.view === "donedet" && ["coverage", "records"].includes(b.dataset.v); if (b.dataset.v === "coverage" && !back) S.hMon = null, S.hLv = null; go(b.dataset.v); if (back) window.scrollTo(0, S.covY || 0); break; }
     case "mo-open": openMeasure(S.view === "progress" ? "progress" : "home"); break;
     case "mz-day": S.mz.d = b.dataset.d; S.mz.txt = {}; render(); window.scrollTo(0, 0); break;
     case "mo-save": saveMonth(); break;
