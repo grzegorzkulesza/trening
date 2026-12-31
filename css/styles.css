@@ -1064,8 +1064,6 @@ html.skin2.dark .sheet,.fin-news{--cut:var(--surface)}
 .how-in{padding:4px 0 14px}.how-in .how-steps{font-size:16px}
 .wa-p{display:block;width:100%;height:auto}.wa-p path{fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.wa-p .b{stroke:var(--ink);stroke-width:3}.wa-p .r{opacity:.7}.wa-p .t{stroke:var(--acc);stroke-width:9;stroke-linecap:butt}.wa-p .g{stroke-width:1.5}.wa-p .n{fill:var(--muted)}
 .wa-p text{fill:var(--muted);font:500 16px Barlow,sans-serif}.wa-p .m{fill:var(--acc-t);font-weight:600;font-size:18px}
-.bo svg{display:block;width:100%;height:auto;overflow:visible}.bo polyline{fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.bo polyline.l{stroke:var(--ink)}.bo polyline.f{stroke:var(--muted);stroke-dasharray:1 7}
-.bo circle.l{fill:var(--ink)}.bo circle.f{fill:var(--muted)}.bo text.v{font:700 30px/1 "Barlow Condensed",Barlow,sans-serif;fill:var(--ink)}.bo text.v.f{fill:var(--muted)}.bo text.n{font:400 14px Barlow,sans-serif;fill:var(--muted)}
 /* The monthly summary as a tape measure */
 .tape{display:block;margin:-20px -24px 0;padding:0 24px 12px;border:0;border-radius:0;background:var(--ink);color:var(--bg);font:inherit;text-align:left;overflow:hidden;cursor:pointer}
 .tape svg{display:block;width:calc(100% + 48px);height:40px;margin:0 -24px 6px;overflow:visible}.tape path{fill:none;stroke:var(--bg);stroke-width:1.5}.tape text{fill:var(--bg);font:700 18px "Barlow Condensed",Barlow,sans-serif}.tape rect{fill:var(--acc)}
@@ -1086,3 +1084,5 @@ html.skin2.dark .sheet,.fin-news{--cut:var(--surface)}
 .rec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:66px;padding:10px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .rec b{display:block;font-size:18px;font-weight:600}.rec small{font-size:15px;color:var(--muted)}.rec i{font:700 26px/1 "Barlow Condensed",Barlow,sans-serif;white-space:nowrap}
 @media (max-width:350px){.vb b{font-size:17px}}
+.bo svg{display:block;width:100%;height:auto;overflow:visible}.bo polyline{fill:none;stroke:var(--ink);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.bo svg>line{stroke:var(--line)}.bo circle.l{fill:var(--ink)}.bo .scr-on circle.l{opacity:0}
+.bo text.h{font:600 18px Barlow,sans-serif;fill:var(--ink)}.bo text.n{font:400 16px Barlow,sans-serif;fill:var(--muted)}.bo .scr-on [data-t]{fill:var(--ink);font-weight:600}

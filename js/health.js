@@ -63,20 +63,19 @@ const WAIST_PIC = `<svg class="wa-p" viewBox="0 0 342 214" role="img" aria-label
   <text x="208" y="63">dół żeber</text><text x="208" y="106" class="m">tu miarka</text><text x="208" y="148">kość biodrowa</text></svg>`;
 
 /* ---------- level and body fat in one chart ----------
-   Two scales, so only the directions compare: good is the level going up and fat going down. Values stand at the ends of the lines. */
+   One time axis, each line in its own lane, so they can be compared and never run into each other. Under the finger the numbers on the right change in place. */
 function bodyChart(){
-  const from = addDays(today(), -365), F = H().m.filter(x => x.waist && x.d >= from && fatOf(x.waist) != null).map(x => ({d:x.d, v:fatOf(x.waist)})); if (!F.length) return "";
+  const from = addDays(today(), -365), t = today(), F = H().m.filter(x => x.waist && x.d >= from && fatOf(x.waist) != null).map(x => ({d:x.d, v:fatOf(x.waist)})); if (!F.length) return "";
   const L = overallSeries(levelHistory()).filter(p => p.n >= 3 && p.date >= from).map(p => ({d:p.date, v:p.level})); if (!L.length) return "";
-  const d0 = L[0].d < F[0].d ? L[0].d : F[0].d, all = Math.max(7, daysApart(d0, today())), f = n => n.toFixed(1), X = d => 7 + daysApart(d0, d) / all * 243;
-  const scale = (a, least) => { const v = a.map(p => p.v), mid = (Math.max(...v) + Math.min(...v)) / 2, sp = Math.max(least, Math.max(...v) - Math.min(...v)); return x => 80 - (x - mid) / sp * 126; };
-  const YL = scale(L, 12), YF = scale(F, 5), zl = L[L.length - 1], zf = F[F.length - 1], line = (a, Y, c, on) => { const p = a.map(q => f(X(q.d)) + "," + f(Y(q.v))); if (on && a.length) p.push(f(X(today())) + "," + f(Y(a[a.length - 1].v))); return `<polyline class="${c}" points="${p.join(" ")}"/>`; };
-  let a = YL(zl.v), b = YF(zf.v); if (Math.abs(a - b) < 44){ const m = Math.max(28, Math.min(132, (a + b) / 2)), s = a <= b ? -22 : 22; a = m + s; b = m - s; }
-  const at = d => F.filter(p => p.d <= d).slice(-1)[0], pts = L.concat(F.map(p => ({d:p.d, v:(L.filter(q => q.d <= p.d).slice(-1)[0] || L[0]).v}))).sort((x, y) => x.d.localeCompare(y.d));
-  const scr = {k:"j", base:154, now:f(YL(zl.v)), p:pts.map(p => [+f(X(p.d)), +f(YL(p.v)), ddmm(p.d), p.v + (at(p.d) ? ", tłuszcz ok. " + fatText(at(p.d).v) : ""), ""])};
-  const end = (y, v, n, c) => `<text x="264" y="${f(y + 2)}" class="v ${c}">${v}</text><text x="264" y="${f(y + 18)}" class="n">${n}</text>`;
-  return `<div class="wd bo"><output class="scr-o" aria-live="polite"></output><svg data-scr="${esc(JSON.stringify(scr))}" viewBox="0 0 342 184" role="img" aria-label="Poziom od ${L[0].v} do ${zl.v}, tłuszcz od około ${fatText(F[0].v)} do ${fatText(zf.v)}">
-    ${line(L, YL, "l", true)}${line(F, YF, "f", F.length > 1)}<circle cx="${f(X(today()))}" cy="${f(YL(zl.v))}" r="5" class="l"/>${F.map(p => `<circle cx="${f(X(p.d))}" cy="${f(YF(p.v))}" r="${p === zf ? 5 : 3}" class="f"/>`).join("")}
-    ${end(a, zl.v, "Poziom", "l")}${end(b, fatText(zf.v), "Tłuszcz, ok.", "f")}<text x="0" y="180" class="n">${ddmm(d0)}</text><text x="250" y="180" text-anchor="end" class="n">dziś</text></svg></div>`;
+  const last = (a, d) => a.filter(p => p.d <= d).slice(-1)[0], d0 = L[0].d < F[0].d ? L[0].d : F[0].d, all = Math.max(7, daysApart(d0, t)), f = n => n.toFixed(1), X = d => 6 + daysApart(d0, d) / all * 330;
+  const lane = (a, least, top, h) => { const v = a.map(p => p.v), hi = Math.max(...v), lo = Math.min(...v), sp = Math.max(least, hi - lo), mid = (hi + lo) / 2; return x => top + h / 2 - (x - mid) / sp * h; };
+  const YL = lane(L, 8, 38, 88), YF = lane(F, 4, 172, 40), zl = L[L.length - 1], zf = F[F.length - 1], Lt = zl.d < t ? L.concat({d:t, v:zl.v}) : L, line = (a, Y, c) => a.length > 1 ? `<polyline class="${c}" points="${a.map(q => f(X(q.d)) + "," + f(Y(q.v))).join(" ")}"/>` : "";
+  const days = [...new Set(Lt.concat(F).map(p => p.d))].sort(), p = days.map(d => { const l = last(L, d) || L[0], b = last(F, d); return [+f(X(d)), +f(YL(l.v)), d === t ? "dziś" : ddmm(d), String(l.v), b ? +f(YF(b.v)) : null, b ? "ok. " + fatText(b.v) : ""]; });
+  const up = zl.v - L[0].v, r1 = up ? (up > 0 ? "+" : "−") + Math.abs(up) + " od " + ddmm(L[0].d) : "bez zmian", r2 = "ok. " + fatText(zf.v);
+  return `<div class="wd bo"><output class="scr-o" hidden></output><svg data-scr="${esc(JSON.stringify({k:"b", base:216, p}))}" viewBox="0 0 342 242" role="img" aria-label="Poziom od ${L[0].v} do ${zl.v}. Tłuszcz od około ${fatText(F[0].v)} do około ${fatText(zf.v)}">
+    <text x="0" y="16" class="h">Poziom</text><text x="342" y="16" text-anchor="end" class="n" data-t="${r1}">${r1}</text>${line(Lt, YL, "l")}<text x="${f(X(L[0].d) + 9)}" y="${f(YL(L[0].v) + 5)}" class="n s">${L[0].v}</text><circle cx="${f(X(t))}" cy="${f(YL(zl.v))}" r="6" class="l"/>
+    <line x1="0" x2="342" y1="142" y2="142"/><text x="0" y="168" class="h">Tłuszcz</text><text x="342" y="168" text-anchor="end" class="n" data-t="${r2}">${r2}</text>${line(F, YF, "l")}${F.map(q => `<circle cx="${f(X(q.d))}" cy="${f(YF(q.v))}" r="${q === zf ? 6 : 4}" class="l"/>`).join("")}
+    <text x="0" y="238" class="n">${ddmm(d0)}</text><text x="342" y="238" text-anchor="end" class="n">dziś</text></svg></div>`;
 }
 
 /* ---------- the month ----------
