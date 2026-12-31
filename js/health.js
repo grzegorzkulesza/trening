@@ -25,7 +25,6 @@ const METRICS = [
 ];
 /* How to measure, for everything that is easy to do differently each time. Waist: NICE and NHS; ankle: weight-bearing lunge test. */
 const HOW_TO = {
-  waist:["Znajdź palcami dół żeber i górę kości biodrowej, z boku ciała. Mierz w połowie, zwykle tuż nad pępkiem.", "Stań prosto, miarka na gołej skórze, poziomo dookoła.", "Zrób spokojny wydech i nie wciągaj brzucha.", "Miarka przylega, ale się nie wciska. Zmierz dwa razy, zawsze w tym samym miejscu."],
   "knee-wall":["Boso, przodem do ściany, palce skierowane prosto na nią.", "Dotknij kolanem ściany, nie odrywając pięty.", "Odsuwaj stopę po trochu, aż kolano ledwo sięga, a pięta dalej leży.", "Zmierz od dużego palca do ściany. Zrób obie nogi, wpisz mniejszą liczbę."],
   "dead-hang":["Pełny zwis na prostych rękach, nachwyt na szerokość barków, bez pasków.", "Zdejmij stopy ze skrzyni i włącz stoper.", "Koniec, gdy puści chwyt albo dotkniesz stopą."],
   "double-under":["Po rozgrzewce, 3 próby z przerwą ok. minuty.", "Licz tylko double unders z rzędu. Pojedynczy skok albo zahaczenie kończy próbę.", "Wpisz najlepszą próbę."],
@@ -52,13 +51,19 @@ const verdict = (m, t) => t.n < 3 ? "early" : !t.dir ? "flat" : !m.dir ? "move" 
 const chText = (m, t) => { const v = m.f ? Math.round(Math.abs(t.ch)) : Math.abs(t.ch); return (t.ch > 0 ? "+" : "−") + (m.df ? m.df(Math.round(v)) : numPl(v, 0) + m.u); };
 
 // Where the tape goes: halfway between the last rib and the hip bone.
-const WAIST_PIC = `<svg class="wa-p" viewBox="0 0 342 214" role="img" aria-label="Miarka w połowie między dołem żeber a górą kości biodrowej">
-  <path class="b" d="M46 0C50 40 62 62 62 96c0 30-16 48-20 82-1 12-2 24-2 36M174 0c-4 40-16 62-16 96 0 30 16 48 20 82 1 12 2 24 2 36"/>
-  <path class="r" d="M110 14C92 20 78 36 69 56M110 14c18 6 32 22 41 42M110 34C98 38 88 46 80 58M110 34c12 4 22 12 30 24"/>
-  <path class="r" d="M50 150c14-14 34-10 46 8M170 150c-14-14-34-10-46 8"/><circle cx="110" cy="116" r="3" class="n"/>
-  <path class="t" d="M61 101c24 8 74 8 98 0"/>
-  <path class="g" d="M156 58h44M174 143h26M190 62v32M190 139v-32M186 66l4-5 4 5M186 90l4 5 4-5M186 111l4-5 4 5M186 135l4 5 4-5"/>
-  <text x="208" y="63">dół żeber</text><text x="208" y="106" class="m">tu miarka</text><text x="208" y="148">kość biodrowa</text></svg>`;
+// One side of the body, mirrored for the other.
+const WAIST_SIDE = `<path class="b" d="M296 40V68C295 80 285 86 270 93L220 118C190 124 170 135 155 156C138 180 131 205 131 240C131 262 134 275 128 298C122 330 124 360 118 390C105 430 101 470 100 510C97 555 100 590 98 620C102 655 98 675 95 712C95 740 115 760 150 782C165 784 162 772 140 752C132 738 138 722 142 712M196 240C195 268 206 290 218 305C230 318 240 318 248 317M208 283C206 310 207 340 205 353C195 375 192 395 192 412C185 450 181 505 165 558C160 590 148 610 146 632C148 650 160 665 168 690C172 705 175 725 172 740C160 745 150 735 147 712L141 693M212 335C222 365 226 390 226 440C224 480 214 500 214 523C213 550 207 565 205 590C195 650 190 700 189 771C230 787 295 790 341 778L348 720H352M194 773L201 825"/>
+    <path class="r" d="M246 132C270 136 300 138 321 146M341 150Q351 162 362 150M240 313C265 322 295 318 321 309M246 287Q250 297 261 292M343 339C330 345 310 385 290 398C275 408 265 410 244 411M234 531C248 535 262 545 268 558"/>`;
+const WAIST_PIC = `<svg class="wa-p" viewBox="0 0 342 274" role="img" aria-label="Miarka w połowie między dołem żeber a górą kości biodrowej">
+  <g transform="translate(-27 -10) scale(.34)">
+    <g>${WAIST_SIDE}</g>
+    <g transform="matrix(-1 0 0 1 704 0)">${WAIST_SIDE}</g>
+    <path class="b" d="M212 564C260 586 440 586 494 561"/>
+    <path class="t" d="M219 452C290 470 420 468 485 451"/>
+    <path class="r" d="M347 494C352 489 360 493 356 500Q353 505 350 503"/>
+  </g>
+  <path class="g" d="M130 130h70M145 171h55M188 133v13M188 168v-13M184 137l4-4 4 4M184 142l4 4 4-4M184 159l4-4 4 4M184 164l4 4 4-4"/>
+  <text x="208" y="135">dół żeber</text><text x="208" y="156" class="m">tu miarka</text><text x="208" y="176">kość biodrowa</text></svg>`;
 
 /* ---------- weight and waist, once a month ----------
    From the first Sunday of a month Start shows the tape until there is a new waist. The same screen is always open in Progres,
@@ -78,7 +83,7 @@ function monthBanner(){
   const cm = [...Array(24)].map((_, i) => mid - 12 + i).map(c => `<path d="M${X(c)} 0v18M${X(c) + 15} 0v12${[3, 6, 9, 12, 18, 21, 24, 27].map(t => `M${X(c) + t} 0v7`).join("")}"/>${c > 0 ? `<text x="${X(c)}" y="36" text-anchor="middle">${c}</text>` : ""}`).join("");
   return `<button class="tape" data-act="mo-open"><svg class="${out ? "out" : ""}" viewBox="0 0 430 40" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${cm}${w ? `<rect x="212" y="0" width="6" height="20"/>` : ""}</svg><b>Zmierz wagę i talię</b></button>`;
 }
-const waistSheetHtml = () => `<div class="sheet scale-sheet" role="dialog" aria-modal="true" aria-label="Jak mierzyć talię">${SHEET_X}<header class="as-head"><h2>Jak mierzyć talię</h2></header>${WAIST_PIC}${howList("waist")}</div>`;
+const waistSheetHtml = () => `<div class="sheet scale-sheet" role="dialog" aria-modal="true" aria-label="Jak mierzyć talię">${SHEET_X}<header class="as-head"><h2>Jak mierzyć talię</h2></header>${WAIST_PIC}</div>`;
 function openMeasure(from){ S.mz = {d:today(), from, txt:{}}; go("monthly"); }
 const readings = () => [...new Set((S.profile.weight || []).map(w => w.d).concat(waists().map(x => x.d)))].sort().reverse().map(d => ({d, weight:kgOn(d) ?? null, waist:(hRow(d) || {}).waist ?? null}));
 // Today: the current values, empty when it is time to measure. An earlier day: that reading, to be corrected.
