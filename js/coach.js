@@ -82,7 +82,7 @@ ODPOWIEDZ. Najpierw przemyśl, potem zwróć wyłącznie JSON:
  "zeszyt":{"add":["jedno zdanie"],"remove":["id wpisu"]},
  "title":"2–5 słów, sedno Twojej decyzji","text":"co mu mówisz"}
 - loads: ile zrobić następnym razem. Podaj dla każdego głównego boju z dzisiaj i dla każdego innego ruchu, o którym coś z tej sesji wynika (także powtórzenia przy masie ciała, kod bw). Tu rządzi Twoja ocena, nie stały krok.
-- days: tylko dni, które zmieniasz, każdy w całości, także gdy zmieniasz jedną liczbę. Dzień wolny: {"date":"…","rest":true}. Nie zmieniaj dnia bez powodu wynikającego z tej sesji.
+- days: tylko dni, które zmieniasz, każdy w całości, także gdy zmieniasz jedną liczbę. Dzień wolny: {"date":"…","rest":true}. Nie zmieniaj dnia bez powodu wynikającego z tej sesji albo z TESTU POZA TRENINGIEM, którego plan jeszcze nie uwzględnia.
 - zeszyt: to Twoja pamięć. Dopisuj rzeczy trwałe (jak reaguje na bodźce, co lubi i czego nie znosi, ograniczenia, ustalenia, na co uważać, plany na kolejny tydzień), usuwaj nieaktualne. Nie zapisuj wyników, są w historii.
 - title i text zgodne z tym, co naprawdę zmieniasz.` +
       (photo ? '\n- Jeśli na zdjęciu jest PM5, dodaj "pm5":{"time":"m:ss","dist":metry,"split":"m:ss" (średnio na 500 m),"spm":liczba,"hr":liczba albo null,"parts":[{"time","dist","split","spm"}]}.' : "");

@@ -61,7 +61,7 @@ const TESTS = [
   {n:"Double Unders", how:'"Max reps · unbroken", double-under', every:42, hit:s => maxItems(s).find(it => it.ex === "double-under"), res:(s, it) => it.reps + " z rzędu"},
   {n:"Knee-to-wall", how:'"Max reps · gorsza noga w cm", knee-wall', every:42, hit:s => maxItems(s).find(it => it.ex === "knee-wall"), res:(s, it) => it.reps + " cm"}
 ];
-function testResults(t){ return Object.values(S.sessions).filter(s => s.v === 2 && isDone(s) && t.hit(s)).sort((a, b) => a.date.localeCompare(b.date)).map(s => ({date:s.date, id:s.id, r:t.res(s, t.hit(s)), show:(t.show || t.res)(s, t.hit(s)), num:t.num ? t.num(s) : 0, val:t.num ? Math.abs(t.num(s)) || null : (t.hit(s) || {}).reps ?? null})); }
+function testResults(t){ return Object.values(S.sessions).filter(s => s.v === 2 && (isDone(s) || s.status === "test") && t.hit(s)).sort((a, b) => a.date.localeCompare(b.date)).map(s => ({date:s.date, id:s.status === "test" ? null : s.id, r:t.res(s, t.hit(s)), show:(t.show || t.res)(s, t.hit(s)), num:t.num ? t.num(s) : 0, val:t.num ? Math.abs(t.num(s)) || null : (t.hit(s) || {}).reps ?? null})); }
 function testsBrief(mon){
   const end = addDays(mon, 6), planned = d => { for (let x = today(); x < mon; x = addDays(x, 1)){ const b = isDone(S.sessions[x]) || isDone(S.sessions[x + "-cond"]) ? null : blockDay(x); if (b && d.hit({block:b, score:{}, items:blockItems(x)})) return x; } return null; };
   return TESTS.map(t => { const a = testResults(t), last = a[a.length - 1], p = planned(t), at = p || (last && last.date), due = !at || at <= addDays(end, -t.every);
@@ -96,7 +96,8 @@ const Planner = {
     return Object.values(S.sessions).filter(x => x.v === 2 && x.status === "done" && x.kind !== "mobility" && x.date >= from).sort((a, b) => a.date.localeCompare(b.date))
       .map(x => [x.date + " " + DAYS_SHORT[parseYmd(x.date).getDay()], x.block ? BLOCK_TITLE[x.block.type] + " · " + x.block.parts.map(p => p.fmt).join(" | ") : kindLabel(x.kind),
         (x.items || []).map(it => exOf(it.ex).name + " " + (it.sets && it.scheme ? setsText(it) : doseText(it.ex, it.load, it.reps))).join(", "),
-        x.block ? scoreText(x) : "", effOf(x) ? "wysiłek " + effOf(x) + "/5" + (x.block ? " (plan " + x.block.effort + ")" : "") : "", x.note ? "notatka: " + String(x.note).replace(/\s+/g, " ").slice(0, 900) : ""].filter(Boolean).join(" ; ")).join("\n");
+        x.block ? scoreText(x) : "", effOf(x) ? "wysiłek " + effOf(x) + "/5" + (x.block ? " (plan " + x.block.effort + ")" : "") : "", x.note ? "notatka: " + String(x.note).replace(/\s+/g, " ").slice(0, 900) : ""].filter(Boolean).join(" ; "))
+      .concat(offTests().filter(x => x.date >= from).map(x => x.date + " TEST POZA TRENINGIEM ; " + x.items.map(it => exOf(it.ex).name + ": max " + it.reps).join(", ") + (x.note ? " ; " + x.note : ""))).sort().join("\n");
   },
   // The days just before the new week that are planned but not done yet.
   ahead(mon){

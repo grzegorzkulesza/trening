@@ -181,7 +181,9 @@ function scoreType(s){
 const scoreMode = s => { const sc = s.score || {}; if (sc.mode) return sc.mode; return s.block && s.block.parts.every(p => fmtKind(p.fmt).k === "part") ? "total" : "split"; };
 // Tests: "Max reps" parts, one movement each. The number he types becomes the result of that movement.
 const maxNote = fmt => String(fmt).split(" · ").slice(1).join(" · ");
-const maxItems = s => s && s.block ? (s.items || []).filter(it => { const p = s.block.parts[it.part || 0]; return p && fmtKind(p.fmt).k === "max"; }) : [];
+// A test done outside any workout (status "test") counts as a result and never as a training day.
+const offTests = () => Object.values(S.sessions).filter(x => x.v === 2 && x.status === "test");
+const maxItems = s => s && s.status === "test" ? s.items || [] : s && s.block ? (s.items || []).filter(it => { const p = s.block.parts[it.part || 0]; return p && fmtKind(p.fmt).k === "max"; }) : [];
 function scoreOk(s){
   if (maxItems(s).some(it => (s.score || {})["x-" + it.key] == null)) return false;
   const t = scoreType(s), sc = s.score || {};

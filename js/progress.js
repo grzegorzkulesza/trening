@@ -57,7 +57,7 @@ const daysApart = (a, b) => Math.round((parseYmd(b) - parseYmd(a)) / 86400000);
 // Every result with points in this app, oldest first. A test with 0 reps is a result, an empty item is not.
 function pointResults(){
   const out = [];
-  for (const x of trainedSessions().sort((a, b) => a.date.localeCompare(b.date))){
+  for (const x of trainedSessions().concat(offTests()).sort((a, b) => a.date.localeCompare(b.date))){
     if (x.bench && x.bench.row2000) out.push({date:x.date, ex:"row-2k", v:ptsRow(x.bench.row2000), sec:x.bench.row2000, text:"Row 2000 m " + fmtTime(x.bench.row2000), res:fmtTime(x.bench.row2000)});
     const tests = maxItems(x);
     for (const it0 of x.items || []){ if (!it0.reps && !tests.includes(it0)) continue; const it = {...it0, ex:exKey(it0.ex)}, v = ptsOf(it); if (v != null) out.push({date:x.date, ex:it.ex, v, it, text:resText(it), res:perfText(it)}); }
@@ -189,11 +189,11 @@ function allRecords(){
   trainedSessions().forEach(x => (x.items || []).forEach(it => { const kg = LOADS[it.load] && LOADS[it.load].bb; if (kg > BAR && it.reps) put(exOf(exKey(it.ex)).name, {kg, reps:it.reps, date:x.date, id:x.id}); }));
   const order = H_LIFTS.map(l => l[0]), pos = n => (order.indexOf(n) + 1) || 99, lifts = Object.entries(best).sort((a, b) => pos(a[0]) - pos(b[0])).map(([n, o]) => ({n, t:plKg(o.kg) + " kg × " + o.reps, d:o.date, id:o.id}));
   const row = topOf(seriesRow()), idOn = d => (covAll().find(x => x.date === d) || {}).id;
-  const tests = METRICS.filter(m => ["row30", "row250", "pullup", "pushup", "hang", "du", "knee"].includes(m.id)).map(m => { const z = m.get().slice().sort((a, b) => m.dir * (b.v - a.v) || b.d.localeCompare(a.d))[0]; return z ? {n:m.n, t:mText(m, z), d:z.d, id:idOn(z.d)} : null; });
+  const tests = METRICS.filter(m => ["row30", "row250", "pullup", "pushup", "hang", "du", "knee"].includes(m.id)).map(m => { const z = m.get().slice().sort((a, b) => m.dir * (b.v - a.v) || b.d.localeCompare(a.d))[0]; return z ? {n:m.n, t:mText(m, z), d:z.d, id:z.id} : null; });
   return lifts.concat(row ? [{n:"Row 2000 m", t:row.t, d:row.d, id:idOn(row.d)}] : [], tests).filter(Boolean);
 }
 function renderRecords(){
-  return `<section class="screen">${backHead("Rekordy", "progress")}<div>${allRecords().map(x => `<button class="rec" data-act="done-det" data-id="${esc(x.id)}"><span><b>${esc(x.n)}</b><small>${histDate(x.d)}</small></span><i>${esc(x.t)}</i></button>`).join("")}</div></section>`;
+  return `<section class="screen">${backHead("Rekordy", "progress")}<div>${allRecords().map(x => `<button class="rec" ${x.id ? `data-act="done-det" data-id="${esc(x.id)}"` : "disabled"}><span><b>${esc(x.n)}</b><small>${histDate(x.d)}</small></span><i>${esc(x.t)}</i></button>`).join("")}</div></section>`;
 }
 const fold = (id, t, sub, body) => `<details class="fold" data-fold="${id}" ${(S.folds || {})[id] ? "open" : ""}><summary><span><b>${t}</b><small>${sub}</small></span>${CHEV}</summary><div class="fold-b">${body}</div></details>`;
 document.addEventListener("toggle", e => { const k = e.target && e.target.dataset && e.target.dataset.fold; if (k) (S.folds || (S.folds = {}))[k] = e.target.open; }, true);
@@ -283,7 +283,7 @@ function renderTestHistory(t){
 function renderExHistory(){
   const test = TESTS.find(t => "t:" + t.n === S.exView); if (test) return renderTestHistory(test);
   const id = exKey(S.exView), ex = exOf(id), b = bestAt(pointResults().filter(r => r.ex === id), today());
-  const seen = new Set(), rows = trainedSessions().flatMap(x => { const tests = maxItems(x); return (x.items || []).filter(i => exKey(i.ex) === id && (i.reps || tests.includes(i))).map(it => ({d:x.date, id:x.id, t:hasPrev(ex) ? perfText({...it, ex:id}) : doseText(id, it.load, it.reps)})); })
+  const seen = new Set(), rows = trainedSessions().concat(offTests()).flatMap(x => { const tests = maxItems(x); return (x.items || []).filter(i => exKey(i.ex) === id && (i.reps || tests.includes(i))).map(it => ({d:x.date, id:x.status === "test" ? null : x.id, t:hasPrev(ex) ? perfText({...it, ex:id}) : doseText(id, it.load, it.reps)})); })
     // From BTWB only sets of the exercise itself: a metcon's time says nothing about one movement in it.
     .concat(histExRows(id).filter(r => r.q.sets && r.l.kg).map(r => ({d:r.x.date, id:r.x.id, t:plKg(r.l.kg) + " kg × " + r.l.reps})))
     .filter(r => { const k = r.d + r.t; return !seen.has(k) && seen.add(k); }).sort((x, y) => y.d.localeCompare(x.d));
