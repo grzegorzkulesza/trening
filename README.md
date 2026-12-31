@@ -33,4 +33,4 @@ Dlatego na ekranie zrobionego treningu jest jeden przycisk Cool-down (bez listy 
 
 ## Historia i rekordy
 
-W kalendarzu pełne pole to dzień z treningiem. Czas biegnie w dół: Historia otwiera się na dole, na bieżącym miesiącu, a starsze są nad nim. Rok i lata to słupki, a pod nimi te same słupki osobno dla każdej modalności, bez kolorów. Rekordy są w Progresie: `allRecords()` łączy BTWB z aplikacją i zostawia lepszy wynik. Historia i plik z BTWB zostają w telefonie.
+W kalendarzu pełne pole to dzień z treningiem. Czas biegnie w dół: Historia otwiera się na dole, na bieżącym miesiącu, a starsze są nad nim. Rok to dwanaście małych kalendarzy, lata to poziome paski. Modalności to jeden pasek równy 100%: dzień liczy się raz, po równo między modalności, które w nim były. Rekordy są w Progresie: `allRecords()` łączy BTWB z aplikacją i zostawia lepszy wynik. Historia i plik z BTWB zostają w telefonie.

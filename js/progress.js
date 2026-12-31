@@ -153,36 +153,34 @@ function calYear(){
   if (b.dataset.y !== y){ b.dataset.y = y; b.setAttribute("aria-label", y + ", pokaż cały rok"); b.firstElementChild.textContent = y; }
 }
 document.addEventListener("scroll", calYear, {passive:true});
-// Days trained per year and month, and on how many of them each modality was there.
+// Days trained per year and month, with the share of each modality: a day counts once, split evenly between the modalities it had.
 function hStats(){
   const by = {}; covAll().forEach(x => { const m = by[x.date] || (by[x.date] = new Set()); sessMods(x).forEach(k => m.add(k)); });
-  const o = {}; for (const [d, m] of Object.entries(by)) for (const k of [d.slice(0, 4), d.slice(0, 7)]){ const q = o[k] || (o[k] = {n:0, W:0, G:0, M:0}); q.n++; m.forEach(z => q[z]++); }
-  return o;
+  const o = {}, add = (k, m) => { const q = o[k] || (o[k] = {n:0, W:0, G:0, M:0}); q.n++; m.forEach(z => q[z] += 1 / m.size); };
+  for (const [d, m] of Object.entries(by)){ add("razem", m); add(d.slice(0, 4), m); add(d.slice(0, 7), m); }
+  return {o, by};
 }
-// Columns: all training days on top, below the same columns for each modality. An empty month keeps its 0 on the line.
-function hCols(rows, mx){
-  const n = (r, k) => (r.q || {})[k] || 0, name = r => `${r.full}, ${n(r, "n")} ${plural(n(r, "n"), "trening", "treningi", "treningów")}`, pct = v => (v / mx * 100).toFixed(1);
-  // Whole pixels, so every column is equally wide on every phone.
-  const g = `style="grid-template-columns:repeat(${rows.length},minmax(0,1fr));grid-template-columns:repeat(${rows.length},round(down,calc((100% - ${(rows.length - 1) * 6}px) / ${rows.length}),1px))"`, mxm = Math.max(1, ...rows.flatMap(r => MODS.map(m => n(r, m[0]))));
-  return `<div class="vb" ${g}>${rows.map(r => `<button class="${r.now ? "now" : ""} ${n(r, "n") ? "" : "zero"}" ${r.act} ${n(r, "n") ? "" : "disabled"} aria-label="${name(r)}"><span><b>${r.off ? "" : n(r, "n")}</b><i style="height:calc(${n(r, "n") / mx} * (100% - 26px))"></i></span><small>${r.l}</small></button>`).join("")}</div>
-  <div class="vm-l">${MODS.map(m => { const all = rows.reduce((a, r) => a + n(r, m[0]), 0); return `<section class="vm" role="img" aria-label="${m[1]}: ${all}"><h2>${m[1]}<b>${all}</b></h2><div ${g}>${rows.map(r => `<i class="${r.now ? "now" : ""}" style="height:${(n(r, m[0]) / mxm * 100).toFixed(1)}%"></i>`).join("")}</div></section>`; }).join("")}</div>`;
+// One bar that is 100%; the rounded numbers always add up to 100 too.
+function mixHtml(q){
+  const sum = q ? q.W + q.G + q.M : 0; if (!sum) return "";
+  const v = MODS.map(m => q[m[0]] / sum * 100), r = v.map(Math.floor); [0, 1, 2].sort((a, b) => v[b] - r[b] - v[a] + r[a]).slice(0, 100 - r.reduce((a, b) => a + b, 0)).forEach(k => r[k]++);
+  return `<div class="mix" role="img" aria-label="${MODS.map((m, k) => m[1] + " " + r[k] + "%").join(", ")}"><div class="mix-b">${r.map((n, k) => n ? `<i class="m${k}" style="flex:${n}"></i>` : "").join("")}</div><div class="mix-l">${MODS.map((m, k) => `<span><b><i class="m${k}"></i>${r[k]}%</b>${m[1]}</span>`).join("")}</div></div>`;
 }
 const hCount = n => `<h2 class="sec-h">${n} ${plural(n, "trening", "treningi", "treningów")}</h2>`;
 const hArrows = (act, a, b) => `<span class="wk-arrows"><button ${act(a)} aria-label="Wcześniej" ${a ? "" : "disabled"}>${BACK}</button><button ${act(b)} aria-label="Później" ${b ? "" : "disabled"}><span style="display:inline-flex;transform:scaleX(-1)">${BACK}</span></button></span>`;
+// The year in the language of the calendar: twelve small months, a filled field = trained.
 function renderYear(){
-  const o = hStats(), t = today(), ks = Object.keys(o), ys = [...new Set(ks.filter(k => k.length === 4).concat(t.slice(0, 4)))].sort(), y = S.hYr || t.slice(0, 4);
-  // One scale for every year, so years can be compared by flipping through them.
-  const mx = Math.max(1, ...ks.filter(k => k.length === 7).map(k => o[k].n));
-  const rows = MON3.map((l, i) => { const k = y + "-" + String(i + 1).padStart(2, "0"); return {l, full:MON_N[i] + " " + y, q:o[k], off:k > t.slice(0, 7), now:k === t.slice(0, 7), act:`data-act="h-go" data-m="${k}"`}; });
+  const {o, by} = hStats(), t = today(), ys = [...new Set(Object.keys(o).filter(k => k.length === 4).concat(t.slice(0, 4)))].sort(), y = S.hYr || t.slice(0, 4);
+  const mini = (l, i) => { const mo = y + "-" + String(i + 1).padStart(2, "0"), n = (o[mo] || {n:0}).n, off = mo > t.slice(0, 7), lead = (new Date(+y, i, 1).getDay() + 6) % 7;
+    return `<button class="ym ${n ? "" : "zero"}" data-act="h-go" data-m="${mo}" ${n ? "" : "disabled"} aria-label="${MON_N[i]} ${y}, ${n} ${plural(n, "trening", "treningi", "treningów")}"><span class="ym-h">${l}<b>${off ? "" : n}</b></span><span class="ym-g">${"<i class='no'></i>".repeat(lead)}${[...Array(new Date(+y, i + 1, 0).getDate())].map((_, k) => { const d = mo + "-" + String(k + 1).padStart(2, "0"); return `<i class="${by[d] ? "on" : ""} ${d === t ? "now" : ""}"></i>`; }).join("")}</span></button>`; };
   return `<section class="screen tabbed"><header class="head home-head cov-nav"><h1 class="title cov-t"><button class="h-open" data-act="h-lv" data-l="all" aria-label="${y}, pokaż wszystkie lata">${y}${CHEV}</button></h1>${hArrows(k => `data-act="h-lv" data-l="year" data-y="${k || ""}"`, ys.filter(k => k < y).pop(), ys.find(k => k > y))}</header>
-    <section class="sec">${hCount((o[y] || {n:0}).n)}${hCols(rows, mx)}</section></section>`;
+    <section class="sec">${hCount((o[y] || {n:0}).n)}${mixHtml(o[y])}<div class="yg">${MON3.map(mini).join("")}</div></section></section>`;
 }
 function renderYears(){
-  const o = hStats(), yT = +today().slice(0, 4), has = Object.keys(o).filter(k => k.length === 4).sort(), y0 = +(has[0] || yT);
-  const rows = [...Array(yT - y0 + 1)].map((_, i) => ({l:String(y0 + i).slice(2), full:y0 + i, now:y0 + i === yT, q:o[y0 + i], act:`data-act="h-lv" data-l="year" data-y="${y0 + i}"`}));
+  const {o} = hStats(), yT = +today().slice(0, 4), has = Object.keys(o).filter(k => k.length === 4).sort(), y0 = +(has[0] || yT), mx = Math.max(1, ...has.map(k => o[k].n));
+  const row = y => { const n = (o[y] || {n:0}).n; return `<button class="yr ${y === yT ? "now" : ""}" data-act="h-lv" data-l="year" data-y="${y}" aria-label="${y}, ${n} ${plural(n, "trening", "treningi", "treningów")}"><span>${y}</span><u><i style="width:${(n / mx * 100).toFixed(1)}%"></i></u><b>${n}</b></button>`; };
   return `<section class="screen tabbed"><header class="head home-head cov-nav"><h1 class="title cov-t">${y0 < yT ? y0 + " – " + yT : yT}</h1><button class="icon-btn" data-act="h-go" data-m="${S.hMon || today().slice(0, 7)}" aria-label="Zamknij"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
-    <section class="sec">${hCount(has.reduce((a, k) => a + o[k].n, 0))}${hCols(rows, Math.max(1, ...has.map(k => o[k].n)))}</section>
-  </section>`;
+    <section class="sec">${hCount((o.razem || {n:0}).n)}${mixHtml(o.razem)}<div class="yrs">${[...Array(yT - y0 + 1)].map((_, i) => row(y0 + i)).join("")}</div></section></section>`;
 }
 /* Records of all time, BTWB and this app together: the better one stays, a new one takes its place by itself. */
 function allRecords(){
