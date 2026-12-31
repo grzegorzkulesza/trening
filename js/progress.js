@@ -251,13 +251,11 @@ function seriesRow(){
 }
 const topOf = a => a.slice().sort((x, y) => y.v - x.v || y.d.localeCompare(x.d))[0];
 const peakOf = id => { const a = seriesOf(id); return {now:topOf(a.filter(r => daysApart(r.d, today()) <= FRESH_DAYS)), top:topOf(a)}; };
-// What the next cut on the bar takes, as a set of 5 (the way he trains), a time or reps.
-function nextText(ex, lv){
-  const n = nextGroup(groupOf(lv)); if (!n) return ""; const min = n.min, q = min / 100;
-  const t = ex === "row-2k" ? fmtTime(Math.floor(TOP["row-2k"] / Math.cbrt(q))) : ex === "pullup" ? perfText({ex, reps:Math.max(1, Math.ceil((min - 36.4) / 3.6))}) : ex === "pushup" ? Math.ceil((min - 22) / 1.24) + " reps" : plKg(BB_LOADS.map(l => LOADS[l].bb).find(k => ptsKg(ex, k, 5) >= min) || Math.ceil(q * topKg(ex) / (1 + 5 / 30))) + " kg × 5";
-  return `<p class="ex-nx"><span>${min} pkt</span><b>${t}</b></p>`;
+// The points and next to them the estimated 1RM of the same result; a single is the max itself, so it has no "~". Reps and times have no 1RM.
+function exHead(ex, b){
+  if (!b || b.v == null) return ""; const kg = b.it && ex !== "pullup" && ex !== "pushup" ? KGS[b.it.load] : 0;
+  return `<div class="ex-pt"><b>${toLv(b.v)}</b>${kg ? `<p class="ex-nx"><span>1RM</span><b>${b.it.reps === 1 ? "" : "~"}${plKg(Math.round(oneRm(kg, b.it.reps)))} kg</b></p>` : ""}</div>`;
 }
-const exHead = (ex, v) => { if (v == null) return ""; const lv = toLv(v); return `<div class="ex-pt"><b>${lv}</b>${nextText(ex, lv)}</div>`; };
 // Best of each quarter since the first result, in points; peak and today are written on it.
 function lineHtml(a){
   const q = {}; a.forEach(r => { const k = r.d.slice(0, 4) + Math.floor((+r.d.slice(5, 7) - 1) / 3); if (!q[k] || r.v > q[k].v) q[k] = r; });
@@ -281,7 +279,7 @@ function resultsHtml(rows, open){
 function renderTestHistory(t){
   const a = testResults(t).filter(x => x.show).reverse(), is2k = t.n === "Row 2000 m", s = is2k ? seriesRow() : [], now = topOf(s.filter(r => daysApart(r.d, today()) <= FRESH_DAYS)) || s[s.length - 1];
   const mine = new Set(a.map(r => r.date)), old = s.filter(r => !mine.has(r.d)).reverse();
-  return `<section class="screen">${topBar("", `data-act="go" data-v="${S.exFrom || "home"}"`)}<header class="head"><div><h1 class="title">${esc(t.n)}</h1></div></header>${is2k && now ? exHead("row-2k", now.p) + lineHtml(s) + normHtml("row-2k", Math.round(1 / now.v), Math.round(1 / topOf(s).v), topOf(s).d.slice(0, 4)) : ""}
+  return `<section class="screen">${topBar("", `data-act="go" data-v="${S.exFrom || "home"}"`)}<header class="head"><div><h1 class="title">${esc(t.n)}</h1></div></header>${is2k && now ? exHead("row-2k", {v:now.p}) + lineHtml(s) + normHtml("row-2k", Math.round(1 / now.v), Math.round(1 / topOf(s).v), topOf(s).d.slice(0, 4)) : ""}
     ${resultsHtml(a.map(r => ({d:r.date, id:r.id, t:r.show})).concat(old.map(r => ({d:r.d, t:r.t}))), !is2k)}</section>`;
 }
 function renderExHistory(){
@@ -292,7 +290,7 @@ function renderExHistory(){
     .concat(histExRows(id).filter(r => r.q.sets && r.l.kg).map(r => ({d:r.x.date, id:r.x.id, t:plKg(r.l.kg) + " kg × " + r.l.reps})))
     .filter(r => { const k = r.d + r.t; return !seen.has(k) && seen.add(k); }).sort((x, y) => y.d.localeCompare(x.d));
   return `<section class="screen">${topBar("", `data-act="go" data-v="${S.exFrom || "home"}"`)}
-    <header class="head"><div><h1 class="title">${esc(ex.name)}</h1></div></header>${b ? exHead(id, b.v) : ""}
+    <header class="head"><div><h1 class="title">${esc(ex.name)}</h1></div></header>${exHead(id, b)}
     ${ex.bb ? lineHtml(seriesOf(id)) : ""}${World.lifts[id] ? worldHtml(id) : NORMS[id] && (b || id === "pullup") ? normHtml(id, b ? b.it.reps : null) : ""}${resultsHtml(rows, !ex.bb && !NORMS[id])}</section>`;
 }
 // Benchmark value of a session's score: bigger is better, or smaller for times.
