@@ -1092,3 +1092,4 @@ html.winter-on .home-go .btn{position:relative;overflow:visible}
 .mix .m0{background:var(--ink)}.mix .m1{background:#8E8E93}.mix .m2{background:#55555B}html.skin2:not(.dark) .mix .m2{background:#C4C4C8}
 .yrs{margin-top:24px}.yr{display:grid;grid-template-columns:44px 1fr 36px;align-items:center;gap:12px;width:100%;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font:700 20px/1 "Barlow Condensed",Barlow,sans-serif;text-align:left;cursor:pointer}
 .yr u{display:block;height:14px;text-decoration:none}.yr u i{display:block;height:100%;background:var(--ink)}.yr b{text-align:right}.yr.now i{background:var(--acc)}.yr.now span{color:var(--acc-t)}
+.bndn{display:inline-block;width:26px;height:auto;margin:-6px 0 -5px 8px;vertical-align:baseline}.wd:has(.scr-on) .bndn{visibility:hidden}@media (max-width:360px){.wd:has(.scr-on) .sec-h{visibility:hidden}}
