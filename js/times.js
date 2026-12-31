@@ -15,7 +15,7 @@ const lastOf = (date, hit) => trainedSessions().filter(x => x.date < (date || to
 function workPart(p, its, date){
   const one = its.length === 1 && exOf(its[0].ex), n = +(String(p.fmt).match(/^(\d+) rounds/) || [])[1] || 1;
   if (one && (one.m || its[0].ex === "row-2k") && !/^run/.test(its[0].ex)) return rowSec(its[0].reps, date) * n;
-  return partSec(p.fmt, its, myPace());
+  return partSec(p.fmt, its, myPace(date));
 }
 function partTime(p, its, pi, date){
   const f = String(p.fmt), k = fmtKind(f), rest = restIn(f); let s;
@@ -65,7 +65,7 @@ function goalText(b, items, date){
   if (!its.length) return "";
   const erg = rowGoal(b, items, date); if (erg) return erg.now;
   if (/^max reps/i.test(p.fmt)){ const was = lastOf(date, x => { const i = maxItems(x).find(it => it.ex === its[0].ex); return i ? (x.score || {})["x-" + i.key] ?? null : null; }); return was != null ? "więcej niż " + was : "czysty max"; }
-  if (k.k === "amrap"){ const n = k.min * 60 / roundSec(its, myPace()), lo = Math.max(1, Math.floor(n * .95)), hi = Math.max(lo + 1, Math.ceil(n * 1.02)); return lo + "–" + hi + " " + plural(hi, "runda", "rundy", "rund"); }
+  if (k.k === "amrap"){ const n = k.min * 60 / roundSec(its, myPace(date)), lo = Math.max(1, Math.floor(n * .95)), hi = Math.max(lo + 1, Math.ceil(n * 1.02)); return lo + "–" + hi + " " + plural(hi, "runda", "rundy", "rund"); }
   if (k.k === "intervals") return span(workPart(p, its, date), its.length > 1 ? .93 : .98, its.length > 1 ? 1.08 : 1.03) + " na " + (its.length > 1 ? "rundę" : shownReps(exOf(its[0].ex), its[0].reps) + "\u00a0m");
   if (k.k === "steady"){ const mins = its[0].reps, was = lastOf(date, x => { const i = (x.items || []).find(it => it.ex === its[0].ex && it.reps === mins); return i ? (x.score || {}).dist || null : null; }); return was ? "więcej niż " + was + "\u00a0m" : "około " + Math.round(mins * 60 / (rowSec(2000, date) / 2000 * 1.18) / 100) * 100 + "\u00a0m"; }
   if (k.k === "load"){ const z = (p.fmt.match(/zapas (\d(?:–\d)?)/) || [])[1]; return "zapas " + (z || "1–2") + "\u00a0reps"; }

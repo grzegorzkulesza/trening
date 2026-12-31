@@ -106,8 +106,10 @@ function dayBoard(date, b, done){
     const c = !it.scheme && mp && fmtKind(mp.fmt).k === "load" && partCount(mp.fmt); if (c && d.r && !d.r.includes("× ") ) d.r = (done ? partDone(done, it.part || 0) : c.n) + " × " + d.r.replace(/ ×$/, "");
     return `<span class="db-row">${it.sets && it.scheme && !d.r ? "" : `<b>${esc(d.r.replace(/ ×$/, ""))}</b>`}<span>${esc(ex.name)}</span>${d.rest ? `<i>${esc(d.rest)}</i>` : ""}</span>`; }).join("");
   const title = title0 + (b.parts.length > 1 && !part ? " +" + (b.parts.length - 1) : "");
-  // Below the movements, always the same two facts: planned = time in the garage and the goal, done = the result.
-  return {kick:BLOCK_SUB[b.type] || "", title, rows, facts:done ? (scoreMain(done) ? `<span class="facts"><span><small>Wynik</small><b>${esc(scoreMain(done))}</b></span></span>` : "") : factsHtml(b, its, date)};
+  // Above the title, before and after the workout alike: time in the garage, the goal, the result next to it. No result column where nothing is scored.
+  const sc = scoreType(done || {block:b, items:its}), res = sc ? `<span><small>Wynik</small><b>${done ? esc(scoreMain(done).replace("średnio", "śr.")) || "–" : "–"}</b></span>` : "";
+  const goal = goalText(b, its, date).split(" · ")[0];   // the pace per 500 m stays on the workout screen
+  return {kick:BLOCK_SUB[b.type] || "", title, rows, facts:`<span class="facts f3"><span><small>W garażu</small><b>${minTxt(timesOf(b, its, date).total)}</b></span><span><small>Cel</small><b>${esc(goal)}</b></span>${res}</span>`};
 }
 // The same cards for every day: today they open the plan, a done session opens its details, a future day its plan.
 function dayCardsHtml(date){
@@ -122,7 +124,7 @@ function dayCardsHtml(date){
     const chip = done ? `<span class="done-ic" aria-label="Zrobione"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>` : optional ? `<span class="status">Opcjonalnie</span>` : "";
     // T4: a planned block day shows type · time above, the format as the title and the movements like a small whiteboard.
     const inner = board && (done || !past)
-      ? `<span class="day-main"><span class="day-kick">${esc(board.kick)}</span><span class="day-top"><span class="day-title">${esc(board.title)}</span>${chip}${act ? CHEV : ""}</span><span class="day-board">${board.rows}</span>${board.facts}</span>`
+      ? `<span class="day-main">${board.facts}<span class="day-kick">${esc(board.kick)}</span><span class="day-top"><span class="day-title">${esc(board.title)}</span>${chip}${act ? CHEV : ""}</span><span class="day-board">${board.rows}</span></span>`
       : `<span class="day-main"><span class="day-top"><span class="day-title">${title}</span>${chip}${act ? CHEV : ""}</span>${sub ? `<span class="day-sub">${esc(sub)}</span>` : ""}</span>`;
     const just = done && S.cheerCard && x && x.id === S.cheerCard ? " just" : "";
     return act ? `<button class="day-card${just}" ${act}>${inner}</button>` : `<div class="day-card off">${inner}</div>`;

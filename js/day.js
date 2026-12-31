@@ -45,10 +45,11 @@ function partSec(fmt, its, q = 1){
   return roundSec(its, q) * n;
 }
 // His own q: the median over the workouts of the last 12 weeks with a time or a number of rounds.
-function myPace(){
-  const from = addDays(today(), -84), all = [];
+// Counted only from earlier days, so the goal of a finished workout stays what it was.
+function myPace(date){
+  const to = date || today(), from = addDays(to, -84), all = [];
   for (const x of trainedSessions()){
-    if (!x.block || x.date < from) continue;
+    if (!x.block || x.date < from || x.date >= to) continue;
     const its = (x.items || []).filter(it => (it.part || 0) === 0), k = scoreType(x), sc = x.score || {}; if (!k || its.length < 2) continue;
     const reps = its.reduce((a, it) => a + (exOf(it.ex).m ? 1 : it.reps * (exOf(it.ex).side ? 2 : 1)), 0);
     const T = ["fortime", "ftornot", "nft"].includes(k.k) ? sc.time : k.k === "amrap" && sc.rounds ? k.min * 60 / (sc.rounds + (sc.reps || 0) / reps) : null; if (!T) continue;

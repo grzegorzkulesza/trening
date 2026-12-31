@@ -1001,8 +1001,7 @@ html.skin2 .btn.outline.pf-swap,html.skin2.dark .btn.outline.pf-swap{width:100%;
 .facts b{font-size:20px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
 .facts>span:first-child b{white-space:nowrap}
 .head .facts{margin-bottom:6px}
-.day-card .facts{border-bottom:0;margin-top:0}
-.day-card .facts>span{padding-bottom:0}
+.day-card .facts{border:0;margin:0 0 18px}.day-card .facts>span{padding-top:0;padding-bottom:0}.day-card .facts>span+span{flex:0 1 auto;padding-right:16px}.day-card .facts>span:last-child{padding-right:0}.f3>span:last-child b{white-space:nowrap}
 .sec-h:has(.sec-t){display:flex;align-items:baseline}
 .sec-h:has(.sec-t) small{flex:1;min-width:0}
 .head>div:has(.facts){width:100%}
