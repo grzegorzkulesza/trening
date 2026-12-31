@@ -1059,8 +1059,6 @@ html.skin2.dark .sheet,.fin-news{--cut:var(--surface)}
 .mz small{min-width:20px;font-size:16px;color:var(--muted)}.mz i{font:700 32px/1 "Barlow Condensed",Barlow,sans-serif;color:var(--muted)}
 .mz:focus-within{box-shadow:inset 0 0 0 2px var(--acc)}.mz.bad{box-shadow:inset 0 0 0 2px var(--hot)}
 .mz-b{background:var(--acc);color:#fff}
-.mo-v{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:12px}.mo-v b{display:block;font:700 48px/1 "Barlow Condensed",Barlow,sans-serif}.mo-v small{margin-left:3px;font:500 16px Barlow,sans-serif;color:var(--muted)}.mo-v span{color:var(--muted)}
-.mo-t h2{margin:0 0 6px;font:700 28px/1.1 "Barlow Condensed",Barlow,sans-serif}.mo-t p{margin:0;font-size:17px;line-height:1.5}
 .how-in{padding:4px 0 14px}.how-in .how-steps{font-size:16px}
 .wa-p{display:block;width:100%;height:auto}.wa-p path{fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.wa-p .b{stroke:var(--ink);stroke-width:3}.wa-p .r{opacity:.7}.wa-p .t{stroke:var(--acc);stroke-width:9;stroke-linecap:butt}.wa-p .g{stroke-width:1.5}.wa-p .n{fill:var(--muted)}
 .wa-p text{fill:var(--muted);font:500 16px Barlow,sans-serif}.wa-p .m{fill:var(--acc-t);font-weight:600;font-size:18px}
@@ -1084,5 +1082,3 @@ html.skin2.dark .sheet,.fin-news{--cut:var(--surface)}
 .rec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:66px;padding:10px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .rec b{display:block;font-size:18px;font-weight:600}.rec small{font-size:15px;color:var(--muted)}.rec i{font:700 26px/1 "Barlow Condensed",Barlow,sans-serif;white-space:nowrap}
 @media (max-width:350px){.vb b{font-size:17px}}
-.bo svg{display:block;width:100%;height:auto;overflow:visible}.bo polyline{fill:none;stroke:var(--ink);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.bo svg>line{stroke:var(--line)}.bo circle.l{fill:var(--ink)}.bo .scr-on circle.l,.bo .scr-on .ax{opacity:0}
-.bo text.h{font:600 18px Barlow,sans-serif;fill:var(--ink)}.bo text.n{font:400 16px Barlow,sans-serif;fill:var(--muted)}.bo text.v{font:700 28px "Barlow Condensed",Barlow,sans-serif;fill:var(--ink)}.bo .scr-t{font:600 16px Barlow,sans-serif;fill:var(--ink)}

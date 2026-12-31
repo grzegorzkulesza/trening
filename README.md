@@ -27,9 +27,9 @@ Dlatego na ekranie zrobionego treningu jest jeden przycisk Cool-down (bez listy 
 
 `js/coach.js`: jeden trener (Claude) do ocen, tygodnia i szybkich zmian. Dostaje metodę, całą historię z notatkami, własny zeszyt i plan, i decyduje sam. Gdy odpowiada źle, nie dopisuj reguły na jeden przypadek: sprawdź, czego nie wie albo czego nie wolno mu zmienić. Aplikacja pilnuje tylko tego, czy odpowiedź da się pokazać i założyć na sztangę.
 
-## Waga, talia i trendy
+## Waga i talia
 
-`js/health.js`: od pierwszej niedzieli miesiąca Start pyta o wagę i talię, dopóki ich nie wpisze. Trener podsumowuje miesiąc. Bez zadań i nawyków do pilnowania. Procent tłuszczu to szacunek RFM z talii i wzrostu; w Progresie jest na jednym wykresie z poziomem. Waga jest tylko tutaj, w Ustawieniach został wzrost. Trendy testów i ćwiczeń czyta trener. Trend to mediana nachyleń, od 3 pomiarów i tylko powyżej progu `min`. Dane są w profilu, czyli w telefonie i arkuszu Grzegorza. Do repo nie trafiają żadne jego wyniki zdrowotne, także w testach i opisach zmian. Snu, energii i ciśnienia celowo nie zbieramy: nic by z nich nie wynikało dla planu.
+`js/health.js`: raz w miesiącu Start pyta o wagę i talię, dopóki ich nie wpisze. Są tylko zapisywane, w telefonie i w arkuszu (zakładka „Pomiary” czyta je z `Plan!A1`). Aplikacja nic z nich nie rysuje ani nie ocenia, taka była decyzja Grzegorza. Waga służy jeszcze do liczenia punktów siły. Do repo nie trafiają żadne jego wyniki zdrowotne, także w testach i opisach zmian. W tym samym pliku są trendy testów dla trenera.
 
 ## Historia i rekordy
 
