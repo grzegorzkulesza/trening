@@ -1085,3 +1085,4 @@ html.skin2.dark .sheet,.fin-news{--cut:var(--surface)}
 html.winter-on .home-go .btn{position:relative;overflow:visible}
 .wa-l{min-height:44px;margin-top:-12px;font-size:16px}
 .mzr-l{border-top:1px solid var(--line);margin-top:12px}.mzr{display:grid;grid-template-columns:1fr 84px 84px;align-items:center;width:100%;min-height:52px;padding:0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.mzr span{color:var(--muted);font-size:17px}.mzr b{font:700 22px/1 "Barlow Condensed",Barlow,sans-serif;text-align:right}
+.f3 b:has(.done-ic){display:flex;align-items:center;gap:8px;min-height:24px}.f3 .done-ic{width:22px;height:22px;flex:none}.f3 .done-ic svg{width:14px;height:14px}

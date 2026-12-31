@@ -92,6 +92,7 @@ function doneSub(x){
   if (x.kind === "mobility") return "Zrobione.";
   return S.reviewing === x.id ? "Trener ocenia trening…" : reviewFor(x.id) ? "Ocena treningu jest gotowa." : p && p.id === x.id ? "Ocena przyjdzie, gdy uda się połączyć z arkuszem." : x.note ? "Notatka zapisana." : "Zapisane.";
 }
+const DONE_IC = `<span class="done-ic" aria-label="Zrobione"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>`;
 // Mini whiteboard of a block day: format as the title, then reps, movement and load per line.
 function dayBoard(date, b, done){
   const its = done ? done.items : blockItems(date), raw = String(b.parts[0].fmt).split(" · ")[0];
@@ -105,9 +106,9 @@ function dayBoard(date, b, done){
     // A lift next to other parts keeps its sets: 2 × 7.
     const c = !it.scheme && mp && fmtKind(mp.fmt).k === "load" && partCount(mp.fmt); if (c && d.r && !d.r.includes("× ") ) d.r = (done ? partDone(done, it.part || 0) : c.n) + " × " + d.r.replace(/ ×$/, "");
     return `<span class="db-row">${it.sets && it.scheme && !d.r ? "" : `<b>${esc(d.r.replace(/ ×$/, ""))}</b>`}<span>${esc(ex.name)}</span>${d.rest ? `<i>${esc(d.rest)}</i>` : ""}</span>`; }).join("");
-  const title = title0 + (b.parts.length > 1 && !part ? " +" + (b.parts.length - 1) : "");
-  // Above the title, before and after the workout alike: time in the garage, the goal, the result next to it. No result column where nothing is scored.
-  const sc = scoreType(done || {block:b, items:its}), res = sc ? `<span><small>Wynik</small><b>${done ? esc(scoreMain(done).replace("średnio", "śr.")) || "–" : "–"}</b></span>` : "";
+  const title = (title0 + (b.parts.length > 1 && !part ? " +" + (b.parts.length - 1) : "")).replace(/ ([×+]) ?/g, (m, c) => "\u00a0" + c + (c === "×" ? "\u00a0" : ""));   // 3 × 5 +1 stays in one line
+  // Above the title, before and after the workout alike: time in the garage, the goal, the result next to it. The check stands with the result, alone where nothing is scored.
+  const val = done ? esc(scoreMain(done).replace("średnio", "śr.")) : "–", res = `<span><small>Wynik</small><b>${val}${done ? DONE_IC : ""}</b></span>`;
   const goal = goalText(b, its, date).split(" · ")[0];   // the pace per 500 m stays on the workout screen
   return {kick:BLOCK_SUB[b.type] || "", title, rows, facts:`<span class="facts f3"><span><small>W garażu</small><b>${minTxt(timesOf(b, its, date).total)}</b></span><span><small>Cel</small><b>${esc(goal)}</b></span>${res}</span>`};
 }
@@ -121,7 +122,7 @@ function dayCardsHtml(date){
     const act = done ? `data-act="detail" data-id="${esc(x.id)}"` : isToday ? `data-act="open" data-kind="${kind}"` : !past ? `data-act="plan-detail" data-date="${date}" data-kind="${kind}"` : "";
     // Every card shows its state the same way, as a chip next to the title; a missed one only has nothing to open.
     // Planned cards need no label; a done one gets a check in the corner, a missed or optional one keeps its chip.
-    const chip = done ? `<span class="done-ic" aria-label="Zrobione"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>` : optional ? `<span class="status">Opcjonalnie</span>` : "";
+    const chip = done ? (board ? "" : DONE_IC) : optional ? `<span class="status">Opcjonalnie</span>` : "";
     // T4: a planned block day shows type · time above, the format as the title and the movements like a small whiteboard.
     const inner = board && (done || !past)
       ? `<span class="day-main">${board.facts}<span class="day-kick">${esc(board.kick)}</span><span class="day-top"><span class="day-title">${esc(board.title)}</span>${chip}${act ? CHEV : ""}</span><span class="day-board">${board.rows}</span></span>`
