@@ -61,46 +61,50 @@ const WAIST_PIC = `<svg class="wa-p" viewBox="0 0 342 214" role="img" aria-label
   <text x="208" y="63">dół żeber</text><text x="208" y="106" class="m">tu miarka</text><text x="208" y="148">kość biodrowa</text></svg>`;
 
 /* ---------- weight and waist, once a month ----------
-   From the first Sunday of a month Start shows the tape until both are typed in. profile.health.months: [{k: that Sunday, at: day measured}] */
+   From the first Sunday of a month Start shows the tape until there is a new waist. The same screen is always open in Progres,
+   with the current values on top and every earlier reading below; a reading is corrected by tapping it. */
 const MONTH_FROM = "2026-12-30";
 // The first one started on a Wednesday; a first Sunday closer than three weeks to it is skipped.
 const isMonthDay = d => d === MONTH_FROM || (daysApart(MONTH_FROM, d) > 20 && parseYmd(d).getDay() === 0 && +d.slice(8) <= 7);
-const months = () => H().months || (H().months = []);
-const monthOf = k => months().find(m => m.k === k) || null;
-const monthBefore = k => months().filter(m => m.k < k).slice(-1)[0] || null;
 function monthKey(){ let d = today(); while (d >= MONTH_FROM && !isMonthDay(d)) d = addDays(d, -1); return d >= MONTH_FROM ? d : null; }
 const MZ = {weight:[40, 200], waist:[50, 200]};
 const mzParse = (k, t) => { t = String(t || "").trim(); if (!t) return null; const v = /^\d+(?:[.,]\d+)?$/.test(t) ? parseFloat(t.replace(",", ".")) : NaN, [lo, hi] = MZ[k]; return v >= lo && v <= hi ? Math.round(v * 10) / 10 : NaN; };
-const monthDue = () => { const k = monthKey(), m = k && monthOf(k); return k && !m ? k : null; };
+const waists = () => H().m.filter(x => x.waist != null);
+const monthDue = () => { const k = monthKey(); return k && !waists().some(x => x.d >= addDays(k, -20)) ? k : null; };
 // While it waits: a tape measure across the top of today's screen. It rolls out once per opening of the app and stops at the last waist, marked in orange.
 function monthBanner(){
   const k = monthDue(); if (!k) return "";
-  const p = monthBefore(k), w = p && (hRow(p.at) || {}).waist, mid = w ? Math.round(w) : 15, X = c => 215 + (c - (w || 15)) * 30, out = !S.tapeOut; S.tapeOut = true;
+  const w = (waists().slice(-1)[0] || {}).waist, mid = w ? Math.round(w) : 15, X = c => 215 + (c - (w || 15)) * 30, out = !S.tapeOut; S.tapeOut = true;
   const cm = [...Array(24)].map((_, i) => mid - 12 + i).map(c => `<path d="M${X(c)} 0v18M${X(c) + 15} 0v12${[3, 6, 9, 12, 18, 21, 24, 27].map(t => `M${X(c) + t} 0v7`).join("")}"/>${c > 0 ? `<text x="${X(c)}" y="36" text-anchor="middle">${c}</text>` : ""}`).join("");
-  return `<button class="tape" data-act="mo-open" data-d="${k}"><svg class="${out ? "out" : ""}" viewBox="0 0 430 40" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${cm}${w ? `<rect x="212" y="0" width="6" height="20"/>` : ""}</svg><b>Zmierz wagę i talię</b></button>`;
-}
-// Afterwards the entry stands at its day in the calendar, to be corrected there; a missed month waits at its Sunday.
-function monthRow(sel){
-  const m = months().find(x => x.at === sel), k = m ? m.k : isMonthDay(sel) && sel < today() && !monthOf(sel) ? sel : null; if (!k) return "";
-  return `<button class="note-row" data-act="mo-open" data-d="${k}"><span>Waga i talia${m ? `<small>${numPl(kgOn(sel) || 0)} kg, ${numPl((hRow(sel) || {}).waist || 0)} cm</small>` : ""}</span>${CHEV}</button>`;
+  return `<button class="tape" data-act="mo-open"><svg class="${out ? "out" : ""}" viewBox="0 0 430 40" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${cm}${w ? `<rect x="212" y="0" width="6" height="20"/>` : ""}</svg><b>Zmierz wagę i talię</b></button>`;
 }
 const waistSheetHtml = () => `<div class="sheet scale-sheet" role="dialog" aria-modal="true" aria-label="Jak mierzyć talię">${SHEET_X}<header class="as-head"><h2>Jak mierzyć talię</h2></header>${WAIST_PIC}${howList("waist")}</div>`;
-function openMonth(k){ S.mz = {k, txt:{}}; go("monthly"); }
+function openMeasure(from){ S.mz = {d:today(), from, txt:{}}; go("monthly"); }
+const readings = () => [...new Set((S.profile.weight || []).map(w => w.d).concat(waists().map(x => x.d)))].sort().reverse().map(d => ({d, weight:kgOn(d) ?? null, waist:(hRow(d) || {}).waist ?? null}));
+// Today: the current values, empty when it is time to measure. An earlier day: that reading, to be corrected.
+function mzShown(){
+  const z = S.mz, R = readings(), own = R.find(x => x.d === z.d); if (z.d !== today()) return own || {};
+  const last = k => (R.find(x => x[k] != null) || {})[k] ?? null, was = {weight:last("weight"), waist:last("waist")}; return own && own.waist != null ? own : monthDue() ? {hint:was} : was;
+}
 function renderMonthly(){
-  const z = S.mz, at = (monthOf(z.k) || {}).at, v = {weight:at ? kgOn(at) : null, waist:at ? (hRow(at) || {}).waist : null};
-  const num = (k, n, u) => `<label class="mz"><b>${n}</b><span><input data-mv="${k}" inputmode="decimal" autocomplete="off" maxlength="5" value="${esc(z.txt[k] ?? (v[k] == null ? "" : numPl(v[k])))}" placeholder="–" aria-label="${n}"><small>${u}</small></span></label>`;
-  return `<section class="screen">${backHead("Waga i talia", "home")}${num("weight", "Waga", "kg")}${num("waist", "Talia", "cm")}<button class="linkbtn wa-l" data-act="waist-how">Jak mierzyć talię</button><button class="btn mz-b" data-act="mo-save">Zapisz</button></section>`;
+  const z = S.mz, v = mzShown(), h = v.hint || {}, past = z.d !== today();
+  const num = (k, n, u) => `<label class="mz"><b>${n}</b><span><input data-mv="${k}" inputmode="decimal" autocomplete="off" maxlength="5" value="${esc(z.txt[k] ?? (v[k] == null ? "" : numPl(v[k])))}" placeholder="${h[k] == null ? "–" : numPl(h[k])}" aria-label="${n}"><small>${u}</small></span></label>`;
+  const rows = past ? "" : readings().map(x => `<button class="mzr" data-act="mz-day" data-d="${x.d}"><span>${ddmm(x.d)}.${x.d.slice(0, 4)}</span><b>${x.weight == null ? "–" : numPl(x.weight) + " kg"}</b><b>${x.waist == null ? "–" : numPl(x.waist) + " cm"}</b></button>`).join("");
+  return `<section class="screen">${past ? backHead(ddmm(z.d) + "." + z.d.slice(0, 4), "x").replace('data-act="go" data-v="x"', `data-act="mz-day" data-d="${today()}"`) : backHead("Waga i talia", z.from)}${num("weight", "Waga", "kg")}${num("waist", "Talia", "cm")}<button class="linkbtn wa-l" data-act="waist-how">Jak mierzyć talię</button><button class="btn mz-b" data-act="mo-save">Zapisz</button>${rows ? `<div class="mzr-l">${rows}</div>` : ""}</section>`;
 }
 function saveMonth(){
-  const z = S.mz, o = {}; let bad = null;
-  document.querySelectorAll("[data-mv]").forEach(i => { const v = mzParse(i.dataset.mv, i.value), no = v == null || Number.isNaN(v); i.closest(".mz").classList.toggle("bad", no); if (no) bad = bad || i; o[i.dataset.mv] = v; });
+  const z = S.mz, was = mzShown(), past = z.d !== today(), o = {}; let bad = null;
+  document.querySelectorAll("[data-mv]").forEach(i => { const k = i.dataset.mv, v = mzParse(k, i.value), no = Number.isNaN(v) || (v == null && !(past && was[k] == null)); i.closest(".mz").classList.toggle("bad", no); if (no) bad = bad || i; o[k] = v; });
   if (bad){ bad.focus(); return; }
-  const byDay = (a, b) => a.d.localeCompare(b.d), was = monthOf(z.k), d = was ? was.at : z.k === monthKey() ? today() : z.k, x = H();
-  if (kgOn(d) !== o.weight) S.profile.weight = (S.profile.weight || []).filter(w => w.d !== d).concat({d, kg:o.weight}).sort(byDay);
-  x.m = x.m.filter(q => q.d !== d).concat({...hRow(d), d, waist:o.waist}).sort(byDay);
-  x.months = months().filter(m => m.k !== z.k).concat({k:z.k, at:d}).sort((a, b) => a.k.localeCompare(b.k)).map(m => ({k:m.k, at:m.at})); delete x.h;
   if (document.activeElement) document.activeElement.blur();   // iOS keeps the field focused after a tap on a button
-  S.mz = null; commitProfile(); go("home");
+  // The current values left as they were are not a new reading.
+  if (o.weight !== (was.weight ?? null) || o.waist !== (was.waist ?? null)){
+    const byDay = (a, b) => a.d.localeCompare(b.d), x = H();
+    if (o.weight != null && kgOn(z.d) !== o.weight) S.profile.weight = (S.profile.weight || []).filter(w => w.d !== z.d).concat({d:z.d, kg:o.weight}).sort(byDay);
+    if (o.waist != null) x.m = x.m.filter(q => q.d !== z.d).concat({...hRow(z.d), d:z.d, waist:o.waist}).sort(byDay);
+    delete x.h; delete x.months; commitProfile();
+  }
+  if (z.from === "home"){ S.mz = null; go("home"); } else openMeasure(z.from);
 }
 document.addEventListener("input", e => { const k = e.target.dataset && e.target.dataset.mv; if (!k || !S.mz) return; S.mz.txt[k] = e.target.value; e.target.closest(".mz").classList.remove("bad"); });
 

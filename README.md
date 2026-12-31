@@ -29,7 +29,7 @@ Dlatego na ekranie zrobionego treningu jest jeden przycisk Cool-down (bez listy 
 
 ## Waga i talia
 
-`js/health.js`: raz w miesiącu Start pyta o wagę i talię, dopóki ich nie wpisze. Są tylko zapisywane, w telefonie i w arkuszu (zakładka „Pomiary” czyta je z `Plan!A1`). Aplikacja nic z nich nie rysuje ani nie ocenia, taka była decyzja Grzegorza. Waga służy jeszcze do liczenia punktów siły. Do repo nie trafiają żadne jego wyniki zdrowotne, także w testach i opisach zmian. W tym samym pliku są trendy testów dla trenera.
+`js/health.js`: raz w miesiącu Start pyta o wagę i talię, dopóki ich nie wpisze. Ten sam ekran jest w Progresie, z historią odczytów. Są tylko zapisywane, w telefonie i w arkuszu (zakładka „Pomiary” czyta je z `Plan!A1`). Aplikacja nic z nich nie rysuje ani nie ocenia, taka była decyzja Grzegorza. Waga służy jeszcze do liczenia punktów siły. Do repo nie trafiają żadne jego wyniki zdrowotne, także w testach i opisach zmian. W tym samym pliku są trendy testów dla trenera.
 
 ## Historia i rekordy
 

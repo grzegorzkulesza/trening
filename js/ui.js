@@ -342,7 +342,8 @@ document.addEventListener("click", e => {
   const editIt = () => s.items.find(i => i.key === S.sheet?.key);
   switch (act){
     case "go": { const back = S.view === "donedet" && ["coverage", "records"].includes(b.dataset.v); if (b.dataset.v === "coverage" && !back) S.hMon = null, S.hLv = null, S.hN = 0; go(b.dataset.v); if (back) window.scrollTo(0, S.covY || 0); break; }
-    case "mo-open": openMonth(b.dataset.d); break;
+    case "mo-open": openMeasure(S.view === "progress" ? "progress" : "home"); break;
+    case "mz-day": S.mz.d = b.dataset.d; S.mz.txt = {}; render(); window.scrollTo(0, 0); break;
     case "mo-save": saveMonth(); break;
     case "cool": coolOpen(cooldownFor(b.dataset.items.split(",").map(ex => ({ex})), b.dataset.date), +b.dataset.i, b.dataset.id); break;
     case "cool-next": { const sh = S.sheet; if (sh.list[sh.i + 1]) coolOpen(sh.list, sh.i + 1, sh.id);
