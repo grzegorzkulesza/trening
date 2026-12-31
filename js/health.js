@@ -63,19 +63,20 @@ const WAIST_PIC = `<svg class="wa-p" viewBox="0 0 342 214" role="img" aria-label
   <text x="208" y="63">dół żeber</text><text x="208" y="106" class="m">tu miarka</text><text x="208" y="148">kość biodrowa</text></svg>`;
 
 /* ---------- level and body fat in one chart ----------
-   One time axis, each line in its own lane, so they can be compared and never run into each other. Under the finger the numbers on the right change in place. */
+   The line belongs to the header: the number and the animal above are its last point, so it has no label of its own. Under the finger the header shows that day,
+   the date runs along the axis, and on release everything is back to today (scrub.js, "b"). Fat has its own lane on the same axis. */
 function bodyChart(){
-  const from = addDays(today(), -365), t = today(), F = H().m.filter(x => x.waist && x.d >= from && fatOf(x.waist) != null).map(x => ({d:x.d, v:fatOf(x.waist)})); if (!F.length) return "";
-  const L = overallSeries(levelHistory()).filter(p => p.n >= 3 && p.date >= from).map(p => ({d:p.date, v:p.level})); if (!L.length) return "";
-  const last = (a, d) => a.filter(p => p.d <= d).slice(-1)[0], d0 = L[0].d < F[0].d ? L[0].d : F[0].d, all = Math.max(7, daysApart(d0, t)), f = n => n.toFixed(1), X = d => 6 + daysApart(d0, d) / all * 330;
+  const from = addDays(today(), -365), t = today(), F = H().m.filter(x => x.waist && x.d >= from && fatOf(x.waist) != null).map(x => ({d:x.d, v:fatOf(x.waist)}));
+  const L = overallSeries(levelHistory()).filter(p => p.n >= 3 && p.date >= from).map(p => ({d:p.date, v:p.level})); if (!L.length || (L.length < 2 && !F.length)) return "";
+  const last = (a, d) => a.filter(p => p.d <= d).slice(-1)[0], d0 = F.length && F[0].d < L[0].d ? F[0].d : L[0].d, all = Math.max(7, daysApart(d0, t)), f = n => n.toFixed(1), X = d => 6 + daysApart(d0, d) / all * 330;
   const lane = (a, least, top, h) => { const v = a.map(p => p.v), hi = Math.max(...v), lo = Math.min(...v), sp = Math.max(least, hi - lo), mid = (hi + lo) / 2; return x => top + h / 2 - (x - mid) / sp * h; };
-  const YL = lane(L, 8, 38, 88), YF = lane(F, 4, 172, 40), zl = L[L.length - 1], zf = F[F.length - 1], Lt = zl.d < t ? L.concat({d:t, v:zl.v}) : L, line = (a, Y, c) => a.length > 1 ? `<polyline class="${c}" points="${a.map(q => f(X(q.d)) + "," + f(Y(q.v))).join(" ")}"/>` : "";
-  const days = [...new Set(Lt.concat(F).map(p => p.d))].sort(), p = days.map(d => { const l = last(L, d) || L[0], b = last(F, d); return [+f(X(d)), +f(YL(l.v)), d === t ? "dziś" : ddmm(d), String(l.v), b ? +f(YF(b.v)) : null, b ? "ok. " + fatText(b.v) : ""]; });
-  const up = zl.v - L[0].v, r1 = up ? (up > 0 ? "+" : "−") + Math.abs(up) + " od " + ddmm(L[0].d) : "bez zmian", r2 = "ok. " + fatText(zf.v);
-  return `<div class="wd bo"><output class="scr-o" hidden></output><svg data-scr="${esc(JSON.stringify({k:"b", base:216, p}))}" viewBox="0 0 342 242" role="img" aria-label="Poziom od ${L[0].v} do ${zl.v}. Tłuszcz od około ${fatText(F[0].v)} do około ${fatText(zf.v)}">
-    <text x="0" y="16" class="h">Poziom</text><text x="342" y="16" text-anchor="end" class="n" data-t="${r1}">${r1}</text>${line(Lt, YL, "l")}<text x="${f(X(L[0].d) + 9)}" y="${f(YL(L[0].v) + 5)}" class="n s">${L[0].v}</text><circle cx="${f(X(t))}" cy="${f(YL(zl.v))}" r="6" class="l"/>
-    <line x1="0" x2="342" y1="142" y2="142"/><text x="0" y="168" class="h">Tłuszcz</text><text x="342" y="168" text-anchor="end" class="n" data-t="${r2}">${r2}</text>${line(F, YF, "l")}${F.map(q => `<circle cx="${f(X(q.d))}" cy="${f(YF(q.v))}" r="${q === zf ? 6 : 4}" class="l"/>`).join("")}
-    <text x="0" y="238" class="n">${ddmm(d0)}</text><text x="342" y="238" text-anchor="end" class="n">dziś</text></svg></div>`;
+  const YL = lane(L, 8, 8, 92), YF = F.length ? lane(F, 4, 172, 38) : null, zl = L[L.length - 1], zf = F[F.length - 1], Lt = zl.d < t ? L.concat({d:t, v:zl.v}) : L, base = F.length ? 218 : 108, ax = base + 22;
+  const line = (a, Y) => a.length > 1 ? `<polyline points="${a.map(q => f(X(q.d)) + "," + f(Y(q.v))).join(" ")}"/>` : "", dot = (d, y, r) => `<circle cx="${f(X(d))}" cy="${f(y)}" r="${r}" class="l"/>`, ok = v => "ok. " + fatText(v);
+  const p = [...new Set(Lt.concat(F).map(p => p.d))].sort().map(d => { const l = last(L, d) || L[0], b = last(F, d); return [+f(X(d)), +f(YL(l.v)), d === t ? "dziś" : ddmm(d), l.v, b ? +f(YF(b.v)) : null, b ? ok(b.v) : "–"]; });
+  return `<div class="wd bo"><output class="scr-o" hidden></output><svg data-scr="${esc(JSON.stringify({k:"b", base, now:zl.v, p}))}" viewBox="0 0 342 ${ax + 4}" role="img" aria-label="Poziom od ${L[0].v} do ${zl.v}${F.length ? `. Tłuszcz od około ${fatText(F[0].v)} do około ${fatText(zf.v)}` : ""}">
+    ${line(Lt, YL)}<text x="${f(X(L[0].d) + 9)}" y="${f(YL(L[0].v) + 5)}" class="n ax">${L[0].v}</text>${dot(t, YL(zl.v), 6)}
+    ${F.length ? `<line x1="0" x2="342" y1="122" y2="122"/><text x="0" y="154" class="h">Tłuszcz</text><text x="342" y="156" text-anchor="end" class="v" data-t="${ok(zf.v)}">${ok(zf.v)}</text>${line(F, YF)}${F.map(q => dot(q.d, YF(q.v), q === zf ? 6 : 4)).join("")}` : ""}
+    <g class="ax"><text x="0" y="${ax}" class="n">${ddmm(d0)}</text><text x="342" y="${ax}" text-anchor="end" class="n">dziś</text></g></svg></div>`;
 }
 
 /* ---------- the month ----------

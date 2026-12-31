@@ -1084,5 +1084,5 @@ html.skin2.dark .sheet,.fin-news{--cut:var(--surface)}
 .rec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:66px;padding:10px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .rec b{display:block;font-size:18px;font-weight:600}.rec small{font-size:15px;color:var(--muted)}.rec i{font:700 26px/1 "Barlow Condensed",Barlow,sans-serif;white-space:nowrap}
 @media (max-width:350px){.vb b{font-size:17px}}
-.bo svg{display:block;width:100%;height:auto;overflow:visible}.bo polyline{fill:none;stroke:var(--ink);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.bo svg>line{stroke:var(--line)}.bo circle.l{fill:var(--ink)}.bo .scr-on circle.l{opacity:0}
-.bo text.h{font:600 18px Barlow,sans-serif;fill:var(--ink)}.bo text.n{font:400 16px Barlow,sans-serif;fill:var(--muted)}.bo .scr-on [data-t]{fill:var(--ink);font-weight:600}
+.bo svg{display:block;width:100%;height:auto;overflow:visible}.bo polyline{fill:none;stroke:var(--ink);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.bo svg>line{stroke:var(--line)}.bo circle.l{fill:var(--ink)}.bo .scr-on circle.l,.bo .scr-on .ax{opacity:0}
+.bo text.h{font:600 18px Barlow,sans-serif;fill:var(--ink)}.bo text.n{font:400 16px Barlow,sans-serif;fill:var(--muted)}.bo text.v{font:700 28px "Barlow Condensed",Barlow,sans-serif;fill:var(--ink)}.bo .scr-t{font:600 16px Barlow,sans-serif;fill:var(--ink)}
