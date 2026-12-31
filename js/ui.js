@@ -342,11 +342,9 @@ document.addEventListener("click", e => {
   switch (act){
     case "go": { const back = S.view === "donedet" && ["coverage", "records"].includes(b.dataset.v); if (b.dataset.v === "coverage" && !back) S.hMon = null, S.hLv = null, S.hN = 0; go(b.dataset.v); if (back) window.scrollTo(0, S.covY || 0); break; }
     case "mo-open": openMonth(b.dataset.d); break;
-    case "mo-kept": S.mz.kept = +b.dataset.n; b.parentNode.querySelectorAll("button").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }); break;
     case "mo-save": saveMonth(); break;
     case "mo-edit": S.mz.edit = true; S.mz.txt = {}; render(); window.scrollTo(0, 0); break;
-    case "mo-ask": monthOf(S.mz.k).opts = null; render(); askMonth(S.mz.k); break;
-    case "mo-goal": monthOf(S.mz.k).goal = b.textContent; commitProfile(); go("progress"); break;
+    case "mo-ask": askMonth(S.mz.k); render(); break;
     case "cool": coolOpen(cooldownFor(b.dataset.items.split(",").map(ex => ({ex})), b.dataset.date), +b.dataset.i, b.dataset.id); break;
     case "cool-next": { const sh = S.sheet; if (sh.list[sh.i + 1]) coolOpen(sh.list, sh.i + 1, sh.id);
       else { const x = sh.id && S.sessions[sh.id]; S.sheet = null; if (x && x.status === "done"){ x.cool = Date.now(); commitSession(x); } render(); } break; }
