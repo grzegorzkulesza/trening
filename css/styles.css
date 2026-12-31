@@ -1059,7 +1059,7 @@ html.skin2.dark .sheet,.fin-news{--cut:var(--surface)}
 .mz:focus-within{box-shadow:inset 0 0 0 2px var(--acc)}.mz.bad{box-shadow:inset 0 0 0 2px var(--hot)}
 .mz-b{background:var(--acc);color:#fff}
 .how-in{padding:4px 0 14px}.how-in .how-steps{font-size:16px}
-.wa-p{display:block;width:100%;height:auto}.wa-p path{fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.wa-p .b{stroke:var(--ink);stroke-width:3}.wa-p .r{opacity:.7}.wa-p .t{stroke:var(--acc);stroke-width:9;stroke-linecap:butt}.wa-p .g{stroke-width:1.5}.wa-p g path,.wa-p g .b{stroke-width:7}.wa-p g .t{stroke-width:24}
+.wa-p{display:block;width:100%;height:auto}.wa-p path{fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.wa-p .b{stroke:var(--ink);stroke-width:3}.wa-p .r{opacity:.7}.wa-p .t{stroke:var(--acc);stroke-width:9;stroke-linecap:butt}.wa-p .g{stroke-width:1.5}.wa-p .wa-dark,html.dark .wa-p .wa-light{display:none}html.dark .wa-p .wa-dark{display:inline}
 .wa-p text{fill:var(--muted);font:500 16px Barlow,sans-serif}.wa-p .m{fill:var(--acc-t);font-weight:600;font-size:18px}
 /* The monthly summary as a tape measure */
 .tape{display:block;margin:-20px -24px 0;padding:0 24px 12px;border:0;border-radius:0;background:var(--ink);color:var(--bg);font:inherit;text-align:left;overflow:hidden;cursor:pointer}

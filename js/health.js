@@ -51,17 +51,9 @@ const verdict = (m, t) => t.n < 3 ? "early" : !t.dir ? "flat" : !m.dir ? "move" 
 const chText = (m, t) => { const v = m.f ? Math.round(Math.abs(t.ch)) : Math.abs(t.ch); return (t.ch > 0 ? "+" : "−") + (m.df ? m.df(Math.round(v)) : numPl(v, 0) + m.u); };
 
 // Where the tape goes: halfway between the last rib and the hip bone.
-// One side of the body, mirrored for the other.
-const WAIST_SIDE = `<path class="b" d="M296 40V68C295 80 285 86 270 93L220 118C190 124 170 135 155 156C138 180 131 205 131 240C131 262 134 275 128 298C122 330 124 360 118 390C105 430 101 470 100 510C97 555 100 590 98 620C102 655 98 675 95 712C95 740 115 760 150 782C165 784 162 772 140 752C132 738 138 722 142 712M196 240C195 268 206 290 218 305C230 318 240 318 248 317M208 283C206 310 207 340 205 353C195 375 192 395 192 412C185 450 181 505 165 558C160 590 148 610 146 632C148 650 160 665 168 690C172 705 175 725 172 740C160 745 150 735 147 712L141 693M212 335C222 365 226 390 226 440C224 480 214 500 214 523C213 550 207 565 205 590C195 650 190 700 189 771C230 787 295 790 341 778L348 720H352M194 773L201 825"/>
-    <path class="r" d="M246 132C270 136 300 138 321 146M341 150Q351 162 362 150M240 313C265 322 295 318 321 309M246 287Q250 297 261 292M343 339C330 345 310 385 290 398C275 408 265 410 244 411M234 531C248 535 262 545 268 558"/>`;
 const WAIST_PIC = `<svg class="wa-p" viewBox="0 0 342 274" role="img" aria-label="Miarka w połowie między dołem żeber a górą kości biodrowej">
-  <g transform="translate(-27 -10) scale(.34)">
-    <g>${WAIST_SIDE}</g>
-    <g transform="matrix(-1 0 0 1 704 0)">${WAIST_SIDE}</g>
-    <path class="b" d="M212 564C260 586 440 586 494 561"/>
-    <path class="t" d="M219 452C290 470 420 468 485 451"/>
-    <path class="r" d="M347 494C352 489 360 493 356 500Q353 505 350 503"/>
-  </g>
+  <image class="wa-dark" href="img/waist-dark.png" x="0.2" y="-3.2" width="187" height="278.8"/>
+  <image class="wa-light" href="img/waist-light.png" x="0.2" y="-3.2" width="187" height="278.8"/>
   <path class="g" d="M130 130h70M145 171h55M188 133v13M188 168v-13M184 137l4-4 4 4M184 142l4 4 4-4M184 159l4-4 4 4M184 164l4 4 4-4"/>
   <text x="208" y="135">dół żeber</text><text x="208" y="156" class="m">tu miarka</text><text x="208" y="176">kość biodrowa</text></svg>`;
 
