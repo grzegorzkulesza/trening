@@ -1082,3 +1082,5 @@ html.skin2.dark .sheet,.fin-news{--cut:var(--surface)}
 .rec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:66px;padding:10px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .rec b{display:block;font-size:18px;font-weight:600}.rec small{font-size:15px;color:var(--muted)}.rec i{font:700 26px/1 "Barlow Condensed",Barlow,sans-serif;white-space:nowrap}
 @media (max-width:350px){.vb b{font-size:17px}}
+.snowcap{position:absolute;left:0;bottom:calc(100% - 1px);width:100%;height:16px;pointer-events:none}
+html.winter-on .home-go .btn{position:relative;overflow:visible}
