@@ -303,9 +303,9 @@ A("supine-twist", {name:"Supine Twist", pattern:"mob-rot", timed:true, side:true
 A("forearm-stretch", {name:"Forearm Stretch", pattern:"mob-grip", timed:true, def:["bw",60], rel:"podobnie", why:"Klęk podparty, palce dłoni do kolan, biodra powoli w tył."});
 A("lat-stretch", {name:"Child's Pose Lat Stretch", pattern:"mob-lat", timed:true, def:["bw",60], rel:"podobnie", why:"Siad na piętach, ręce daleko przed siebie, klatka w dół."});
 A("thread-needle", {name:"Thread the Needle", pattern:"mob-tspine", timed:true, side:true, def:["bw",60], rel:"podobnie", why:"Klęk podparty, jedną rękę wsuwasz pod klatką na drugą stronę."});
-A("pec-stretch", {name:"Doorway Pec Stretch", pattern:"mob-chest", timed:true, side:true, def:["bw",60], rel:"podobnie", why:"Przedramię na framudze, mały krok w przód."});
+A("pec-stretch", {name:"Doorway Pec Stretch", pattern:"mob-chest", timed:true, side:true, def:["bw",60], rel:"podobnie", why:"Dłoń na framudze za sobą, ręka prosta, krok w przód."});
 A("forward-fold", {name:"Seated Forward Fold", pattern:"mob-ham", timed:true, def:["bw",60], rel:"podobnie", why:"Siad, nogi prosto, pochylasz się z bioder."});
-A("couch-stretch", {name:"Couch Stretch", pattern:"mob-front", timed:true, side:true, def:["bw",60], rel:"podobnie", why:"Tylne kolano przy ścianie, goleń w górę po ścianie, tułów prosto."});
+A("couch-stretch", {name:"Couch Stretch", pattern:"mob-front", timed:true, side:true, def:["bw",60], rel:"podobnie", why:"Tylne kolano blisko ściany, stopa oparta o ścianę, tułów prosto."});
 A("frog-stretch", {name:"Frog Stretch", pattern:"mob-hip", timed:true, def:["bw",60], rel:"podobnie", why:"Na przedramionach, kolana szeroko, biodra powoli w tył."});
 A("calf-stretch", {name:"Calf Stretch", pattern:"mob-ankle", timed:true, side:true, def:["bw",60], rel:"podobnie", why:"Dłonie na ścianie, tylna noga prosta, pięta na podłodze."});
 // How to do each cool-down move: 3 steps, where it should be felt, and a page with a picture (no YouTube).
@@ -323,9 +323,9 @@ const COOL_HOW = {
   "forearm-stretch": {steps:["Klękasz na czworakach, dłonie płasko na podłodze.","Obracasz dłonie tak, żeby palce patrzyły na kolana. Łokcie proste.","Powoli cofasz biodra, aż poczujesz ciągnięcie. Nadgarstek nie może boleć."], feel:"Wewnętrzna strona przedramion"},
   "lat-stretch": {steps:["Klęk, siadasz na piętach.","Wyciągasz obie ręce jak najdalej przed siebie, dłonie na podłodze.","Klatkę opuszczasz w stronę podłogi, biodra zostają na piętach."], feel:"Boki pleców, od pach w dół"},
   "thread-needle": {steps:["Klękasz na czworakach.","Jedną rękę wsuwasz pod klatką na drugą stronę, dłonią do góry.","Kładziesz na podłodze bark i bok głowy. Biodra zostają nad kolanami."], feel:"Góra pleców, między łopatkami"},
-  "pec-stretch": {steps:["Stajesz w drzwiach, łokieć zgięty na wysokości barku.","Przedramię opierasz o framugę.","Robisz mały krok w przód i lekko odwracasz klatkę od ręki."], feel:"Klatka i przód barku"},
+  "pec-stretch": {steps:["Stajesz tyłem do framugi albo słupka i opierasz o nią dłoń na wysokości barku. Ręka prosta.","Robisz krok w przód, ręka zostaje za plecami.","Lekko odwracasz klatkę od ręki."], feel:"Klatka i przód barku"},
   "forward-fold": {steps:["Siadasz, nogi prosto przed sobą, palce stóp w górę.","Pochylasz się z bioder, plecy długie.","Chwytasz golenie albo stopy. Kolana możesz lekko ugiąć."], feel:"Tył ud"},
-  "couch-stretch": {steps:["Klękasz tyłem do ściany, jedno kolano tuż przy niej, na czymś miękkim.","Goleń tej nogi idzie w górę po ścianie, druga stopa stoi z przodu.","Napinasz pośladek i prostujesz tułów. Za mocno? Odsuń kolano od ściany."], feel:"Przód uda tylnej nogi"},
+  "couch-stretch": {steps:["Klękasz tyłem do ściany, jedno kolano blisko niej, na czymś miękkim.","Stopę tej nogi opierasz wysoko o ścianę, druga stoi z przodu.","Napinasz pośladek i prostujesz tułów. Im bliżej ściany kolano, tym mocniej."], feel:"Przód uda tylnej nogi"},
   "frog-stretch": {steps:["Klękasz na czworakach i schodzisz na przedramiona.","Rozsuwasz kolana szeroko, stopy na szerokość kolan, palce na zewnątrz.","Powoli cofasz biodra w stronę pięt."], feel:"Wewnętrzna strona ud"},
   "calf-stretch": {steps:["Stajesz przodem do ściany, dłonie na ścianie.","Jedna noga z tyłu: kolano proste, pięta na podłodze, palce do przodu.","Uginasz przednie kolano i pochylasz się do ściany."], feel:"Łydka tylnej nogi"},
   "superman": {steps:["Leżysz na brzuchu, ręce przed sobą.","Unosisz ręce i nogi nisko nad podłogę.","3 s na górze, szyja długa, wzrok w podłogę."], feel:"Plecy i pośladki", url:"https://spotebi.com/exercise-guide/locust-pose/"},
