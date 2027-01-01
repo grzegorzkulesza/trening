@@ -16,7 +16,9 @@ Sync.init();
   if (it && it.ex === "knee-pushup" && it.reps === 6 && !it.fromNote){ Object.assign(it, {ex:"pushup", fromNote:true}); commitSession(x); } }
 S.loaded = true;
 document.body.classList.remove("loading");
-render();
+backFromGarage(true); render();
+document.addEventListener("visibilitychange", () => { if (document.hidden) leaveBoard(); else if (backFromGarage(false)){ render(); window.scrollTo(0, 0); } });
+window.addEventListener("pagehide", () => { if (!document.hidden) leaveBoard(); });   // already hidden: the time he left is saved
 // 30 Dec 2026: the new coach has no notebook yet, so he starts by reading the whole history and looking at the last workout again.
 function firstMeeting(){
   if (S.profile.coach || !Sync.url || S.reviewing || Sync.pendingReview()) return;

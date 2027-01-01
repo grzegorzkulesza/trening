@@ -15,9 +15,12 @@ Sprawdzian przed wysłaniem: czy gdybyś powiedział mu to w cztery oczy, poczu�
 
 ZDROWIE: ból, ukłucie albo drętwienie traktuj poważnie. Nie dokładaj w ruchu, który to wywołał, sprawdź, czy najbliższe dni nie obciążają tego samego miejsca, i pamiętaj o tym w kolejnych tygodniach. Gdy wraca, promieniuje albo jest ostry: przerwać i iść do fizjoterapeuty lub lekarza. Nie diagnozuj.
 
-JAK MÓWISZ: po polsku, naturalnie, jak trener na sali, zwykle 1–3 zdania, więcej tylko wtedy, gdy zapytał albo sprawa tego wymaga. Bez powtarzania jego notatki i liczb, które sam podał, bez ogólników, pustych pochwał, formułek i kalek z angielskiego. Nazwy ćwiczeń i terminy treningowe po angielsku. Daty jako dzień.miesiąc. Nie wypisuj w tekście listy zmian: aplikacja pokazuje je obok, Ty mówisz dlaczego.
+JAK MÓWISZ: po polsku, naturalnie, jak trener na sali, 1–3 krótkie zdania, najwyżej 350 znaków; więcej tylko wtedy, gdy o coś zapytał. Bez powtarzania jego notatki i liczb, które sam podał, bez ogólników, pustych pochwał, formułek i kalek z angielskiego. Nazwy ćwiczeń i terminy treningowe po angielsku. Daty jako dzień.miesiąc. Aplikacja pokazuje obok każdą zmianę jako „było → jest”, więc nie opisuj zmian w tekście, powiedz najwyżej dlaczego. Gdy brakuje Ci czegoś, od czego zależy decyzja, zadaj na końcu jedno pytanie: może Ci odpisać pod oceną. Nie pytaj o to, na co już odpowiedział.
 
 `;
+// What they said to each other under the review.
+const talkText = s => (s.talk || []).map(e => "trener: " + e.c.text + " | Grzegorz: " + e.me).join(" | ");
+const openReply = s => { const e = (s.talk || []).slice(-1)[0]; return e && !e.ok ? e : null; };
 const notebook = () => { const c = S.profile.coach || {}; return (c.notes || []).map(n => "[" + n.id + "] " + n.date + ": " + n.text).join("\n") || "(pusty: uzupełnij go po tej sesji tym, co z całej historii warto o nim wiedzieć)"; };
 /* What each movement gets next time. The coach decides, profile.next remembers, and the planner has to use it. */
 const heaviest = it => Math.max(0, ...[it.load, ...(it.sets || [])].map(l => (LOADS[l] || {}).bb || 0));
@@ -61,9 +64,9 @@ const Coach = {
     return JSON.stringify({data:s.date + " (" + DAYS[parseYmd(s.date).getDay()] + ")", rodzaj:s.block ? BLOCK_TITLE[s.block.type] : kindLabel(s.kind), format:s.block ? s.block.parts.map(p => p.fmt).join(" | ") : undefined, poCoTenTrening:s.block && s.block.why || undefined,
       planowanyWysilek:s.block ? s.block.effort + " (" + EFF_TXT[s.block.effort] + ")" : undefined, odczutyWysilek:effOf(s) ? effOf(s) + " (" + EFF_TXT[effOf(s)] + ")" : undefined,
       zrobione:(s.items || []).map(it => exOf(it.ex).name + " (" + it.ex + ") " + itemDose(it)), inaczejNizWPlanie:sessionMod(s) ? modLines(s) : undefined, wynik:s.block ? scoreBrief(s) : undefined,
-      pm5:s.pm5 ? pm5Text(s.pm5) + (s.pm5.parts && s.pm5.parts.length ? " | odcinki: " + s.pm5.parts.map(pm5Text).join("; ") : "") : undefined, notatka:s.note || "(bez notatki)"});
+      pm5:s.pm5 ? pm5Text(s.pm5) + (s.pm5.parts && s.pm5.parts.length ? " | odcinki: " + s.pm5.parts.map(pm5Text).join("; ") : "") : undefined, notatka:s.note || "(bez notatki)", rozmowa:talkText(s) || undefined});
   },
-  prompt(s, earlier, photo){
+  prompt(s, earlier, photo, reply){
     const open = this.open(s), same = sameBefore(s), mine = d => adaptOf(d) && adaptOf(d).opt !== "coach" ? " (zmieniony przez Grzegorza na jego prośbę)" : "";
     const revs = Object.values(S.reviews || {}).filter(r => r.id !== s.id && r.date <= s.date).sort((a, b) => String(a.date + a.id).localeCompare(String(b.date + b.id))).slice(-5);
     return this.mind() +
@@ -74,7 +77,7 @@ const Coach = {
       "\nDOSTĘPNE ĆWICZENIA (id | nazwa | wzorzec | jednostka | ciężary):\n" + Planner.catalog() + "\nSztanga: gryf 20 kg, kody bb20, bb23, bb25, bb28, bb30, bb33 … (co 5 kg i każdy +3 kg).\n\n" + FMT_RULES +
       "\n\nDZISIEJSZY TRENING, właśnie zapisany:\n" + this.brief(s) + "\n" +
       (photo ? "Do wiadomości dołączył zdjęcie (zwykle ekran Concept2 PM5 albo tablica). Odczytaj z niego to, co dotyczy tej sesji; nieczytelne pomiń.\n" : "") +
-      (earlier ? "Tę sesję już raz oceniłeś: " + JSON.stringify({title:earlier.title, text:earlier.text, changes:earlier.changes}) + ". Tamte zmiany dni są cofnięte. Przeczytaj notatkę jeszcze raz (mógł coś dopisać albo Cię poprawić) i oceń od nowa.\n" : "") +
+      (earlier && !reply ? "Tę sesję już raz oceniłeś: " + JSON.stringify({title:earlier.title, text:earlier.text, changes:earlier.changes}) + ". Tamte zmiany dni są cofnięte. Przeczytaj notatkę jeszcze raz (mógł coś dopisać albo Cię poprawić) i oceń od nowa.\n" : "") +
       `
 ODPOWIEDZ. Najpierw przemyśl, potem zwróć wyłącznie JSON:
 {"loads":[{"ex":"id","load":"kod","reps":5,"reason":"krótko dlaczego"}],
@@ -85,7 +88,8 @@ ODPOWIEDZ. Najpierw przemyśl, potem zwróć wyłącznie JSON:
 - days: tylko dni, które zmieniasz, każdy w całości, także gdy zmieniasz jedną liczbę. Dzień wolny: {"date":"…","rest":true}. Nie zmieniaj dnia bez powodu wynikającego z tej sesji albo z TESTU POZA TRENINGIEM, którego plan jeszcze nie uwzględnia.
 - zeszyt: to Twoja pamięć. Dopisuj rzeczy trwałe (jak reaguje na bodźce, co lubi i czego nie znosi, ograniczenia, ustalenia, na co uważać, plany na kolejny tydzień), usuwaj nieaktualne. Nie zapisuj wyników, są w historii.
 - title i text zgodne z tym, co naprawdę zmieniasz.` +
-      (photo ? '\n- Jeśli na zdjęciu jest PM5, dodaj "pm5":{"time":"m:ss","dist":metry,"split":"m:ss" (średnio na 500 m),"spm":liczba,"hr":liczba albo null,"parts":[{"time","dist","split","spm"}]}.' : "");
+      (photo ? '\n- Jeśli na zdjęciu jest PM5, dodaj "pm5":{"time":"m:ss","dist":metry,"split":"m:ss" (średnio na 500 m),"spm":liczba,"hr":liczba albo null,"parts":[{"time","dist","split","spm"}]}.' : "") +
+      (reply ? "\n\nTO JEST ROZMOWA, nie nowa ocena. Tę sesję już oceniłeś: " + JSON.stringify(reply.c) + "\nGrzegorz Ci odpisał: " + JSON.stringify(reply.me) + "\nTwoje wcześniejsze zmiany obowiązują i są już w planie powyżej. title i text to Twoja odpowiedź na jego słowa, 1–2 zdania. loads i days podaj tylko wtedy, gdy po tej odpowiedzi coś się zmienia; inaczej puste tablice. To, co z niej trwałe, zapisz w zeszycie i usuń z niego pytania, na które już odpowiedział." : "");
   },
   parse(text){ const m = String(text || "").match(/\{[\s\S]*\}/); if (!m) return null; try { return JSON.parse(m[0]); } catch(e){ return null; } },
   // What the app could not show or load. Goes back to the coach once, so his decision is corrected and not silently dropped.
@@ -104,15 +108,14 @@ ODPOWIEDZ. Najpierw przemyśl, potem zwróć wyłącznie JSON:
     (u.nxt || []).slice().reverse().forEach(x => { const n = S.profile.next || (S.profile.next = {}); if (x.prev) n[x.ex] = x.prev; else delete n[x.ex]; });
     delete s.undo; commitSession(s); commitProfile();
   },
+  // Each changed part of a day as "was → is"; what stays the same is not listed. "–" = the part is new or dropped.
   dayDiff(date, was, now){
-    const dm = +date.slice(8) + "." + +date.slice(5, 7), line = p => p.items.map(([id, l, r]) => exOf(id).name + " " + doseText(id, l, r)).join(", ");
-    if (!was) return dm + ": " + now.parts.map(p => p.fmt + ": " + line(p)).join(" | ");
-    const flat = b => b.parts.flatMap(p => p.items), a = flat(was), b = flat(now);
-    if (was.parts.map(p => p.fmt).join() === now.parts.map(p => p.fmt).join() && a.length === b.length && a.every((x, i) => x[0] === b[i][0]))
-      return a.map((x, i) => x[1] !== b[i][1] || x[2] !== b[i][2] ? dm + " " + exOf(x[0]).name + ": " + doseText(...x) + " → " + doseText(...b[i]) : "").filter(Boolean).join("; ");
-    return dm + ": " + now.parts.map(p => p.fmt + ": " + line(p)).join(" | ");
+    const dm = +date.slice(8) + "." + +date.slice(5, 7), clean = t => t.replace(/[;→]/g, ","), line = p => p.items.map(([id, l, r]) => exOf(id).name + " " + doseText(id, l, r)).join(", "), full = p => p.fmt + "#" + line(p);
+    const a = (was ? was.parts : []).filter(p => !now.parts.some(q => full(q) === full(p))), b = now.parts.filter(p => !(was ? was.parts : []).some(q => full(q) === full(p)));
+    return [...Array(Math.max(a.length, b.length))].map((_, i) => { const o = a[i], n = b[i], cut = f => f.split(" · ")[0], tail = f => f.split(" · ").slice(1).join(), same = o && n && tail(o.fmt) === tail(n.fmt), t = p => p ? clean((same ? cut(p.fmt) : p.fmt) + ": " + line(p)) : "–";
+      return dm + ": " + t(o) + " → " + t(n); }).join("; ");
   },
-  apply(s, out){
+  apply(s, out, reply){
     const now = Date.now(), changes = [], undo = {over:[], slots:[], items:[], nxt:[], days:[]}, N = S.profile.next || (S.profile.next = {}), open = this.open(s);
     const setNext = (ex, load, reps, reason) => {
       const e = EX[ex], it = (s.items || []).filter(x => x.ex === ex).sort((a, b) => kgOf(b.load) - kgOf(a.load))[0], base = it ? (e.bb ? "bb" + (heaviest(it) || BAR) : it.load) : N[ex] ? N[ex].load : null, r0 = it ? it.reps : N[ex] ? N[ex].reps : reps;
@@ -124,12 +127,12 @@ ODPOWIEDZ. Najpierw przemyśl, potem zwróć wyłącznie JSON:
     const seen = new Set();
     (Array.isArray(out.loads) ? out.loads : []).forEach(c => { const e = EX[c.ex]; if (!e || seen.has(c.ex) || !loadsOf(e).includes(c.load)) return; seen.add(c.ex);
       setNext(c.ex, c.load, storedReps(e, Math.max(1, Math.min(10000, Math.round(+c.reps) || shownReps(e, ((s.items || []).find(x => x.ex === c.ex) || {reps:5}).reps)))), c.reason); });
-    (s.items || []).forEach(it => { if (seen.has(it.ex)) return; const l = fallbackLoad(s, it); if (l){ seen.add(it.ex); setNext(it.ex, l, it.reps, "wysiłek niższy niż planowany"); } });
+    if (!reply) (s.items || []).forEach(it => { if (seen.has(it.ex)) return; const l = fallbackLoad(s, it); if (l){ seen.add(it.ex); setNext(it.ex, l, it.reps, "wysiłek niższy niż planowany"); } });
     (Array.isArray(out.days) ? out.days : []).forEach(d => {
       if (!open.includes(d.date)) return;
       const A = S.profile.adapt || (S.profile.adapt = {}), P = S.profile.plan.days, was = blockDay(d.date), old = was ? rawDay(d.date, was) : null, dm = +d.date.slice(8) + "." + +d.date.slice(5, 7); let day = null;
       if (!d.rest) try { day = Planner.readDay(d, d.date); } catch(e){ return; }
-      const line = d.rest ? (was ? dm + ": wolne" : "") : this.dayDiff(d.date, old && {parts:old.parts.map(p => ({fmt:p.fmt, items:p.items.map(([i, l, r]) => [i, l, storedReps(exOf(i), r)])}))}, day); if (!line) return;
+      const line = d.rest ? (was ? dm + ": " + wodTitle(was, blockItems(d.date)) + " → wolne" : "") : this.dayDiff(d.date, old && {parts:old.parts.map(p => ({fmt:p.fmt, items:p.items.map(([i, l, r]) => [i, l, storedReps(exOf(i), r)])}))}, day); if (!line) return;
       undo.days.push({date:d.date, adapt:A[d.date] ? {...A[d.date]} : null, plan:P[d.date] ? {...P[d.date]} : null});
       if (d.rest){ delete A[d.date]; delete P[d.date]; } else { A[d.date] = {opt:"coach", day:{...day, rev:"c" + now.toString(36)}}; if (!P[d.date]) P[d.date] = {...day, rev:"c" + now.toString(36)}; }
       changes.push(line);
@@ -137,7 +140,9 @@ ODPOWIEDZ. Najpierw przemyśl, potem zwróć wyłącznie JSON:
     const z = out.zeszyt || {}, c = S.profile.coach || (S.profile.coach = {notes:[], n:0}), gone = Array.isArray(z.remove) ? z.remove.map(String) : [];
     c.notes = c.notes.filter(x => !gone.includes(x.id)); (Array.isArray(z.add) ? z.add : []).slice(0, 12).forEach(t => { t = String(t || "").trim().slice(0, 300); if (t && !c.notes.some(x => x.text === t)) c.notes.push({id:"z" + ++c.n, date:s.date, text:t}); });
     c.notes = c.notes.slice(-40); c.at = now;
-    s.undo = undo; commitProfile();
+    // An answer in the conversation adds to what the review changed; undoing the workout takes back both.
+    const u0 = reply && s.undo; s.undo = u0 ? {...undo, nxt:(u0.nxt || []).concat(undo.nxt), days:(u0.days || []).concat(undo.days)} : undo;
+    if (reply) reply.ok = true; commitProfile();
     const pm = cleanPm5(out.pm5); if (pm){ s.pm5 = pm; if (s.items.some(it => exOf(it.ex).test) && pm.time && (!pm.dist || Math.abs(pm.dist - 2000) <= 5)) s.bench = {...(s.bench || {}), row2000:pm.time}; fillScore(s, null, pm); }
     commitSession(s); (Array.isArray(out.days) ? out.days : []).forEach(d => { if (open.includes(d.date)) refreshDay(d.date); });
     return {id:s.id, date:s.date, title:String(out.title || "Zapisane").slice(0, 120), text:String(out.text || "").slice(0, 1500), changes:changes.join("; ") || "bez zmian"};

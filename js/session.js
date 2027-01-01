@@ -40,7 +40,7 @@ function perfRow(it){
 }
 // Swapping is rare, so it is one labelled button under the list; with more than one movement it first asks which.
 const swappable = s => (s.items || []).filter(it => !isMaxItem(s, it));
-const swapBtn = s => { const a = swappable(s); return a.length ? `<button class="btn outline pf-swap" data-act="pf-swap"${a.length === 1 ? ` data-key="${esc(a[0].key)}"` : ""}>Zamień ćwiczenie</button>` : ""; };
+const swapBtn = s => { const a = swappable(s); return a.length ? `<button class="linkbtn pf-swap" data-act="pf-swap"${a.length === 1 ? ` data-key="${esc(a[0].key)}"` : ""}>Zamień ćwiczenie</button>` : ""; };
 function whichSheetHtml(s){
   return `<div class="sheet move-sheet" role="dialog" aria-modal="true" aria-label="Zamień ćwiczenie">${SHEET_X}<header class="as-head"><h2>Co zamieniasz?</h2></header>
     <div class="card">${swappable(s).map(it => `<button class="row move-row" data-act="pf-swap" data-key="${esc(it.key)}"><span class="move-d"><b>${esc(exOf(it.ex).name)}</b></span><span class="move-what">${esc(itemDose(it))}</span>${CHEV}</button>`).join("")}</div></div>`;

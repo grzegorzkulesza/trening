@@ -281,7 +281,7 @@ function weekDays(off = 0){
     const get = id => { const x = S.sessions[id]; return x && x.v === 2 ? x : null; };
     const st = get(date), cs = get(date + "-cond"), mb = get(date + "-mob");
     const bd = !st && !cs ? blockDayRaw(date) : null;
-    let kind = blockOff(date) && !st && !cs ? null : bd ? blockKind(bd) : S.profile.schedule.includes(w) ? "strength" : (S.profile.condSchedule || []).includes(w) || (cs && cs.status === "done") ? "cond" : null;
+    let kind = isDone(st) ? "strength" : isDone(cs) ? "cond" : blockOff(date) && !st && !cs ? null : bd ? blockKind(bd) : S.profile.schedule.includes(w) ? "strength" : (S.profile.condSchedule || []).includes(w) || (cs && cs.status === "done") ? "cond" : null;
     const x = kind === "strength" ? st : kind === "cond" ? cs : null, done = !!(x && x.status === "done");
     if (kind === "cond" && !done && date < t) kind = null; // Conditioning is optional: a past day without it is not "missed"
     const day = {date, w, kind, done, today:date === t, past:date < t, session:done ? x : null, mob:!!(mb && mb.status === "done"), plan:null, condKey:null};

@@ -21,11 +21,13 @@ Kolejność skryptów w `index.html` ma znaczenie. Wersja jest w `index.html` (`
 2. Trenuje bez telefonu, zaraz potem zapisuje wynik (czasem ze zdjęciem PM5).
 3. Sprząta, a potem robi Cool-down z telefonem, bo potrzebuje minutnika.
 
+Aplikacja pamięta, że miał dziś otwarty trening: po powrocie do 15 minut pokazuje tę samą tablicę, później od razu ekran Wynik (Wstecz prowadzi do tablicy).
+
 Dlatego na ekranie zrobionego treningu jest jeden przycisk Cool-down (bez listy ćwiczeń, bez przycisku na Starcie), także gdy ocena trenera jeszcze trwa albo nie ma sieci.
 
 ## Trener
 
-`js/coach.js`: jeden trener (Claude) do ocen, tygodnia i szybkich zmian. Dostaje metodę, całą historię z notatkami, własny zeszyt i plan, i decyduje sam. Gdy odpowiada źle, nie dopisuj reguły na jeden przypadek: sprawdź, czego nie wie albo czego nie wolno mu zmienić. Aplikacja pilnuje tylko tego, czy odpowiedź da się pokazać i założyć na sztangę.
+`js/coach.js`: jeden trener (Claude) do ocen, tygodnia i szybkich zmian. Dostaje metodę, całą historię z notatkami, własny zeszyt i plan, i decyduje sam. Gdy odpowiada źle, nie dopisuj reguły na jeden przypadek: sprawdź, czego nie wie albo czego nie wolno mu zmienić. Zmiany w planie pokazuje jako „było → jest”, a pod oceną można mu odpisać: rozmowa zostaje przy treningu i trafia do historii, którą czyta. Aplikacja pilnuje tylko tego, czy odpowiedź da się pokazać i założyć na sztangę.
 
 ## Waga i talia
 

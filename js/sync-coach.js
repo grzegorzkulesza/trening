@@ -118,9 +118,10 @@ const Sync = {
     this.busy = true; clearTimeout(this.timer);
     let got = false, relay = false, saved = false;
     try {
-      if (force && s.block) Coach.undo(s);
+      const reply = openReply(s);
+      if (force && s.block && !reply) Coach.undo(s);
       const photo = photoOf(id);
-      const body = {sessions:[this.row(s)], review:id, force:!!force, claude:{prompt:Coach.prompt(s, force ? reviewFor(id) : null, !!photo), effort:"medium", model:COACH_MODEL}};
+      const body = {sessions:[this.row(s)], review:id, force:!!force, claude:{prompt:Coach.prompt(s, force ? reviewFor(id) : null, !!photo, reply), effort:"medium", model:COACH_MODEL}};
       if (photo) body.claude.images = [{media_type:"image/jpeg", data:photo.split(",")[1]}];
       if (this.q.has("profile")){ body.profile = S.profile; body.planText = this.planText(); }
       // The result goes first, on its own and quickly: it is safe in the sheet even when the review fails.
@@ -139,7 +140,7 @@ const Sync = {
         // An older sheet script drops the photo: keep it, and say so on the session.
         if (photo){ if (j.claude.img) { setPhoto(id, null); delete s.photoLost; } else s.photoLost = true; }
         if (out){
-          const rv = Coach.apply(s, out); got = true; S.reviews[rv.id] = rv; this.q.add("rv:" + rv.id); this.setPendingReview(null);
+          const rv = Coach.apply(s, out, reply); got = true; S.reviews[rv.id] = rv; this.q.add("rv:" + rv.id); this.setPendingReview(null);
           try { localStorage.setItem("trening:reviews", JSON.stringify(S.reviews)); if (S.view === "prep") localStorage.setItem("trening:seen-review", rv.id); } catch(e){}
         } else S.reviewErr = j.claude.error || "Nieczytelna odpowiedź Claude (" + (j.claude.stop || "?") + ").";
         this.saveQ();

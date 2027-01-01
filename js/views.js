@@ -71,11 +71,33 @@ const blockHeader = (kind, date, b, items) => `<header class="head"><div>${kickP
 const reviewFor = id => (S.reviews || {})[id] || null;
 function latestReview(){ return Object.values(S.reviews || {}).sort((a, b) => String(b.date + b.id).localeCompare(String(a.date + a.id)))[0] || null; }
 function seenReview(){ try { return localStorage.getItem("trening:seen-review") || ""; } catch(e){ return ""; } }
-function reviewHtml(r, withOk){
-  return `<section class="verdict"><p class="kicker" style="margin:0">Trener</p><p class="t">${esc(r.title || "Ocena")}</p>
-    ${r.changes && !/^bez zmian/.test(r.changes) ? `<p style="margin:10px 0 0;color:var(--ink)"><strong>Zmiany w planie</strong><br>${esc(r.changes).split("; ").join("<br>")}</p>` : ""}${r.text ? `<p>${esc(r.text)}</p>` : ""}
-    ${withOk ? `<button class="btn outline" style="height:52px;font-size:16px" data-act="seen" data-id="${esc(r.id)}">OK</button>` : ""}</section>`;
+// Changes as "was → is" under the day or the lift they belong to. Older reviews have lines without an arrow: those stay as they are.
+function changesHtml(r){
+  if (!r.changes || /^bez zmian/.test(r.changes)) return "";
+  const out = []; let last = "";
+  String(r.changes).replace(/\u00a0/g, " ").split("; ").forEach(x => {
+    const d = x.match(/^(\d+)\.(\d+)(?: ([^:]+))?: (.*?) → (.*)$/), n = !d && x.match(/^Następny (.+?): (.*?) → (.*)$/);
+    if (!d && !n){ out.push(`<p>${esc(x)}</p>`); last = ""; return; }
+    let h; if (d){ const y = +r.date.slice(0, 4), k = "-" + d[2].padStart(2, "0") + "-" + d[1].padStart(2, "0"), at = y + k >= r.date ? y + k : y + 1 + k; h = cap(DAYS[parseYmd(at).getDay()]) + ", " + +d[1] + " " + MONTHS[+d[2] - 1]; } else h = n[1] + " następnym razem";
+    const pre = d && d[3] ? d[3] + " " : "", was = d ? d[4] : n[2], now = d ? d[5] : n[3];
+    out.push((h !== last ? `<h3>${esc(h)}</h3>` : "") + (was !== "–" ? `<s>${esc(pre + was)}</s>` : "") + (now !== "–" ? `<b>${esc(pre + now)}</b>` : "")); last = h; });
+  return `<div class="chg-l">${out.join("")}</div>`;
 }
+const coachSays = r => `<p class="kicker">Trener</p><p class="t">${esc(r.title || "Ocena")}</p>${changesHtml(r)}${r.text ? `<p>${esc(r.text)}</p>` : ""}`;
+// The review and what they said under it, oldest first. He can answer the newest one.
+function reviewHtml(r, s){
+  const talk = s && s.talk || [], same = e => r && e.c.title === r.title && e.c.text === r.text, me = e => `<div class="me"><p class="kicker">Ty</p><p>${esc(e.me)}</p></div>`;
+  const shown = r && talk.some(same), last = latestReview(), can = s && r && Sync.url && last && last.id === r.id && S.reviewing !== s.id && !openReply(s);
+  return `<section class="verdict">${talk.map(e => coachSays({...e.c, date:s.date}) + me(e)).join("")}${r && !shown ? coachSays(r) : ""}
+    ${!can ? "" : S.replying === s.id ? `<textarea class="reply" data-reply="1" rows="3" aria-label="Odpowiedź dla trenera">${esc(S.replyTxt || "")}</textarea><button class="btn outline" data-act="reply-send" data-id="${esc(s.id)}">Wyślij</button>` : `<button class="btn outline reply-b" data-act="reply" data-id="${esc(s.id)}">Odpowiedz</button>`}</section>`;
+}
+function sendReply(id){
+  const s = S.sessions[id], r = reviewFor(id), t = String(S.replyTxt || "").trim(); if (!s || !r || !t) return;
+  (s.talk || (s.talk = [])).push({c:{title:r.title, text:r.text, changes:r.changes}, me:t.slice(0, 1000), at:Date.now()});
+  S.replying = null; S.replyTxt = ""; commitSession(s);
+  Sync.setPendingReview({id, force:true, prev:r.title + r.text}); Sync.review(id, true);
+}
+document.addEventListener("input", e => { if (e.target.dataset && e.target.dataset.reply) S.replyTxt = e.target.value; });
 // What belongs to one day under the week strip; swiping days moves only this.
 function dayPageHtml(sel){
   const r = latestReview(), isToday = sel === today();
@@ -120,17 +142,32 @@ function renderHome(){
     <div class="day-body"><div class="day-track"><div class="day-page">${dayPageHtml(sel)}</div></div></div>${planCard()}${/* "Zrobione" lives on the workout screen, one tap in */ !go1 && aheadBtns(sel) ? `<div class="home-go">${aheadBtns(sel)}</div>` : ""}</section>`;
 }
 function reviewBlock(s, r){
-  if (S.reviewing === s.id) return `<section class="verdict"><div class="wait"><i></i><p class="t" style="margin:0">Trener ocenia trening…</p></div></section>`;
+  const q = openReply(s), before = q ? reviewHtml(r, s) : "";
+  if (S.reviewing === s.id) return `${before}<section class="verdict"><div class="wait"><i></i><p class="t" style="margin:0">${q ? "Trener czyta…" : "Trener ocenia trening…"}</p></div></section>`;
   const p = Sync.pendingReview();
-  if (p && p.id === s.id && S.reviewErr) return `<section class="verdict"><p class="t" style="margin:0">Oceny jeszcze nie ma</p><p>${esc(S.reviewErr)}</p><button class="btn outline" style="height:52px;font-size:16px" data-act="review">Spróbuj teraz</button></section>`;
-  if (r) return reviewHtml(r, false);
+  if (p && p.id === s.id && S.reviewErr) return `${before}<section class="verdict"><p class="t" style="margin:0">${q ? "Trener jeszcze nie odpowiedział" : "Oceny jeszcze nie ma"}</p><p>${esc(S.reviewErr)}</p><button class="btn outline" style="height:52px;font-size:16px" data-act="review">Spróbuj teraz</button></section>`;
+  if (r) return reviewHtml(r, s);
   return `<p class="note">${Sync.url ? "Ocena przyjdzie, gdy wróci połączenie." : "Połącz arkusz Google w ustawieniach, żeby trener ocenił trening."}</p>`;
+}
+/* He copies the workout onto the whiteboard, closes the app and comes back to enter the result. So the app remembers that he had
+   today's workout open: back within 15 minutes it shows the same board, later it opens the result straight away (Back leads to the board). */
+const KEY_BOARD = "trening:board", BOARD_MS = 15 * 60000;
+const boardSeen = () => { try { const b = JSON.parse(localStorage.getItem(KEY_BOARD) || "null"); return b && b.d === today() ? b : null; } catch(e){ return null; } };
+function markBoard(s, view = "prep"){ if (s.status === "prep" && s.date === today() && !document.hidden) try { localStorage.setItem(KEY_BOARD, JSON.stringify({d:s.date, at:Date.now(), v:view})); } catch(e){} }
+let boardLeft = false;   // the first moment he leaves counts, not what the phone does with the hidden app later
+function leaveBoard(){ const b = boardSeen(); if (!b || boardLeft) return; boardLeft = true; if (S.view === "prep") b.at = Date.now(); b.v = S.view; try { localStorage.setItem(KEY_BOARD, JSON.stringify(b)); } catch(e){} }
+function backFromGarage(fresh){
+  boardLeft = false;
+  const b = boardSeen(), k = b && startable(); if (!k || S.sheet || S.adapting || !["home", "prep"].includes(S.view)) return false;
+  const late = Date.now() - b.at >= BOARD_MS; if (!late && !(fresh && b.v === "prep")) return false;
+  S.kind = k; S.sel = null; S.weekOff = 0; S.noteFrom = null; S.editId = null; S.view = late ? "note" : "prep"; return true;
 }
 function renderPrep(){
   const s = current(), strength = s.kind === "strength", cond = s.kind === "cond";
   const head = title => `${topBar(midDate(today()))}<header class="head"><div><h1 class="title">${kindLabel(s.kind)}</h1></div></header>`;
   if (s.status === "done") return doneScreen(s);
   if (s.block){
+    markBoard(s);
     const tm = timesOf(s.block, s.items, s.date);
     return `<section class="screen">${topBar(midDate(s.date), "", s.status === "prep" ? dayMore(s.date) : "")}${blockHeader(s.kind, s.date, s.block, s.items)}
       ${warmCard(s.items, tm.warm)}
@@ -190,7 +227,7 @@ function doneScreen(s, back){
   const strength = s.kind === "strength", tr = strength || s.kind === "cond", isToday = s.date === today(), r = reviewFor(s.id);
   const top = topBar(midDate(s.date), back ? `data-act="go" data-v="${esc(back)}"` : "");
   const head = `${top}<header class="head"><div>${kickP(s.kind, s.date, s.block)}<h1 class="title">${esc(sessTitle(s))}</h1></div></header>`;
-  const review = tr ? (isToday || S.reviewing === s.id || (Sync.pendingReview() || {}).id === s.id ? reviewBlock(s, r) : r ? reviewHtml(r, false) : "") : "";
+  const review = tr ? (isToday || S.reviewing === s.id || (Sync.pendingReview() || {}).id === s.id ? reviewBlock(s, r) : r ? reviewHtml(r, s) : "") : "";
   const all = tr ? newsOf(s) : [], news = all.filter(x => !x.hide);
   const newsSec = news.length ? `<section class="sec"><h2 class="sec-h">Nowe</h2><div class="card fin-news">${news.map(x => `<div class="fin-row"><span class="fin-ic">${x.group ? badge(x.group, 36) : x.icon === "bar" ? IC_BARS : IC_UPS}</span><span class="fin-t"><b>${esc(nb(x.big || x.t))}</b><small>${esc(x.lab || x.k)}</small></span></div>`).join("")}</div></section>` : "";
   // What was done, right under the result. The score is repeated only for intervals, where it is a list.
@@ -202,7 +239,7 @@ function doneScreen(s, back){
   const ev = tr && S.justDone === s.id && levelUpOf(all) ? levelUpHtml(all, true) : "";
   return `<section class="screen fin">${head}${tr ? finStrip(s) : ""}${done}${s.note ? `<p class="done-note">${esc(s.note)}</p>` : ""}${review}${newsSec}${cool ? `<div class="cool-go">${coolBtn(s)}</div>` : ""}
     ${s.photoLost && photoOf(s.id) ? `<p class="note">Zdjęcie nie dotarło do trenera. Zaktualizuj skrypt w arkuszu i zapisz notatkę jeszcze raz.</p>` : ""}
-    <div class="done-acts"><button class="btn outline" data-act="edit-done" data-id="${esc(s.id)}">Popraw wynik</button><button class="btn outline" data-act="undo-ask" data-id="${esc(s.id)}">Cofnij trening</button></div>${ev}</section>`;
+    <button class="linkbtn done-more" data-act="done-menu" data-id="${esc(s.id)}">Popraw albo cofnij</button>${ev}</section>`;
 }
 // Plan of a future day, read-only.
 // Warm-up written out in full, as it goes on the whiteboard: the same on today's plan and on any other day.

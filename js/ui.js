@@ -33,6 +33,7 @@ function bindEff(){
 /* ---------- sheets ---------- */
 function sheetHtml(){
   const sh = S.sheet; if (!sh) return "";
+  if (sh.type === "done-menu") return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Popraw albo cofnij">${SHEET_X}<header class="as-head"><h2>${esc(sessTitle(S.sessions[sh.id]))}</h2></header><div class="done-acts"><button class="btn outline" data-act="edit-done" data-id="${esc(sh.id)}">Popraw wynik</button><button class="btn outline" data-act="undo-ask" data-id="${esc(sh.id)}">Cofnij trening</button></div></div>`;
   const s = sh.date ? futureSession(sh.date) : current();
   if (sh.type === "edit"){
     const it = s.items.find(i => i.key === sh.key), ex = exOf(it.ex), idx = s.items.indexOf(it), slot = slotOfItem(it);
@@ -134,6 +135,7 @@ function renderSheet(){
 function render(){
   // A sync arriving while he types must not wipe the fields.
   const typing = document.activeElement; if (typing && typing.dataset && typing.dataset.mv && S.view === "monthly") return;
+  if (typing && typing.dataset && typing.dataset.reply && S.replying) return;
   const v = S.view;
   const html = !S.loaded || v === "home" ? renderHome() : v === "note" ? renderNote() : v === "detail" ? (S.sessions[S.detail?.id] ? doneScreen(S.sessions[S.detail.id]) : renderHome()) : v === "plan" ? planScreen(S.detail.date, S.detail.kind) : v === "progress" ? renderProgress() : v === "records" ? renderRecords() : v === "ex" ? renderExHistory() : v === "coverage" ? renderCoverage()
     : v === "settings" ? renderSettings() : v === "monthly" && S.mz ? renderMonthly() : v === "week" ? renderWeek() : v === "anim" ? renderAnimLab() : v === "donedet" && String(S.detId).startsWith("h:") ? renderHistDay(S.detId) : v === "donedet" ? (S.sessions[S.detId] ? doneScreen(S.sessions[S.detId], S.detBack || "home") : renderHome()) : renderPrep();
@@ -225,7 +227,7 @@ function go(view){
   const from = S.view, d = (DEPTH[view] ?? 1) - (DEPTH[from] ?? 1);
   const anim = !noAnim && d !== 0 && from !== view && !calm() && !(view === "prep" && S.justDone);
   const snap = anim ? snapLayer() : null;
-  if (view !== "note") S.editId = null; if (view !== "prep") S.justDone = null; S.view = view; S.sheet = null; render(); window.scrollTo(0, 0); if (view === "coverage") calScroll();
+  S.replying = null; if (view !== "note") S.editId = null; if (view !== "prep") S.justDone = null; S.view = view; S.sheet = null; render(); window.scrollTo(0, 0); if (view === "coverage") calScroll();
   if (snap) slide(snap, d > 0 ? "push" : "pop");
 }
 // Snapshot of the screen as it is now, fixed in place.
@@ -284,6 +286,7 @@ function finishSession(){
   clearTimeout(debouncers[s.id]);
   const t = $("#sessionNote"); if (t) s.note = t.value;
   s.status = "done"; s.finishedAt = Date.now();
+  (s.talk || []).forEach(e => { e.ok = true; });
   s.items.forEach(it => it.done = s.rounds);
   // Row 2000 m time straight from the note ("8:45", "8 min 45 s"), so the level shows up even before Claude's review.
   if (s.items.some(it => exOf(it.ex).test)){ const n = s.note || "", m = n.match(/(\d{1,2})\s*[:.]\s*(\d{2})\b/) || n.match(/(\d{1,2})\s*min\w*\s*(?:i\s*)?(\d{1,2})\s*s/i);
@@ -381,6 +384,9 @@ document.addEventListener("click", e => {
     case "day-menu": S.sheet = {type:"day-menu", date:b.dataset.date}; renderSheet(); break;
     case "noeq": setNoEq(b.dataset.date, !noEqOn(b.dataset.date)); break;
     case "done-det": if (S.view === "coverage" || S.view === "records") S.covY = scrollY; S.detId = b.dataset.id; S.detBack = S.view; S.sheet = null; renderSheet(); go("donedet"); break;
+    case "done-menu": S.sheet = {type:"done-menu", id:b.dataset.id}; renderSheet(); break;
+    case "reply": S.replying = b.dataset.id; render(); { const t = $(".reply"); if (t){ t.focus({preventScroll:true}); t.scrollIntoView({block:"center"}); } } break;
+    case "reply-send": sendReply(b.dataset.id); break;
     case "undo-ask": S.sheet = {type:"confirm", title:"Cofnąć trening?", text:"Usunie wynik, notatkę i ocenę. Możesz go potem wpisać od nowa.", act:"undo-done", yes:"Cofnij trening", no:"Zostaw", id:b.dataset.id}; renderSheet(); break;
     case "undo-done": { const id = S.sheet && S.sheet.id; S.sheet = null; if (id) undoDone(id); break; }
     case "review": Sync.retryReview(); break;
@@ -675,7 +681,7 @@ function clearSession(s){
   Object.assign(s, {status:"prep", note:"", finishedAt:null, eff:undefined, rpe:undefined, rx:undefined, dur:undefined, pm5:undefined});
   if (fresh && fresh.items.length) Object.assign(s, {items:fresh.items, rounds:fresh.rounds, plan:fresh.plan, fin:fresh.fin, block:fresh.block});
   else (s.items || []).forEach(it => { Object.assign(it, {ex:it.planEx, load:it.planLoad, reps:it.planReps, swap:null, done:0}); ["sets", "setReps", "planSets"].forEach(k => delete it[k]); });
-  ["score", "pfmt", "photoLost", "reviewedKey", "reviewedNote", "reviewedDur", "reviewedScore", "reviewedMods"].forEach(k => delete s[k]);
+  ["score", "pfmt", "photoLost", "talk", "reviewedKey", "reviewedNote", "reviewedDur", "reviewedScore", "reviewedMods"].forEach(k => delete s[k]);
   // Undoing a workout takes back what the coach decided because of it: loads for next time and changed days.
   if (s.undo) Coach.undo(s);
   Object.keys(S.profile.next || {}).filter(ex => S.profile.next[ex].sess === s.id).forEach(ex => { delete S.profile.next[ex]; commitProfile(); });

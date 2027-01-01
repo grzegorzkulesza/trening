@@ -982,7 +982,6 @@ svg[data-scr]{touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-se
 .pf-list + .pf-list{border-top:1px solid var(--line)}
 .pf-h{margin:20px 0 4px;font-size:15px;font-weight:500;color:var(--muted)}
 .pf-list .main{min-width:0}
-html.skin2 .btn.outline.pf-swap,html.skin2.dark .btn.outline.pf-swap{width:100%;height:48px;margin-top:12px;font-size:16px;border-width:1px;border-color:var(--rule)}
 .pf-list .plan{flex-basis:100%;font-size:15px;color:var(--muted)}
 .pf-list .pf-in{flex:none;flex-wrap:nowrap;gap:6px}
 .pf-list .pf{min-width:0;width:52px;padding:0;justify-content:center}
@@ -1093,3 +1092,10 @@ html.winter-on .home-go .btn{position:relative;overflow:visible}
 .yrs{margin-top:24px}.yr{display:grid;grid-template-columns:44px 1fr 36px;align-items:center;gap:12px;width:100%;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font:700 20px/1 "Barlow Condensed",Barlow,sans-serif;text-align:left;cursor:pointer}
 .yr u{display:block;height:14px;text-decoration:none}.yr u i{display:block;height:100%;background:var(--ink)}.yr b{text-align:right}.yr.now i{background:var(--acc)}.yr.now span{color:var(--acc-t)}
 @media (max-width:360px){.wd:has(.scr-on) .sec-h{visibility:hidden}}
+/* Coach: changes as was/is, the conversation under the review */
+.chg-l{display:flex;flex-direction:column;gap:4px;padding:12px 0;margin:4px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.chg-l h3{margin:12px 0 2px;font-size:15px;font-weight:500;color:var(--muted)}.chg-l h3:first-child{margin-top:0}.chg-l s{color:var(--muted);font-size:16px;line-height:1.35}.chg-l b{font-size:18px;font-weight:600;line-height:1.35}
+.verdict .me{margin:8px 0;padding-left:14px;border-left:2px solid var(--rule)}.verdict .me .kicker{margin-bottom:4px}
+.verdict .reply{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--rule);border-radius:0;background:var(--bg);color:var(--ink);font:400 17px/1.4 Barlow,sans-serif;resize:none}
+html.skin2 .verdict .btn.outline{height:48px;margin-top:6px;font-size:17px}
+.linkbtn.pf-swap,.linkbtn.done-more{min-height:44px;color:var(--muted)}.linkbtn.pf-swap{margin-top:8px}.linkbtn.done-more{align-self:center;margin-top:auto}

@@ -96,7 +96,7 @@ const Planner = {
     return Object.values(S.sessions).filter(x => x.v === 2 && x.status === "done" && x.kind !== "mobility" && x.date >= from).sort((a, b) => a.date.localeCompare(b.date))
       .map(x => [x.date + " " + DAYS_SHORT[parseYmd(x.date).getDay()], x.block ? BLOCK_TITLE[x.block.type] + " · " + x.block.parts.map(p => p.fmt).join(" | ") : kindLabel(x.kind),
         (x.items || []).map(it => exOf(it.ex).name + " " + (it.sets && it.scheme ? setsText(it) : doseText(it.ex, it.load, it.reps))).join(", "),
-        x.block ? scoreText(x) : "", effOf(x) ? "wysiłek " + effOf(x) + "/5" + (x.block ? " (plan " + x.block.effort + ")" : "") : "", x.note ? "notatka: " + String(x.note).replace(/\s+/g, " ").slice(0, 900) : ""].filter(Boolean).join(" ; "))
+        x.block ? scoreText(x) : "", effOf(x) ? "wysiłek " + effOf(x) + "/5" + (x.block ? " (plan " + x.block.effort + ")" : "") : "", x.note ? "notatka: " + String(x.note).replace(/\s+/g, " ").slice(0, 900) : "", x.talk && x.talk.length ? "rozmowa: " + talkText(x).slice(0, 1200) : ""].filter(Boolean).join(" ; "))
       .concat(offTests().filter(x => x.date >= from).map(x => x.date + " TEST POZA TRENINGIEM ; " + x.items.map(it => exOf(it.ex).name + ": max " + it.reps).join(", ") + (x.note ? " ; " + x.note : ""))).sort().join("\n");
   },
   // The days just before the new week that are planned but not done yet.
