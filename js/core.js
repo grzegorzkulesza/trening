@@ -293,12 +293,21 @@ const DEFAULT_SLOTS = [
 // Warm-up, about 5 minutes. General first (Row), then every movement of the day in its order:
 // the body area it loads gets primed and the movement itself is rehearsed light (barbell ~50%, KB 8 kg, bodyweight half the reps).
 // Engine days warm up in the same modality; a Steady session is its own warm-up.
-// Cool-down (from 10.12, in place of separate Mobility days): 3 easy moves at the end of every workout, only from a short
-// list he knows (his November mobility and ROMWOD poses). Areas follow the day; within an area the move rotates by date.
+// Cool-down (from 10.12, in place of separate Mobility days): 3 easy moves at the end of every workout, for the three areas that
+// worked most that day; within an area the move rotates by date. No strength moves here (Superman went out on 1.01.2027).
 A("dragon", {name:"Dragon", pattern:"mob-front", timed:true, side:true, def:["bw",60], rel:"podobnie", why:"Niski wykrok, kolano z tyłu na podłodze, biodra w dół."});
 A("lizard", {name:"Lizard", pattern:"mob-hip", timed:true, side:true, def:["bw",60], rel:"podobnie", why:"Wykrok, obie dłonie wewnątrz przedniej stopy, łokcie w dół, jeśli wchodzą."});
 A("saddle", {name:"Saddle", pattern:"mob-front", timed:true, def:["bw",90], rel:"podobnie", why:"Klęk, siad między piętami, odchylasz się na dłonie, łokcie albo do leżenia."});
 A("supine-twist", {name:"Supine Twist", pattern:"mob-rot", timed:true, side:true, def:["bw",60], rel:"podobnie", why:"Leżysz, ręce w bok, jedno kolano zgięte przenosisz na drugą stronę."});
+// Added 1.01.2027 to fill the gaps: forearms, lats, upper back, chest, hamstrings, front of the thigh, groin, calves.
+A("forearm-stretch", {name:"Forearm Stretch", pattern:"mob-grip", timed:true, def:["bw",60], rel:"podobnie", why:"Klęk podparty, palce dłoni do kolan, biodra powoli w tył."});
+A("lat-stretch", {name:"Child's Pose Lat Stretch", pattern:"mob-lat", timed:true, def:["bw",60], rel:"podobnie", why:"Siad na piętach, ręce daleko przed siebie, klatka w dół."});
+A("thread-needle", {name:"Thread the Needle", pattern:"mob-tspine", timed:true, side:true, def:["bw",60], rel:"podobnie", why:"Klęk podparty, jedną rękę wsuwasz pod klatką na drugą stronę."});
+A("pec-stretch", {name:"Doorway Pec Stretch", pattern:"mob-chest", timed:true, side:true, def:["bw",60], rel:"podobnie", why:"Przedramię na framudze, mały krok w przód."});
+A("forward-fold", {name:"Seated Forward Fold", pattern:"mob-ham", timed:true, def:["bw",60], rel:"podobnie", why:"Siad, nogi prosto, pochylasz się z bioder."});
+A("couch-stretch", {name:"Couch Stretch", pattern:"mob-front", timed:true, side:true, def:["bw",60], rel:"podobnie", why:"Tylne kolano przy ścianie, goleń w górę po ścianie, tułów prosto."});
+A("frog-stretch", {name:"Frog Stretch", pattern:"mob-hip", timed:true, def:["bw",60], rel:"podobnie", why:"Na przedramionach, kolana szeroko, biodra powoli w tył."});
+A("calf-stretch", {name:"Calf Stretch", pattern:"mob-ankle", timed:true, side:true, def:["bw",60], rel:"podobnie", why:"Dłonie na ścianie, tylna noga prosta, pięta na podłodze."});
 // How to do each cool-down move: 3 steps, where it should be felt, and a page with a picture (no YouTube).
 const COOL_HOW = {
   "z-sit": {steps:["Siadasz, obie nogi zgięte pod kątem prostym, jedna przed tobą, druga z boku.","Kolana i stopy leżą na podłodze, tułów prosto.","Możesz podeprzeć się rękami; po czasie zmieniasz strony."], feel:"Biodra, z przodu i z tyłu", url:"https://health.clevelandclinic.org/90-90-stretch/"},
@@ -307,22 +316,40 @@ const COOL_HOW = {
   "saddle": {steps:["Klęk, stopy szerzej niż kolana.","Siadasz między piętami, dłonie za sobą.","Odchylasz się na dłonie, łokcie albo do leżenia. Kolano nie może boleć."], feel:"Przód ud i bioder", url:"https://spotebi.com/exercise-guide/reclining-hero-pose/"},
   "dragon": {steps:["Niski wykrok, tylne kolano na podłodze.","Dłonie po obu stronach przedniej stopy.","Biodra powoli w dół i w przód."], feel:"Przód biodra tylnej nogi", url:"https://spotebi.com/exercise-guide/anjaneyasana/"},
   "down-dog-press": {steps:["Start w podporze na dłoniach.","Pchasz biodra w górę i do tyłu, do litery V.","Pięty w stronę podłogi, 3 s, wracasz."], feel:"Łydki i tył nóg", url:"https://spotebi.com/exercise-guide/downward-facing-dog-pose/"},
-  "deep-squat-hold": {steps:["Stopy trochę szerzej niż biodra, palce lekko na zewnątrz.","Schodzisz w najgłębszy przysiad, pięty na podłodze.","Łokcie rozpychają kolana, tułów w górę."], feel:"Biodra, kostki, dół pleców", url:"https://spotebi.com/exercise-guide/garland-pose/"},
+  "deep-squat-hold": {steps:["Stopy trochę szerzej niż biodra, palce lekko na zewnątrz.","Schodzisz w najgłębszy przysiad, pięty na podłodze.","Łokcie rozpychają kolana, tułów w górę."], feel:"Pachwiny i kostki", url:"https://spotebi.com/exercise-guide/garland-pose/"},
   "supine-twist": {steps:["Leżysz na plecach, ręce w bok jak litera T.","Jedno kolano zginasz.","Przenosisz je na drugą stronę, barki zostają na podłodze."], feel:"Dół pleców i pośladek", url:"https://spotebi.com/exercise-guide/supine-spinal-twist-pose/"},
   "crab-sit": {steps:["Siad, dłonie za sobą palcami do stóp, stopy na podłodze.","Unosisz biodra, aż tułów i uda tworzą stół.","Trzymasz, klatka otwarta, oddychasz spokojnie."], feel:"Przód barków i klatka", url:"https://www.spotebi.com/exercise-guide/reverse-tabletop-pose/"},
   "crab-press": {steps:["Siad, dłonie za sobą, stopy na podłodze.","Unosisz biodra w górę.","Jedną ręką sięgasz nad głową na drugą stronę, 3 s."], feel:"Barki i odcinek piersiowy", url:"https://spotebi.com/exercise-guide/reverse-tabletop-pose/"},
+  "forearm-stretch": {steps:["Klękasz na czworakach, dłonie płasko na podłodze.","Obracasz dłonie tak, żeby palce patrzyły na kolana. Łokcie proste.","Powoli cofasz biodra, aż poczujesz ciągnięcie. Nadgarstek nie może boleć."], feel:"Wewnętrzna strona przedramion"},
+  "lat-stretch": {steps:["Klęk, siadasz na piętach.","Wyciągasz obie ręce jak najdalej przed siebie, dłonie na podłodze.","Klatkę opuszczasz w stronę podłogi, biodra zostają na piętach."], feel:"Boki pleców, od pach w dół"},
+  "thread-needle": {steps:["Klękasz na czworakach.","Jedną rękę wsuwasz pod klatką na drugą stronę, dłonią do góry.","Kładziesz na podłodze bark i bok głowy. Biodra zostają nad kolanami."], feel:"Góra pleców, między łopatkami"},
+  "pec-stretch": {steps:["Stajesz w drzwiach, łokieć zgięty na wysokości barku.","Przedramię opierasz o framugę.","Robisz mały krok w przód i lekko odwracasz klatkę od ręki."], feel:"Klatka i przód barku"},
+  "forward-fold": {steps:["Siadasz, nogi prosto przed sobą, palce stóp w górę.","Pochylasz się z bioder, plecy długie.","Chwytasz golenie albo stopy. Kolana możesz lekko ugiąć."], feel:"Tył ud"},
+  "couch-stretch": {steps:["Klękasz tyłem do ściany, jedno kolano tuż przy niej, na czymś miękkim.","Goleń tej nogi idzie w górę po ścianie, druga stopa stoi z przodu.","Napinasz pośladek i prostujesz tułów. Za mocno? Odsuń kolano od ściany."], feel:"Przód uda tylnej nogi"},
+  "frog-stretch": {steps:["Klękasz na czworakach i schodzisz na przedramiona.","Rozsuwasz kolana szeroko, stopy na szerokość kolan, palce na zewnątrz.","Powoli cofasz biodra w stronę pięt."], feel:"Wewnętrzna strona ud"},
+  "calf-stretch": {steps:["Stajesz przodem do ściany, dłonie na ścianie.","Jedna noga z tyłu: kolano proste, pięta na podłodze, palce do przodu.","Uginasz przednie kolano i pochylasz się do ściany."], feel:"Łydka tylnej nogi"},
   "superman": {steps:["Leżysz na brzuchu, ręce przed sobą.","Unosisz ręce i nogi nisko nad podłogę.","3 s na górze, szyja długa, wzrok w podłogę."], feel:"Plecy i pośladki", url:"https://spotebi.com/exercise-guide/locust-pose/"},
 };
-const COOL_POOL = {hip:["z-sit","pigeon","lizard"], front:["saddle","dragon"], ankle:["down-dog-press","deep-squat-hold"], rot:["supine-twist","crab-sit"], back:["superman"]};
-const COOL_AREAS = {legs:["hip","front","ankle"], upper:["rot","back","hip"], engine:["ankle","front","rot"], mixed:["hip","rot","ankle"]};
+const COOL_POOL = {grip:["forearm-stretch"], lat:["lat-stretch"], upper:["thread-needle","supine-twist"], chest:["pec-stretch","crab-sit"], ham:["forward-fold","down-dog-press"],
+  front:["couch-stretch","saddle","dragon"], hip:["pigeon","z-sit"], groin:["frog-stretch","lizard","deep-squat-hold"], calf:["calf-stretch","down-dog-press"], back:["supine-twist","pigeon"]};
+// How much each kind of movement loads an area. The three areas that worked most today get a move each.
+const COOL_LOAD = {squat:{front:3,groin:2,hip:1}, lunge:{front:2,groin:2,hip:2}, hinge:{ham:3,hip:2,back:1}, vpull:{lat:3,grip:2,upper:1}, hpull:{lat:2,upper:2,grip:1}, hpush:{chest:3,upper:1}, vpush:{chest:2,upper:2,lat:1},
+  carry:{grip:4,upper:1}, burpee:{chest:1,front:1,hip:1}, plyo:{calf:3,front:1}, rope:{calf:4,hip:1,upper:1}, core:{back:1,front:1}, row:{front:2,ham:2,lat:1,upper:1}, run:{calf:3,ham:2,front:2}};
+const coolKinds = id => { const p = (EX[id] || {}).pattern || "", k = /^row(-|$)/.test(id) ? ["row"] : /^run/.test(id) ? ["run"] : /^(rope|du-|double|single)/.test(id) ? ["rope"] : COOL_LOAD[p] ? [p] : /^cond/.test(p) ? ["row"] : []; return /swing/.test(id) ? k.concat("gripOnly") : k; };
+function coolIds(items, date, prev){
+  const sc = {}, last = prev.slice(-1).flat(), two = prev.slice(-2).flat(); (items || []).forEach(it => coolKinds(it.ex).forEach(k => { for (const [a, n] of Object.entries(k === "gripOnly" ? {grip:1} : COOL_LOAD[k])) sc[a] = (sc[a] || 0) + n; }));
+  const day = Math.floor(Date.parse(date + "T12:00:00Z") / 86400000), out = [], order = Object.keys(COOL_POOL).map((a, i) => [a, sc[a] || 0, i]).sort((a, b) => b[1] - a[1] || (a[2] + day) % 10 - (b[2] + day) % 10);
+  const take = (list, used) => list.forEach(([a]) => { if (out.length === 3 || order.find(o => o[0] === a)[3]) return; const pool = COOL_POOL[a].filter(x => !used.includes(x) && !out.includes(x)); if (pool.length){ out.push(pool[day % pool.length]); order.find(o => o[0] === a)[3] = true; } });
+  const worked = order.filter(o => o[1]); take(worked, two); take(worked, last); take(order, two);   // an area that worked today comes before one that did not
+  return out;
+}
+// A move does not come back for two workouts, or for one when the area has nothing else. Those are counted day by day from two weeks back, so every screen gives the same answer.
 function cooldownFor(items, date){
-  const pats = (items || []).map(it => (EX[it.ex] || {}).pattern || "");
-  const n = k => pats.filter(p => k.includes(p)).length;
-  const legs = n(["squat","lunge","hinge"]), upper = n(["vpush","hpush","hpull","vpull"]), eng = n(["cond","cond-int","cond-steady","cond-fin","burpee"]) + (items || []).filter(it => /^(row|run|rope)/.test(it.ex)).length;
-  const kind = eng && !legs && !upper ? "engine" : legs > upper ? "legs" : upper > legs ? "upper" : "mixed";
-  const day = Math.floor(Date.parse((date || today()) + "T12:00:00Z") / 86400000);
-  return COOL_AREAS[kind].map((area, i) => {
-    const pool = COOL_POOL[area], ex = EX[pool[(day + i) % pool.length]], r = ex.timed ? Math.min(ex.def[1], 60) : ex.def[1];
+  const d1 = date || today(), prev = [];
+  for (let i = 14; i > 0; i--){ const d = addDays(d1, -i), s = [S.sessions[d], S.sessions[d + "-cond"]].find(x => x && x.v === 2 && x.status === "done"), its = s ? s.items : d >= today() && blockDay(d) ? blockItems(d) : null;
+    if (its && its.length) prev.push(coolIds(its, d, prev)); }
+  return coolIds(items, d1, prev).map(id => {
+    const ex = EX[id], r = ex.timed ? Math.min(ex.def[1], 60) : ex.def[1];
     return {id:ex.id, name:ex.name, dose:(ex.timed ? (ex.side ? "2 × " : "") + r + " s" : (ex.side ? "2 × " + r : "× " + r)) + (ex.hold ? " · " + ex.hold : "")};
   });
 }
