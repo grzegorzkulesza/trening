@@ -130,18 +130,17 @@ function renderProgress(){
   return `<section class="screen tabbed"><header class="head home-head">${g ? `<button class="title-btn" data-act="scale" aria-label="${g.name}, ${ov} ${plural(ov, "punkt", "punkty", "punktów")}. Pokaż, z czego się składa">${badge(g, 56)}<h1 class="title">${g.name}</h1><b class="pr-ov">${ov}</b></button>` : `<h1 class="title">Progres</h1>`}<button class="icon-btn" data-act="go" data-v="settings" aria-label="Ustawienia">${GEAR}</button></header>
     ${lifts.length ? `<div class="packs"><section class="pk-g">${lifts.map(row).join("")}</section>${rest ? `<section class="pk-g off">${rest}</section>` : ""}${ownTests(days)}</div><div><button class="note-row" data-act="go" data-v="records"><span>Rekordy</span>${CHEV}</button><button class="note-row" data-act="mo-open"><span>Waga i talia</span>${CHEV}</button></div>` : `<p class="note">Punkty pojawią się po pierwszym treningu ze sztangą albo teście Row 2000 m.</p>`}${lifts.length ? srcLink() : ""}</section>`;
 }
-// The total in one picture: animals are heights, the five areas are bars growing up to them. A tap on a bar shows its exercises; the weakest one is open first.
-function scaleSheetHtml(){
+// The total in one picture: animals are heights, the five areas are bars growing up to them. Nothing is chosen at first; a tap on a bar shows its exercises below, a second tap hides them.
+function renderScale(){
   const H = levelHistory(), O = overallSeries(H), ov = O.length ? O[O.length - 1].level : 0, cur = groupOf(ov), top = 112, Y = v => 314 - Math.min(top, v) / top * 308, f = n => n.toFixed(1);
   const end = g => (nextGroup(g) || {min:top}).min, w = 40, X = i => 64 + i * 57;
   const zoo = GROUPS.map(g => { const on = g === cur, y = (Y(g.min) + Y(end(g))) / 2; return `${on ? `<rect x="0" y="${f(Y(end(g)))}" width="342" height="${f(Y(g.min) - Y(end(g)))}" style="fill:var(--ink)" opacity=".07"/>` : ""}<line x1="0" y1="${f(Y(g.min))}" x2="342" y2="${f(Y(g.min))}" style="stroke:var(--line)"/><g transform="translate(10 ${f(y - 13)}) scale(.41)" opacity="${ov < g.min ? .35 : 1}">${ANIMAL[g.id]}</g>`; }).join("");
-  const lastOf = c => H[c.id][H[c.id].length - 1], sel = AREAS.find(c => c.id === S.sheet.area) || AREAS.filter(lastOf).sort((a, b) => lastOf(a).level - lastOf(b).level)[0] || AREAS[0];
+  const lastOf = c => H[c.id][H[c.id].length - 1], sel = AREAS.find(c => c.id === S.area);
   const bars = AREAS.map((c, i) => { const r = lastOf(c), v = r ? r.level : 0, y = Y(v), x = X(i);
     return `<g class="lad-a ${c === sel ? "on" : ""}" data-act="lad" data-a="${c.id}" role="button" tabindex="0" aria-pressed="${c === sel}" aria-label="${c.name} ${r ? v : "brak"}, pokaż ćwiczenia"><rect x="${x - 8}" y="0" width="57" height="342" fill="transparent"/>${r ? `<rect class="lad-b" x="${x}" y="${f(y)}" width="${w}" height="${f(314 - y)}" style="fill:var(--acc)"/>` : ""}<text x="${x + w / 2}" y="${f((r ? y : 314) - 8)}" text-anchor="middle" class="lad-n">${r ? v : "–"}</text><text x="${x + w / 2}" y="334" text-anchor="middle" class="lad-l">${c.name}</text></g>`; }).join("");
   const mark = (v, t) => `<line x1="52" y1="${f(Y(v))}" x2="342" y2="${f(Y(v))}" style="stroke:var(--muted)" stroke-dasharray="4 4"/><text x="342" y="${f(Y(v) - 6)}" text-anchor="end">${t}</text>`;
-  return `<div class="sheet scale-sheet" role="dialog" aria-modal="true" aria-label="${cur.name}, ${ov}">${SHEET_X}
-    <header class="as-head"><h2>${cur.name} ${ov}</h2></header>
-    <svg class="lad" viewBox="0 0 342 342" role="group" aria-label="Lepszy niż 50% trenujących: 75, lepszy niż 90%: 100">${zoo}${mark(75, "50% trenujących")}${mark(100, "90% trenujących")}${bars}</svg>${areaHtml(sel)}${sel.mean ? c2(2000) : srcLink()}</div>`;
+  return `<section class="screen scale-page">${backHead(cur.name + " " + ov, "progress")}
+    <svg class="lad ${sel ? "sel" : ""}" viewBox="0 0 342 342" role="group" aria-label="Lepszy niż 50% trenujących: 75, lepszy niż 90%: 100">${zoo}${mark(75, "50% trenujących")}${mark(100, "90% trenujących")}${bars}</svg>${sel ? areaHtml(sel) + (sel.mean ? c2(2000) : srcLink()) : `<p class="note lad-hint">Dotknij słupka, żeby zobaczyć jego ćwiczenia.</p>`}</section>`;
 }
 // Which modalities a workout had: Weightlifting, Gymnastics, Monostructural.
 const MODS = [["W", "Weightlifting"], ["G", "Gymnastics"], ["M", "Monostructural"]];

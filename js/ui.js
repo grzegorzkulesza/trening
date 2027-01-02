@@ -72,7 +72,6 @@ const chg = it.ex !== it.planEx || it.load !== it.planLoad || it.reps !== it.pla
   if (sh.type === "how") return howSheetHtml(sh.ex, sh.dose, coolNext(sh));
   if (sh.type === "which") return whichSheetHtml(current());
   if (sh.type === "move") return moveSheetHtml(sh.date);
-  if (sh.type === "scale") return scaleSheetHtml();
   if (sh.type === "waist") return waistSheetHtml();
   if (sh.type === "day-menu") return changeSheetHtml(sh.date);
   if (sh.type === "confirm"){
@@ -137,7 +136,7 @@ function render(){
   const typing = document.activeElement; if (typing && typing.dataset && typing.dataset.mv && S.view === "monthly") return;
   if (typing && typing.dataset && typing.dataset.reply && S.replying) return;
   const v = S.view;
-  const html = !S.loaded || v === "home" ? renderHome() : v === "note" ? renderNote() : v === "detail" ? (S.sessions[S.detail?.id] ? doneScreen(S.sessions[S.detail.id]) : renderHome()) : v === "plan" ? planScreen(S.detail.date, S.detail.kind) : v === "progress" ? renderProgress() : v === "records" ? renderRecords() : v === "ex" ? renderExHistory() : v === "coverage" ? renderCoverage()
+  const html = !S.loaded || v === "home" ? renderHome() : v === "note" ? renderNote() : v === "detail" ? (S.sessions[S.detail?.id] ? doneScreen(S.sessions[S.detail.id]) : renderHome()) : v === "plan" ? planScreen(S.detail.date, S.detail.kind) : v === "progress" ? renderProgress() : v === "scale" ? renderScale() : v === "records" ? renderRecords() : v === "ex" ? renderExHistory() : v === "coverage" ? renderCoverage()
     : v === "settings" ? renderSettings() : v === "monthly" && S.mz ? renderMonthly() : v === "week" ? renderWeek() : v === "anim" ? renderAnimLab() : v === "donedet" && String(S.detId).startsWith("h:") ? renderHistDay(S.detId) : v === "donedet" ? (S.sessions[S.detId] ? doneScreen(S.sessions[S.detId], S.detBack || "home") : renderHome()) : renderPrep();
 
   $("#app").innerHTML = html + (S.loaded && TAB_VIEWS.includes(v) ? tabsHtml() : "");
@@ -209,7 +208,7 @@ function fitDayTitle(){
 }
 window.addEventListener("resize", fitDayTitle);
 // Screens have a depth; going deeper slides the new screen in from the right over the old one, going back slides the old one away (like the back swipe).
-const DEPTH = {coverage:0, anim:2, donedet:2, home:0, prep:1, detail:1, plan:1, settings:1, monthly:1, records:1, board:2, week:2, progress:0, note:2, cat:2, ex:2};
+const DEPTH = {coverage:0, anim:2, donedet:2, home:0, prep:1, detail:1, plan:1, settings:1, monthly:1, records:1, scale:1, board:2, week:2, progress:0, note:2, cat:2, ex:2};
 let noAnim = false;
 // J5: the save button springs into a circle, the tick draws, a ring ripples out, then the action runs.
 function saveMorph(b, then){
@@ -356,8 +355,8 @@ document.addEventListener("click", e => {
     case "noeq-menu": S.sheet = null; renderSheet(); setNoEq(b.dataset.date, !noEqOn(b.dataset.date)); break;
     case "move-to": S.sheet = null; renderSheet(); moveDay(b.dataset.from, b.dataset.to); break;
     case "waist-how": if (document.activeElement) document.activeElement.blur(); S.sheet = {type:"waist"}; renderSheet(); break;
-    case "scale": S.sheet = {type:"scale"}; renderSheet(); break;
-    case "lad": { const y = $(".sheet").scrollTop; S.sheet.area = b.dataset.a; renderSheet(); $(".sheet").scrollTop = y; break; }
+    case "scale": S.area = null; go("scale"); break;
+    case "lad": { const y = scrollY; S.area = S.area === b.dataset.a ? null : b.dataset.a; render(); window.scrollTo(0, y); break; }
     case "h-go": openMonthCal(b.dataset.m); break;
     case "h-lv": S.hLv = b.dataset.l; if (b.dataset.y) S.hYr = b.dataset.y; render(); window.scrollTo(0, 0); break;
     case "home": go("home"); break;

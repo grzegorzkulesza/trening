@@ -1100,16 +1100,14 @@ html.winter-on .home-go .btn{position:relative;overflow:visible}
 html.skin2 .verdict .btn.outline{height:48px;margin-top:6px;font-size:17px}
 .linkbtn.pf-swap,.linkbtn.done-more{min-height:44px;color:var(--muted)}.linkbtn.pf-swap{margin-top:8px}.linkbtn.done-more{align-self:center;margin-top:auto}
 
-/* Level sheet: the chosen area keeps the full colour, its exercises stand below. */
+/* Level page: the chosen area keeps the full colour, its exercises stand below. */
 .lad-a{cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}
-.lad-a .lad-b,.lad-a .lad-n{opacity:.4}
-.lad-a.on .lad-b,.lad-a.on .lad-n{opacity:1}
+.lad.sel .lad-a:not(.on) .lad-b,.lad.sel .lad-a:not(.on) .lad-n{opacity:.4}
 .lad .lad-a.on .lad-l{fill:var(--ink);font-weight:600}
 .lad-a:focus-visible .lad-l{text-decoration:underline}
 .pr.old{opacity:.55}
 .lad-ex .note{margin:0}
 .lad{flex:none}
-.scale-sheet:has(.lad){height:92%}
 .lad-ex,.lad-alt{flex:none}
 .lad-alt h3{margin:0 0 4px;font-size:17px;font-weight:600}
 .lad-alt .note{margin:8px 0 0}
