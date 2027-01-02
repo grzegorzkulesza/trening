@@ -357,6 +357,7 @@ document.addEventListener("click", e => {
     case "move-to": S.sheet = null; renderSheet(); moveDay(b.dataset.from, b.dataset.to); break;
     case "waist-how": if (document.activeElement) document.activeElement.blur(); S.sheet = {type:"waist"}; renderSheet(); break;
     case "scale": S.sheet = {type:"scale"}; renderSheet(); break;
+    case "lad": { const y = $(".sheet").scrollTop; S.sheet.area = b.dataset.a; renderSheet(); $(".sheet").scrollTop = y; break; }
     case "h-go": openMonthCal(b.dataset.m); break;
     case "h-lv": S.hLv = b.dataset.l; if (b.dataset.y) S.hYr = b.dataset.y; render(); window.scrollTo(0, 0); break;
     case "home": go("home"); break;

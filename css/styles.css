@@ -1099,3 +1099,15 @@ html.winter-on .home-go .btn{position:relative;overflow:visible}
 .verdict .reply{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--rule);border-radius:0;background:var(--bg);color:var(--ink);font:400 17px/1.4 Barlow,sans-serif;resize:none}
 html.skin2 .verdict .btn.outline{height:48px;margin-top:6px;font-size:17px}
 .linkbtn.pf-swap,.linkbtn.done-more{min-height:44px;color:var(--muted)}.linkbtn.pf-swap{margin-top:8px}.linkbtn.done-more{align-self:center;margin-top:auto}
+
+/* Level sheet: the chosen area keeps the full colour, its exercises stand below. */
+.lad-a{cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}
+.lad-a .lad-b,.lad-a .lad-n{opacity:.4}
+.lad-a.on .lad-b,.lad-a.on .lad-n{opacity:1}
+.lad .lad-a.on .lad-l{fill:var(--ink);font-weight:600}
+.lad-a:focus-visible .lad-l{text-decoration:underline}
+.pr.old{opacity:.55}
+.lad-ex .note{margin:0}
+.lad{flex:none}
+.lad-ex{flex:none;min-height:242px}
+.lad-no{display:flex;justify-content:space-between;color:var(--muted);font-size:17px}

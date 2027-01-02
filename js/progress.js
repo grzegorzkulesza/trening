@@ -85,30 +85,39 @@ const whenText = d => d === today() ? "dziś" : d === addDays(today(), 1) ? "jut
 const warmWorld = () => { if (!World.warmed && lastWeight()){ World.warmed = true; Object.keys(World.lifts).forEach(ex => { const q = peakOf(ex); if (q.now) World.get(ex, q.now, q.top); }); } };
 // Bars are cut at the level thresholds (15, 30, 45…), without animals: he chose the cuts, keep them.
 const GATES = GROUPS.filter(g => g.min > 0 && g.min < 100).map(g => `<u style="left:${g.min}%"></u>`).join("");
+const ptName = ex => ex === "row-2k" ? "Row 2000 m" : exLabel(ex);
+// One exercise with its points; old = a result from before the last 12 weeks, which does not count any more.
+const ptRow = (ex, b, old) => { const lv = toLv(b.v), res = esc(b.res) + (old ? ", " + ddmm(b.date) : "");
+  return `<button class="pr ${old ? "old" : ""}" data-act="ex-hist" data-ex="${ex === "row-2k" ? "t:Row 2000 m" : ex}" aria-label="${esc(ptName(ex))}, ${lv} ${plural(lv, "punkt", "punkty", "punktów")}, ${res}"><span class="pr-t"><b>${esc(ptName(ex))}</b><small>${res}</small></span><b class="pr-n">${lv}</b><span class="a-bar"><i style="width:${Math.min(lv, 100)}%"></i>${GATES}</span></button>`; };
+// What stands behind one area: its exercises, the one that counts first, then those without a result.
+function areaHtml(c){
+  const rows = pointResults().filter(x => c.ex.includes(x.ex)), at = rows.length ? rows[rows.length - 1].date : today();
+  const xs = c.ex.map(ex => { const b = bestAt(rows.filter(x => x.ex === ex), at); return {ex, b, old:!!b && daysApart(b.date, at) > FRESH_DAYS}; }).sort((a, b) => !a.b - !b.b || a.old - b.old || (b.b ? b.b.v - a.b.v : 0));
+  return `<section class="pk-g lad-ex" aria-live="polite">${xs.map(x => x.b ? ptRow(x.ex, x.b, x.old) : `<div class="lad-no"><span>${esc(ptName(x.ex))}</span><span>bez wyniku</span></div>`).join("")}<p class="note">${c.ex.length > 1 ? c.name + " to najlepszy z tych wyników, nie średnia." : c.name + " to tylko ten jeden test."}</p></section>`;
+}
 // The whole screen: every measured exercise, one tap from its details. The animal stands for the overall level only; exercises have points on one 0 to 100 scale.
 function renderProgress(){
   const all = pointResults(), O = overallSeries(levelHistory()), ov = O.length ? O[O.length - 1].level : null, g = ov == null ? null : groupOf(ov);
   const lifts = [...new Set(all.map(r => r.ex))].map(ex => ({ex, b:bestAt(all.filter(r => r.ex === ex), today())})).filter(x => x.b.v > 0).sort((a, b) => b.b.v - a.b.v);
-  const name = ex => ex === "row-2k" ? "Row 2000 m" : exLabel(ex), view = ex => ex === "row-2k" ? "t:Row 2000 m" : ex;
-  const row = ({ex, b}) => { const lv = toLv(b.v);
-    return `<button class="pr" data-act="ex-hist" data-ex="${view(ex)}" aria-label="${esc(name(ex))}, ${lv} ${plural(lv, "punkt", "punkty", "punktów")}, ${esc(b.res)}"><span class="pr-t"><b>${esc(name(ex))}</b><small>${esc(b.res)}</small></span><b class="pr-n">${lv}</b><span class="a-bar"><i style="width:${Math.min(lv, 100)}%"></i>${GATES}</span></button>`; };
+  const row = ({ex, b}) => ptRow(ex, b);
   // No points: nothing honest to compare with, or no first result yet.
   const days = comingDays(), next = ex => days.find(d => blockItems(d).some(it => exKey(it.ex) === ex)), last = ex => trainedSessions().sort((a, b) => a.date.localeCompare(b.date)).flatMap(x => { const t = maxItems(x); return (x.items || []).filter(i => exKey(i.ex) === ex && (i.reps || t.includes(i))); }).sort((a, b) => b.reps - a.reps)[0];
   const rest = ["pullup", "pushup"].filter(ex => !lifts.some(x => x.ex === ex)).map(ex => { const l = last(ex), n = next(ex); return l || n ? `<button class="pr" data-act="ex-hist" data-ex="${ex}"><span class="pr-t"><b>${exLabel(ex)}</b><small>${n && !l ? whenText(n) : ""}</small></span><b class="pr-n off">${l ? perfText({...l, ex}) : ""}</b></button>` : ""; }).join("");
   return `<section class="screen tabbed"><header class="head home-head">${g ? `<button class="title-btn" data-act="scale" aria-label="${g.name}, ${ov} ${plural(ov, "punkt", "punkty", "punktów")}. Pokaż, z czego się składa">${badge(g, 56)}<h1 class="title">${g.name}</h1><b class="pr-ov">${ov}</b></button>` : `<h1 class="title">Progres</h1>`}<button class="icon-btn" data-act="go" data-v="settings" aria-label="Ustawienia">${GEAR}</button></header>
     ${lifts.length ? `<div class="packs"><section class="pk-g">${lifts.map(row).join("")}</section>${rest ? `<section class="pk-g off">${rest}</section>` : ""}</div><div><button class="note-row" data-act="go" data-v="records"><span>Rekordy</span>${CHEV}</button><button class="note-row" data-act="mo-open"><span>Waga i talia</span>${CHEV}</button></div>` : `<p class="note">Punkty pojawią się po pierwszym treningu ze sztangą albo teście Row 2000 m.</p>`}${lifts.length ? srcLink() : ""}</section>`;
 }
-// The total in one picture: animals are heights, the five areas are bars growing up to them.
+// The total in one picture: animals are heights, the five areas are bars growing up to them. A tap on a bar shows its exercises; the weakest one is open first.
 function scaleSheetHtml(){
-  const H = levelHistory(), O = overallSeries(H), ov = O.length ? O[O.length - 1].level : 0, cur = groupOf(ov), top = 112, Y = v => 380 - Math.min(top, v) / top * 372, f = n => n.toFixed(1);
+  const H = levelHistory(), O = overallSeries(H), ov = O.length ? O[O.length - 1].level : 0, cur = groupOf(ov), top = 112, Y = v => 314 - Math.min(top, v) / top * 308, f = n => n.toFixed(1);
   const end = g => (nextGroup(g) || {min:top}).min, w = 40, X = i => 64 + i * 57;
-  const zoo = GROUPS.map(g => { const on = g === cur, y = (Y(g.min) + Y(end(g))) / 2; return `${on ? `<rect x="0" y="${f(Y(end(g)))}" width="342" height="${f(Y(g.min) - Y(end(g)))}" style="fill:var(--ink)" opacity=".07"/>` : ""}<line x1="0" y1="${f(Y(g.min))}" x2="342" y2="${f(Y(g.min))}" style="stroke:var(--line)"/><g transform="translate(8 ${f(y - 16)}) scale(.5)" opacity="${ov < g.min ? .35 : 1}">${ANIMAL[g.id]}</g>`; }).join("");
-  const bars = AREAS.map((c, i) => { const r = H[c.id][H[c.id].length - 1], v = r ? r.level : 0, y = Y(v), x = X(i);
-    return `${r ? `<rect class="lad-b" x="${x}" y="${f(y)}" width="${w}" height="${f(380 - y)}" style="fill:var(--acc)"/>` : ""}<text x="${x + w / 2}" y="${f((r ? y : 380) - 8)}" text-anchor="middle" class="lad-n">${r ? v : "–"}</text><text x="${x + w / 2}" y="400" text-anchor="middle">${c.name}</text>`; }).join("");
+  const zoo = GROUPS.map(g => { const on = g === cur, y = (Y(g.min) + Y(end(g))) / 2; return `${on ? `<rect x="0" y="${f(Y(end(g)))}" width="342" height="${f(Y(g.min) - Y(end(g)))}" style="fill:var(--ink)" opacity=".07"/>` : ""}<line x1="0" y1="${f(Y(g.min))}" x2="342" y2="${f(Y(g.min))}" style="stroke:var(--line)"/><g transform="translate(10 ${f(y - 13)}) scale(.41)" opacity="${ov < g.min ? .35 : 1}">${ANIMAL[g.id]}</g>`; }).join("");
+  const lastOf = c => H[c.id][H[c.id].length - 1], sel = AREAS.find(c => c.id === S.sheet.area) || AREAS.filter(lastOf).sort((a, b) => lastOf(a).level - lastOf(b).level)[0] || AREAS[0];
+  const bars = AREAS.map((c, i) => { const r = lastOf(c), v = r ? r.level : 0, y = Y(v), x = X(i);
+    return `<g class="lad-a ${c === sel ? "on" : ""}" data-act="lad" data-a="${c.id}" role="button" tabindex="0" aria-pressed="${c === sel}" aria-label="${c.name} ${r ? v : "brak"}, pokaż ćwiczenia"><rect x="${x - 8}" y="0" width="57" height="342" fill="transparent"/>${r ? `<rect class="lad-b" x="${x}" y="${f(y)}" width="${w}" height="${f(314 - y)}" style="fill:var(--acc)"/>` : ""}<text x="${x + w / 2}" y="${f((r ? y : 314) - 8)}" text-anchor="middle" class="lad-n">${r ? v : "–"}</text><text x="${x + w / 2}" y="334" text-anchor="middle" class="lad-l">${c.name}</text></g>`; }).join("");
   const mark = (v, t) => `<line x1="52" y1="${f(Y(v))}" x2="342" y2="${f(Y(v))}" style="stroke:var(--muted)" stroke-dasharray="4 4"/><text x="342" y="${f(Y(v) - 6)}" text-anchor="end">${t}</text>`;
   return `<div class="sheet scale-sheet" role="dialog" aria-modal="true" aria-label="${cur.name}, ${ov}">${SHEET_X}
     <header class="as-head"><h2>${cur.name} ${ov}</h2></header>
-    <svg class="lad" viewBox="0 0 342 408" role="img" aria-label="${AREAS.map(c => { const r = H[c.id][H[c.id].length - 1]; return c.name + " " + (r ? r.level : "brak"); }).join(", ")}. Lepszy niż 50% trenujących: 75, lepszy niż 90%: 100">${zoo}${mark(75, "50% trenujących")}${mark(100, "90% trenujących")}${bars}</svg>${srcLink()}</div>`;
+    <svg class="lad" viewBox="0 0 342 342" role="group" aria-label="Lepszy niż 50% trenujących: 75, lepszy niż 90%: 100">${zoo}${mark(75, "50% trenujących")}${mark(100, "90% trenujących")}${bars}</svg>${areaHtml(sel)}${srcLink()}</div>`;
 }
 // Which modalities a workout had: Weightlifting, Gymnastics, Monostructural.
 const MODS = [["W", "Weightlifting"], ["G", "Gymnastics"], ["M", "Monostructural"]];
