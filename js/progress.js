@@ -31,18 +31,22 @@ const badge = (g, size) => `<svg class="badge" width="${size}" height="${size}" 
    Pull-up: the data is total load (body plus added weight). One strict rep is worth 40 points and each next one 3.6, which puts the percentiles at the same points as for the
    barbell lifts (10 reps = median, 18 = top 10%); counting reps from zero would punish the first pull-up.
    The US Marine Corps gives men of 46–50 its full score for 19, which agrees. */
-const TOP = {"bb-back-squat":177, "bb-front-squat":130, "bb-dl":203, "power-clean":97, "hang-power-clean":97, "bb-strict-press":79, "bb-push-press":101, "bb-row":109, pullup:18, pushup:63, "row-2k":408};
+const TOP = {"bb-back-squat":177, "bb-front-squat":130, "bb-dl":203, "power-clean":97, "hang-power-clean":97, "bb-strict-press":79, "bb-push-press":101, "bb-row":109, pullup:18, pushup:63, "row-2k":408, "row-500":85.4, "row-30":7892};
+// Rowing tests: the speed cubed (watts) against the 90th percentile of the Concept2 ranking for men 40–49. A test lives in TESTS, its points here.
+const ROWS = {"row-2k":{n:"Row 2000 m"}, "row-500":{n:"Row 500 m"}, "row-30":{n:"Row 30 min", m:true}};
 const KGS0 = {bw:0, kb4:4, kb8:8, kb16:16, kb20:20, db15x2:30, db225x2:45};
 const KGS = new Proxy(KGS0, {get:(t, k) => k in t ? t[k] : LOADS[k] && LOADS[k].bb ? LOADS[k].bb : undefined});
 // Max of a set: the weight for a single, Epley up to 10 reps, nothing added for reps in reserve.
 const oneRm = (kg, reps) => reps === 1 ? kg : kg * (1 + Math.min(10, reps) / 30);
 const topKg = ex => World.top10(ex) || TOP[ex];
 const ptsKg = (ex, kg, reps) => oneRm(kg, reps) / topKg(ex) * 100;
-const ptsRow = sec => Math.pow(TOP["row-2k"] / sec, 3) * 100;
+const ptsRow = (v, ex = "row-2k") => Math.pow(ROWS[ex].m ? v / TOP[ex] : TOP[ex] / v, 3) * 100;
 function ptsOf(it){ if (!TOP[it.ex]) return null; if (it.ex === "pullup") return it.reps ? 36.4 + it.reps * 3.6 : 0; if (it.ex === "pushup") return it.reps ? 22 + it.reps * 1.24 : 0; const kg = KGS[it.load]; return kg ? ptsKg(it.ex, kg, it.reps) : null; }
-/* Overall = the mean of five areas, each its best exercise. Two squats do not count twice and one new, weak lift never pulls the total down. */
-const AREAS = [{id:"squat", name:"Squat", ex:["bb-back-squat", "bb-front-squat"]}, {id:"hinge", name:"Hinge", ex:["bb-dl", "power-clean", "hang-power-clean"]}, {id:"press", name:"Press", ex:["bb-strict-press", "bb-push-press", "pushup"]},
-  {id:"pull", name:"Pull", ex:["pullup", "bb-row"]}, {id:"engine", name:"Engine", ex:["row-2k"]}];
+/* Overall = the mean of five areas, each its best exercise. Two squats do not count twice and one new, weak lift never pulls the total down.
+   Engine is the mean of its tests instead: a sprint, 2000 m and 30 minutes are different abilities, all done flat out. A test not done yet does not count.
+   more = patterns of the alternatives: they are shown in the area without points, because nobody has measured norms for them (FitnessVolt's own tables for dumbbells, RDL and floor press are models). */
+const AREAS = [{id:"squat", name:"Squat", ex:["bb-back-squat", "bb-front-squat"], more:["squat", "lunge"]}, {id:"hinge", name:"Hinge", ex:["bb-dl", "power-clean", "hang-power-clean"], more:["hinge"]}, {id:"press", name:"Press", ex:["bb-strict-press", "bb-push-press", "pushup"], more:["vpush", "hpush"]},
+  {id:"pull", name:"Pull", ex:["pullup", "bb-row"], more:["hpull"]}, {id:"engine", name:"Engine", ex:["row-500", "row-2k", "row-30"], mean:true, more:[]}];
 const ddmm = d => { const x = parseYmd(d); return x.getDate() + "." + (x.getMonth() + 1); };
 const exLabel = id => { const ex = exOf(id); return ex.name + (ex.tag ? " (" + ex.tag + ")" : ""); };
 const fmtTime = t => Math.floor(t / 60) + ":" + String(Math.round(t % 60)).padStart(2, "0");
@@ -59,6 +63,7 @@ function pointResults(){
   const out = [];
   for (const x of trainedSessions().concat(offTests()).sort((a, b) => a.date.localeCompare(b.date))){
     if (x.bench && x.bench.row2000) out.push({date:x.date, ex:"row-2k", v:ptsRow(x.bench.row2000), sec:x.bench.row2000, text:"Row 2000 m " + fmtTime(x.bench.row2000), res:fmtTime(x.bench.row2000)});
+    for (const ex of ["row-500", "row-30"]){ const t = TESTS.find(q => q.n === ROWS[ex].n), v = t.hit(x) ? Math.abs(t.num(x)) : 0; if (v){ const res = ROWS[ex].m ? v + " m" : fmtTime(v); out.push({date:x.date, ex, v:ptsRow(v, ex), raw:v, text:t.n + " " + res, res}); } }
     const tests = maxItems(x);
     for (const it0 of x.items || []){ if (!it0.reps && !tests.includes(it0)) continue; const it = {...it0, ex:exKey(it0.ex)}, v = ptsOf(it); if (v != null) out.push({date:x.date, ex:it.ex, v, it, text:resText(it), res:perfText(it)}); }
   }
@@ -67,11 +72,17 @@ function pointResults(){
 // The best of the last 12 weeks before a day; with none in that time, the last known one.
 const bestAt = (rows, d) => { const past = rows.filter(r => r.date <= d), fresh = past.filter(r => daysApart(r.date, d) <= FRESH_DAYS); return (fresh.length ? fresh : past.slice(-1)).sort((a, b) => b.v - a.v || b.date.localeCompare(a.date))[0] || null; };
 const toLv = v => Math.round(v);
+// The result of a whole area on a day: its best exercise, or the mean of the tests done in the last 12 weeks.
+function areaAt(c, rows, d){
+  const b = bestAt(rows, d); if (!b || !c.mean) return b;
+  const xs = c.ex.map(ex => bestAt(rows.filter(r => r.ex === ex && daysApart(r.date, d) <= FRESH_DAYS), d)).filter(Boolean); if (xs.length < 2) return b;
+  return {...xs.reduce((a, x) => x.date > a.date ? x : a), v:xs.reduce((a, x) => a + toLv(x.v), 0) / xs.length, text:xs.map(x => x.text).join(", ")};
+}
 // Points of every area over time, one entry per training day that changed them.
 function levelHistory(){
   const all = pointResults();
   return Object.fromEntries(AREAS.map(c => { const rows = all.filter(r => c.ex.includes(r.ex)), out = [];
-    for (const d of [...new Set(rows.map(r => r.date))]){ const b = bestAt(rows, d), prev = out[out.length - 1], level = toLv(b.v); if (!prev || level !== prev.level || b.text !== prev.text) out.push({...b, on:b.date, date:d, level}); }
+    for (const d of [...new Set(rows.map(r => r.date))]){ const b = areaAt(c, rows, d), prev = out[out.length - 1], level = toLv(b.v); if (!prev || level !== prev.level || b.text !== prev.text) out.push({...b, on:b.date, date:d, level}); }
     return [c.id, out]; }));
 }
 function overallSeries(H){
@@ -85,15 +96,28 @@ const whenText = d => d === today() ? "dziś" : d === addDays(today(), 1) ? "jut
 const warmWorld = () => { if (!World.warmed && lastWeight()){ World.warmed = true; Object.keys(World.lifts).forEach(ex => { const q = peakOf(ex); if (q.now) World.get(ex, q.now, q.top); }); } };
 // Bars are cut at the level thresholds (15, 30, 45…), without animals: he chose the cuts, keep them.
 const GATES = GROUPS.filter(g => g.min > 0 && g.min < 100).map(g => `<u style="left:${g.min}%"></u>`).join("");
-const ptName = ex => ex === "row-2k" ? "Row 2000 m" : exLabel(ex);
+const ptName = ex => ROWS[ex] ? ROWS[ex].n : exLabel(ex);
 // One exercise with its points; old = a result from before the last 12 weeks, which does not count any more.
 const ptRow = (ex, b, old) => { const lv = toLv(b.v), res = esc(b.res) + (old ? ", " + ddmm(b.date) : "");
-  return `<button class="pr ${old ? "old" : ""}" data-act="ex-hist" data-ex="${ex === "row-2k" ? "t:Row 2000 m" : ex}" aria-label="${esc(ptName(ex))}, ${lv} ${plural(lv, "punkt", "punkty", "punktów")}, ${res}"><span class="pr-t"><b>${esc(ptName(ex))}</b><small>${res}</small></span><b class="pr-n">${lv}</b><span class="a-bar"><i style="width:${Math.min(lv, 100)}%"></i>${GATES}</span></button>`; };
+  return `<button class="pr ${old ? "old" : ""}" data-act="ex-hist" data-ex="${ROWS[ex] ? "t:" + ROWS[ex].n : ex}" aria-label="${esc(ptName(ex))}, ${lv} ${plural(lv, "punkt", "punkty", "punktów")}, ${res}"><span class="pr-t"><b>${esc(ptName(ex))}</b><small>${res}</small></span><b class="pr-n">${lv}</b><span class="a-bar"><i style="width:${Math.min(lv, 100)}%"></i>${GATES}</span></button>`; };
 // What stands behind one area: its exercises, the one that counts first, then those without a result.
 function areaHtml(c){
   const rows = pointResults().filter(x => c.ex.includes(x.ex)), at = rows.length ? rows[rows.length - 1].date : today();
   const xs = c.ex.map(ex => { const b = bestAt(rows.filter(x => x.ex === ex), at); return {ex, b, old:!!b && daysApart(b.date, at) > FRESH_DAYS}; }).sort((a, b) => !a.b - !b.b || a.old - b.old || (b.b ? b.b.v - a.b.v : 0));
-  return `<section class="pk-g lad-ex" aria-live="polite">${xs.map(x => x.b ? ptRow(x.ex, x.b, x.old) : `<div class="lad-no"><span>${esc(ptName(x.ex))}</span><span>bez wyniku</span></div>`).join("")}<p class="note">${c.ex.length > 1 ? c.name + " to najlepszy z tych wyników, nie średnia." : c.name + " to tylko ten jeden test."}</p></section>`;
+  return `<section class="pk-g lad-ex" aria-live="polite">${xs.map(x => x.b ? ptRow(x.ex, x.b, x.old) : `<div class="lad-no"><span>${esc(ptName(x.ex))}</span><span>bez wyniku</span></div>`).join("")}<p class="note">${c.mean ? "Średnia z testów, które masz." : "Liczy się najlepszy wynik, nie średnia."}</p></section>${othersHtml(c)}`;
+}
+// The alternatives he has done, each with its last result.
+function othersHtml(c){
+  const by = {}; for (const x of trainedSessions().sort((a, b) => a.date.localeCompare(b.date))) for (const it of x.items || []){ const id = exKey(it.ex), e = exOf(id); if (it.reps && c.more.includes(e.pattern) && !c.ex.includes(id) && hasPrev(e) && exAvailable(e)) by[id] = {d:x.date, t:perfText({...it, ex:id})}; }
+  const xs = Object.entries(by).sort((a, b) => b[1].d.localeCompare(a[1].d)); if (!xs.length) return "";
+  return `<section class="lad-alt"><h3>Zamienniki</h3>${xs.map(([id, r]) => `<button class="lad-no" data-act="ex-hist" data-ex="${id}"><span>${esc(exLabel(id))}</span><span>${esc(r.t)}</span></button>`).join("")}<p class="note">Bez punktów, bo nie ma dla nich wiarygodnych norm.</p></section>`;
+}
+// Tests without norms: only he against himself. The last result with the one before it, or the day the first one is planned for.
+function ownTests(days){
+  const xs = ["Double Unders", "Dead Hang", "Knee-to-wall", "Row 10 × 250 m"].map(n => TESTS.find(t => t.n === n)).map(t => {
+    const a = testResults(t).filter(r => r.val != null), z = a[a.length - 1], p = a[a.length - 2], d = days.find(d => t.hit({block:blockDay(d), score:{}, items:blockItems(d)})); if (!z && !d) return "";
+    return `<button class="pr" data-act="ex-hist" data-ex="t:${esc(t.n)}"><span class="pr-t"><b>${esc(t.n)}</b><small>${d ? "test " + whenText(d) : ddmm(z.date)}</small></span><b class="pr-n off">${z ? (p ? `<i>${esc(t.num ? p.show.replace("śr. ", "") : String(p.val))}</i> → ` : "") + esc(z.show) : ""}</b></button>`; }).join("");
+  return xs ? `<section class="pk-g off"><h2 class="sec-h">Testy bez punktów</h2>${xs}</section>` : "";
 }
 // The whole screen: every measured exercise, one tap from its details. The animal stands for the overall level only; exercises have points on one 0 to 100 scale.
 function renderProgress(){
@@ -104,7 +128,7 @@ function renderProgress(){
   const days = comingDays(), next = ex => days.find(d => blockItems(d).some(it => exKey(it.ex) === ex)), last = ex => trainedSessions().sort((a, b) => a.date.localeCompare(b.date)).flatMap(x => { const t = maxItems(x); return (x.items || []).filter(i => exKey(i.ex) === ex && (i.reps || t.includes(i))); }).sort((a, b) => b.reps - a.reps)[0];
   const rest = ["pullup", "pushup"].filter(ex => !lifts.some(x => x.ex === ex)).map(ex => { const l = last(ex), n = next(ex); return l || n ? `<button class="pr" data-act="ex-hist" data-ex="${ex}"><span class="pr-t"><b>${exLabel(ex)}</b><small>${n && !l ? whenText(n) : ""}</small></span><b class="pr-n off">${l ? perfText({...l, ex}) : ""}</b></button>` : ""; }).join("");
   return `<section class="screen tabbed"><header class="head home-head">${g ? `<button class="title-btn" data-act="scale" aria-label="${g.name}, ${ov} ${plural(ov, "punkt", "punkty", "punktów")}. Pokaż, z czego się składa">${badge(g, 56)}<h1 class="title">${g.name}</h1><b class="pr-ov">${ov}</b></button>` : `<h1 class="title">Progres</h1>`}<button class="icon-btn" data-act="go" data-v="settings" aria-label="Ustawienia">${GEAR}</button></header>
-    ${lifts.length ? `<div class="packs"><section class="pk-g">${lifts.map(row).join("")}</section>${rest ? `<section class="pk-g off">${rest}</section>` : ""}</div><div><button class="note-row" data-act="go" data-v="records"><span>Rekordy</span>${CHEV}</button><button class="note-row" data-act="mo-open"><span>Waga i talia</span>${CHEV}</button></div>` : `<p class="note">Punkty pojawią się po pierwszym treningu ze sztangą albo teście Row 2000 m.</p>`}${lifts.length ? srcLink() : ""}</section>`;
+    ${lifts.length ? `<div class="packs"><section class="pk-g">${lifts.map(row).join("")}</section>${rest ? `<section class="pk-g off">${rest}</section>` : ""}${ownTests(days)}</div><div><button class="note-row" data-act="go" data-v="records"><span>Rekordy</span>${CHEV}</button><button class="note-row" data-act="mo-open"><span>Waga i talia</span>${CHEV}</button></div>` : `<p class="note">Punkty pojawią się po pierwszym treningu ze sztangą albo teście Row 2000 m.</p>`}${lifts.length ? srcLink() : ""}</section>`;
 }
 // The total in one picture: animals are heights, the five areas are bars growing up to them. A tap on a bar shows its exercises; the weakest one is open first.
 function scaleSheetHtml(){
@@ -117,7 +141,7 @@ function scaleSheetHtml(){
   const mark = (v, t) => `<line x1="52" y1="${f(Y(v))}" x2="342" y2="${f(Y(v))}" style="stroke:var(--muted)" stroke-dasharray="4 4"/><text x="342" y="${f(Y(v) - 6)}" text-anchor="end">${t}</text>`;
   return `<div class="sheet scale-sheet" role="dialog" aria-modal="true" aria-label="${cur.name}, ${ov}">${SHEET_X}
     <header class="as-head"><h2>${cur.name} ${ov}</h2></header>
-    <svg class="lad" viewBox="0 0 342 342" role="group" aria-label="Lepszy niż 50% trenujących: 75, lepszy niż 90%: 100">${zoo}${mark(75, "50% trenujących")}${mark(100, "90% trenujących")}${bars}</svg>${areaHtml(sel)}${srcLink()}</div>`;
+    <svg class="lad" viewBox="0 0 342 342" role="group" aria-label="Lepszy niż 50% trenujących: 75, lepszy niż 90%: 100">${zoo}${mark(75, "50% trenujących")}${mark(100, "90% trenujących")}${bars}</svg>${areaHtml(sel)}${sel.mean ? c2(2000) : srcLink()}</div>`;
 }
 // Which modalities a workout had: Weightlifting, Gymnastics, Monostructural.
 const MODS = [["W", "Weightlifting"], ["G", "Gymnastics"], ["M", "Monostructural"]];
@@ -284,10 +308,10 @@ function resultsHtml(rows, open){
   return `<details class="rs-f" data-fold="res" ${open || (S.folds || {}).res ? "open" : ""}><summary><b>Wyniki</b><span>${rows.length}</span>${CHEV}</summary>${li}</details>`;
 }
 function renderTestHistory(t){
-  const a = testResults(t).filter(x => x.show).reverse(), is2k = t.n === "Row 2000 m", s = is2k ? seriesRow() : [], now = topOf(s.filter(r => daysApart(r.d, today()) <= FRESH_DAYS)) || s[s.length - 1];
+  const a = testResults(t).filter(x => x.show).reverse(), is2k = t.n === "Row 2000 m", rk = Object.keys(ROWS).find(k => ROWS[k].n === t.n), rb = rk && !is2k ? bestAt(pointResults().filter(r => r.ex === rk), today()) : null, s = is2k ? seriesRow() : [], now = topOf(s.filter(r => daysApart(r.d, today()) <= FRESH_DAYS)) || s[s.length - 1];
   const mine = new Set(a.map(r => r.date)), old = s.filter(r => !mine.has(r.d)).reverse();
-  return `<section class="screen">${topBar("", `data-act="go" data-v="${S.exFrom || "home"}"`)}<header class="head"><div><h1 class="title">${esc(t.n)}</h1></div></header>${is2k && now ? exHead("row-2k", {v:now.p}) + lineHtml(s) + normHtml("row-2k", Math.round(1 / now.v), Math.round(1 / topOf(s).v), topOf(s).d.slice(0, 4)) : ""}
-    ${resultsHtml(a.map(r => ({d:r.date, id:r.id, t:r.show})).concat(old.map(r => ({d:r.d, t:r.t}))), !is2k)}</section>`;
+  return `<section class="screen">${topBar("", `data-act="go" data-v="${S.exFrom || "home"}"`)}<header class="head"><div><h1 class="title">${esc(t.n)}</h1></div></header>${is2k && now ? exHead("row-2k", {v:now.p}) + lineHtml(s) + normHtml("row-2k", Math.round(1 / now.v), Math.round(1 / topOf(s).v), topOf(s).d.slice(0, 4)) : rb ? exHead(rk, {v:rb.v}) + normHtml(rk, rb.raw) : ""}
+    ${resultsHtml(a.map(r => ({d:r.date, id:r.id, t:r.show})).concat(old.map(r => ({d:r.d, t:r.t}))), !is2k && !rb)}</section>`;
 }
 function renderExHistory(){
   const test = TESTS.find(t => "t:" + t.n === S.exView); if (test) return renderTestHistory(test);

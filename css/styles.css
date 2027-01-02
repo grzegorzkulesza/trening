@@ -1109,5 +1109,10 @@ html.skin2 .verdict .btn.outline{height:48px;margin-top:6px;font-size:17px}
 .pr.old{opacity:.55}
 .lad-ex .note{margin:0}
 .lad{flex:none}
-.lad-ex{flex:none;min-height:242px}
+.scale-sheet:has(.lad){height:92%}
+.lad-ex,.lad-alt{flex:none}
+.lad-alt h3{margin:0 0 4px;font-size:17px;font-weight:600}
+.lad-alt .note{margin:8px 0 0}
+button.lad-no{width:100%;min-height:44px;align-items:center;padding:0;border:0;background:none;font:inherit;font-size:17px;cursor:pointer;text-align:left}
+.pr-n.off i{font-style:normal;opacity:.6}
 .lad-no{display:flex;justify-content:space-between;color:var(--muted);font-size:17px}
