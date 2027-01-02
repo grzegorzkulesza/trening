@@ -43,10 +43,9 @@ const ptsKg = (ex, kg, reps) => oneRm(kg, reps) / topKg(ex) * 100;
 const ptsRow = (v, ex = "row-2k") => Math.pow(ROWS[ex].m ? v / TOP[ex] : TOP[ex] / v, 3) * 100;
 function ptsOf(it){ if (!TOP[it.ex]) return null; if (it.ex === "pullup") return it.reps ? 36.4 + it.reps * 3.6 : 0; if (it.ex === "pushup") return it.reps ? 22 + it.reps * 1.24 : 0; const kg = KGS[it.load]; return kg ? ptsKg(it.ex, kg, it.reps) : null; }
 /* Overall = the mean of five areas, each its best exercise. Two squats do not count twice and one new, weak lift never pulls the total down.
-   Engine is the mean of its tests instead: a sprint, 2000 m and 30 minutes are different abilities, all done flat out. A test not done yet does not count.
    more = patterns of the alternatives: they are shown in the area without points, because nobody has measured norms for them (FitnessVolt's own tables for dumbbells, RDL and floor press are models). */
 const AREAS = [{id:"squat", name:"Squat", ex:["bb-back-squat", "bb-front-squat"], more:["squat", "lunge"]}, {id:"hinge", name:"Hinge", ex:["bb-dl", "power-clean", "hang-power-clean"], more:["hinge"]}, {id:"press", name:"Press", ex:["bb-strict-press", "bb-push-press", "pushup"], more:["vpush", "hpush"]},
-  {id:"pull", name:"Pull", ex:["pullup", "bb-row"], more:["hpull"]}, {id:"engine", name:"Engine", ex:["row-500", "row-2k", "row-30"], mean:true, more:[]}];
+  {id:"pull", name:"Pull", ex:["pullup", "bb-row"], more:["hpull"]}, {id:"engine", name:"Engine", ex:["row-500", "row-2k", "row-30"], more:["rope"], alt:["Row 10 × 250 m"], run:true, src:true}];
 const ddmm = d => { const x = parseYmd(d); return x.getDate() + "." + (x.getMonth() + 1); };
 const exLabel = id => { const ex = exOf(id); return ex.name + (ex.tag ? " (" + ex.tag + ")" : ""); };
 const fmtTime = t => Math.floor(t / 60) + ":" + String(Math.round(t % 60)).padStart(2, "0");
@@ -72,17 +71,11 @@ function pointResults(){
 // The best of the last 12 weeks before a day; with none in that time, the last known one.
 const bestAt = (rows, d) => { const past = rows.filter(r => r.date <= d), fresh = past.filter(r => daysApart(r.date, d) <= FRESH_DAYS); return (fresh.length ? fresh : past.slice(-1)).sort((a, b) => b.v - a.v || b.date.localeCompare(a.date))[0] || null; };
 const toLv = v => Math.round(v);
-// The result of a whole area on a day: its best exercise, or the mean of the tests done in the last 12 weeks.
-function areaAt(c, rows, d){
-  const b = bestAt(rows, d); if (!b || !c.mean) return b;
-  const xs = c.ex.map(ex => bestAt(rows.filter(r => r.ex === ex && daysApart(r.date, d) <= FRESH_DAYS), d)).filter(Boolean); if (xs.length < 2) return b;
-  return {...xs.reduce((a, x) => x.date > a.date ? x : a), v:xs.reduce((a, x) => a + toLv(x.v), 0) / xs.length, text:xs.map(x => x.text).join(", ")};
-}
 // Points of every area over time, one entry per training day that changed them.
 function levelHistory(){
   const all = pointResults();
   return Object.fromEntries(AREAS.map(c => { const rows = all.filter(r => c.ex.includes(r.ex)), out = [];
-    for (const d of [...new Set(rows.map(r => r.date))]){ const b = areaAt(c, rows, d), prev = out[out.length - 1], level = toLv(b.v); if (!prev || level !== prev.level || b.text !== prev.text) out.push({...b, on:b.date, date:d, level}); }
+    for (const d of [...new Set(rows.map(r => r.date))]){ const b = bestAt(rows, d), prev = out[out.length - 1], level = toLv(b.v); if (!prev || level !== prev.level || b.text !== prev.text) out.push({...b, on:b.date, date:d, level}); }
     return [c.id, out]; }));
 }
 function overallSeries(H){
@@ -104,13 +97,14 @@ const ptRow = (ex, b, old) => { const lv = toLv(b.v), res = esc(b.res) + (old ? 
 function areaHtml(c){
   const rows = pointResults().filter(x => c.ex.includes(x.ex)), at = rows.length ? rows[rows.length - 1].date : today();
   const xs = c.ex.map(ex => { const b = bestAt(rows.filter(x => x.ex === ex), at); return {ex, b, old:!!b && daysApart(b.date, at) > FRESH_DAYS}; }).sort((a, b) => !a.b - !b.b || a.old - b.old || (b.b ? b.b.v - a.b.v : 0));
-  return `<section class="pk-g lad-ex" aria-live="polite">${xs.map(x => x.b ? ptRow(x.ex, x.b, x.old) : `<div class="lad-no"><span>${esc(ptName(x.ex))}</span><span>bez wyniku</span></div>`).join("")}<p class="note">${c.mean ? "Średnia z testów, które masz." : "Liczy się najlepszy wynik, nie średnia."}</p></section>${othersHtml(c)}`;
+  return `<section class="pk-g lad-ex" aria-live="polite">${xs.map(x => x.b ? ptRow(x.ex, x.b, x.old) : `<div class="lad-no"><span>${esc(ptName(x.ex))}</span><span>bez wyniku</span></div>`).join("")}<p class="note">Liczy się najlepszy wynik, nie średnia.</p></section>${othersHtml(c)}`;
 }
 // The alternatives he has done, each with its last result.
 function othersHtml(c){
-  const by = {}; for (const x of trainedSessions().sort((a, b) => a.date.localeCompare(b.date))) for (const it of x.items || []){ const id = exKey(it.ex), e = exOf(id); if (it.reps && c.more.includes(e.pattern) && !c.ex.includes(id) && hasPrev(e) && exAvailable(e)) by[id] = {d:x.date, t:perfText({...it, ex:id})}; }
+  const by = {}; for (const x of trainedSessions().sort((a, b) => a.date.localeCompare(b.date))) for (const it of x.items || []){ const id = exKey(it.ex), e = exOf(id); if (it.reps && exAvailable(e) && !c.ex.includes(id) && (c.more.includes(e.pattern) && hasPrev(e) || c.run && /^run-(m|steady)$/.test(id))) by[id] = {d:x.date, t:e.m ? it.reps + " m" : e.minutes ? it.reps + " min" : perfText({...it, ex:id})}; }
+  for (const n of c.alt || []){ const z = testResults(TESTS.find(t => t.n === n)).filter(r => r.val != null).pop(); if (z) by["t:" + n] = {d:z.date, t:z.show}; }
   const xs = Object.entries(by).sort((a, b) => b[1].d.localeCompare(a[1].d)); if (!xs.length) return "";
-  return `<section class="lad-alt"><h3>Zamienniki</h3>${xs.map(([id, r]) => `<button class="lad-no" data-act="ex-hist" data-ex="${id}"><span>${esc(exLabel(id))}</span><span>${esc(r.t)}</span></button>`).join("")}<p class="note">Bez punktów, bo nie ma dla nich wiarygodnych norm.</p></section>`;
+  return `<section class="lad-alt"><h3>Zamienniki</h3>${xs.map(([id, r]) => `<button class="lad-no" data-act="ex-hist" data-ex="${id}"><span>${esc(id.startsWith("t:") ? id.slice(2) : exLabel(id))}</span><span>${esc(r.t)}</span></button>`).join("")}<p class="note">Bez punktów, bo nie ma dla nich wiarygodnych norm.</p></section>`;
 }
 // Tests without norms: only he against himself. The last result with the one before it, or the day the first one is planned for.
 function ownTests(days){
@@ -140,7 +134,7 @@ function renderScale(){
     return `<g class="lad-a ${c === sel ? "on" : ""}" data-act="lad" data-a="${c.id}" role="button" tabindex="0" aria-pressed="${c === sel}" aria-label="${c.name} ${r ? v : "brak"}, pokaż ćwiczenia"><rect x="${x - 8}" y="0" width="57" height="342" fill="transparent"/>${r ? `<rect class="lad-b" x="${x}" y="${f(y)}" width="${w}" height="${f(314 - y)}" style="fill:var(--acc)"/>` : ""}<text x="${x + w / 2}" y="${f((r ? y : 314) - 8)}" text-anchor="middle" class="lad-n">${r ? v : "–"}</text><text x="${x + w / 2}" y="334" text-anchor="middle" class="lad-l">${c.name}</text></g>`; }).join("");
   const mark = (v, t) => `<line x1="52" y1="${f(Y(v))}" x2="342" y2="${f(Y(v))}" style="stroke:var(--muted)" stroke-dasharray="4 4"/><text x="342" y="${f(Y(v) - 6)}" text-anchor="end">${t}</text>`;
   return `<section class="screen scale-page">${backHead(cur.name + " " + ov, "progress")}
-    <svg class="lad ${sel ? "sel" : ""}" viewBox="0 0 342 342" role="group" aria-label="Lepszy niż 50% trenujących: 75, lepszy niż 90%: 100">${zoo}${mark(75, "50% trenujących")}${mark(100, "90% trenujących")}${bars}</svg>${sel ? areaHtml(sel) + (sel.mean ? c2(2000) : srcLink()) : `<p class="note lad-hint">Dotknij słupka, żeby zobaczyć jego ćwiczenia.</p>`}</section>`;
+    <svg class="lad ${sel ? "sel" : ""}" viewBox="0 0 342 342" role="group" aria-label="Lepszy niż 50% trenujących: 75, lepszy niż 90%: 100">${zoo}${mark(75, "50% trenujących")}${mark(100, "90% trenujących")}${bars}</svg>${sel ? areaHtml(sel) + (sel.src ? c2(2000) : srcLink()) : `<p class="note lad-hint">Dotknij słupka, żeby zobaczyć jego ćwiczenia.</p>`}</section>`;
 }
 // Which modalities a workout had: Weightlifting, Gymnastics, Monostructural.
 const MODS = [["W", "Weightlifting"], ["G", "Gymnastics"], ["M", "Monostructural"]];
